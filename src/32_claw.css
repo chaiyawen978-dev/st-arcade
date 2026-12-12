@@ -1,0 +1,50 @@
+/* 抓娃娃 */
+#ga_root .ga-g-claw .cw-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px;margin:0 auto}
+#ga_root .ga-g-claw .cw-bar{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#ga_root .ga-g-claw .cw-mach{border:1px solid var(--ga-line)!important;border-radius:20px;padding:10px;background:#fff!important;display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-g-claw .cw-glass{position:relative;width:100%;aspect-ratio:5/4;border-radius:14px;overflow:hidden;background:#f6f6f8!important;border:1px solid var(--ga-line)!important;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-claw .cw-rail{position:absolute;left:0;right:0;top:0;height:7px;background:#e3e3e8!important;border-bottom:1px solid #d6d6db!important;z-index:3}
+#ga_root .ga-g-claw .cw-chute{position:absolute;left:2%;bottom:0;width:16%;height:24%;border:1.5px dashed #c7c7cc!important;border-bottom:0!important;border-radius:8px 8px 0 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6%;z-index:1}
+#ga_root .ga-g-claw .cw-chute span{font-size:10.5px;color:var(--ga-sub)!important;letter-spacing:.1em;white-space:nowrap}
+#ga_root .ga-g-claw .cw-floor{position:absolute;inset:0;z-index:1}
+#ga_root .ga-g-claw .cw-doll{position:absolute;width:15%;transform:translateX(-50%);bottom:2.5%}
+#ga_root .ga-g-claw .cw-doll.r1{bottom:10%;z-index:-1;filter:saturate(.9) brightness(.97)}
+#ga_root .ga-g-claw .cw-doll.r0{z-index:1}
+#ga_root .ga-g-claw .cw-doll.fall{animation:cwFall .5s cubic-bezier(.5,0,.8,.6)}
+@keyframes cwFall{from{transform:translate(-50%,-300%)}to{transform:translate(-50%,0)}}
+#ga_root .ga-g-claw .cw-svg{width:100%;height:auto;display:block;overflow:visible}
+
+/* 爪子 */
+#ga_root .ga-g-claw .cw-claw{position:absolute;top:0;width:15%;height:24%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:4;transition:left .05s linear,height .85s ease-in-out}
+#ga_root .ga-g-claw .cw-claw.down{height:87%}
+#ga_root .ga-g-claw .cw-claw.slow{transition:left .85s ease-in-out,height .85s ease-in-out}
+#ga_root .ga-g-claw .cw-cable{flex:1;width:2px;background:#1d1d1f!important;display:block}
+#ga_root .ga-g-claw .cw-head{flex:none;position:relative;width:110%;aspect-ratio:40/30}
+#ga_root .ga-g-claw .cw-hand{width:100%;height:100%;position:relative;z-index:2}
+#ga_root .ga-g-claw .cw-hand path{transition:transform .25s ease}
+#ga_root .ga-g-claw .cw-hand .cw-l{transform-origin:16px 7px}
+#ga_root .ga-g-claw .cw-hand .cw-r{transform-origin:24px 7px}
+#ga_root .ga-g-claw .cw-claw.open .cw-l{transform:rotate(28deg)}
+#ga_root .ga-g-claw .cw-claw.open .cw-r{transform:rotate(-28deg)}
+#ga_root .ga-g-claw .cw-hold{position:absolute;left:50%;top:38%;width:86%;transform:translateX(-50%);z-index:1;transition:transform .45s ease-in,opacity .45s}
+#ga_root .ga-g-claw .cw-hold.drop{transform:translate(-50%,260%);opacity:0}
+
+/* 按钮 */
+#ga_root .ga-g-claw .cw-ctrl{display:flex;gap:8px}
+#ga_root .ga-g-claw .cw-mv{flex:0 1 64px;min-width:46px!important;height:50px;border-radius:14px;background:var(--ga-soft)!important;display:grid;place-items:center;color:var(--ga-tx)!important;touch-action:none;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-claw .cw-mv svg{width:22px;height:22px}
+#ga_root .ga-g-claw .cw-mv:active{background:#e8e8ed!important}
+#ga_root .ga-g-claw .cw-grab{flex:1;height:50px;border-radius:14px;background:var(--ga-dk)!important;color:#fff!important;font-size:16px;font-weight:600;letter-spacing:.2em}
+#ga_root .ga-g-claw .cw-grab:active{opacity:.85}
+
+/* 收藏 */
+#ga_root .ga-g-claw .cw-colh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
+#ga_root .ga-g-claw .cw-colh b{font-size:14.5px;font-weight:600}
+#ga_root .ga-g-claw .cw-col{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+#ga_root .ga-g-claw .cw-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border:1px solid var(--ga-line)!important;border-radius:14px;background:#fff!important}
+#ga_root .ga-g-claw .cw-ip{position:relative;width:46px}
+#ga_root .ga-g-claw .cw-ip em{position:absolute;right:-12px;top:-4px;font-style:normal;font-size:10.5px;font-weight:600;background:var(--ga-dk)!important;color:#fff!important;border-radius:999px;padding:0 5px;line-height:16px}
+#ga_root .ga-g-claw .cw-item b{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-claw .cw-give{height:26px;padding:0 14px;border-radius:999px;background:var(--ga-soft)!important;font-size:12px;color:var(--ga-tx)!important}
+#ga_root .ga-g-claw .cw-give:active{background:#e8e8ed!important}
+#ga_root .ga-g-claw .cw-empty{grid-column:1/-1;text-align:center;padding:14px 0}

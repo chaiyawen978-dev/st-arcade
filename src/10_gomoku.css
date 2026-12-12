@@ -1,0 +1,21 @@
+/* 五子棋 */
+#ga_root .ga-g-gomoku{gap:10px;width:100%;max-width:760px;margin:0 auto}
+#ga_root .ga-g-gomoku .gm-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ga_root .ga-g-gomoku .gm-top .ga-pill{max-width:40%;flex:none}
+#ga_root .ga-g-gomoku .gm-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ga_root .ga-g-gomoku .gm-dot{flex:none;width:11px;height:11px;border-radius:50%;display:inline-block}
+#ga_root .ga-g-gomoku .gm-dot.k{background:#1d1d1f!important}
+#ga_root .ga-g-gomoku .gm-dot.w{background:#fff!important;border:1.5px solid #b8b8bd!important}
+#ga_root .ga-g-gomoku .gm-st{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-gomoku .gm-stage{flex:1 1 auto;min-height:250px;position:relative}
+#ga_root .ga-g-gomoku .gm-bd{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-gomoku .gm-bg{fill:#f4f3ef;stroke:#e4e2dc;stroke-width:.04}
+#ga_root .ga-g-gomoku .gm-ln{stroke:#c3c1bb;stroke-width:.035;fill:none}
+#ga_root .ga-g-gomoku .gm-star{fill:#9d9b95;stroke:none}
+#ga_root .ga-g-gomoku .gm-s.k{fill:#1d1d1f;stroke:#1d1d1f;stroke-width:.02}
+#ga_root .ga-g-gomoku .gm-s.w{fill:#fff;stroke:#a9a9ae;stroke-width:.05}
+#ga_root .ga-g-gomoku .gm-last.k,#ga_root .ga-g-gomoku .gm-win.k{fill:#fff;stroke:none}
+#ga_root .ga-g-gomoku .gm-last.w,#ga_root .ga-g-gomoku .gm-win.w{fill:#1d1d1f;stroke:none}
+#ga_root .ga-g-gomoku .gm-rec{text-align:center}
+#ga_root .ga-g-gomoku .gm-act{flex-wrap:nowrap}
+#ga_root .ga-g-gomoku .gm-act .ga-btn{min-width:0;flex:1;font-size:13.5px;padding:0 6px;white-space:nowrap}

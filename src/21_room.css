@@ -1,0 +1,46 @@
+/* 密室逃脱 */
+#ga_root .ga-g-room{padding-bottom:0}
+#ga_root .ga-g-room [hidden]{display:none!important}
+#ga_root .ga-g-room .rm-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-room .rm-intro b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}
+#ga_root .ga-g-room .rm-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-room .rm-stat{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-room .rm-go{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-room .rm-go .ga-btn{flex:none;height:44px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-list{display:flex;flex-direction:column;border:1px solid var(--ga-line)!important;border-radius:14px;overflow:hidden;margin-bottom:14px}
+#ga_root .ga-g-room .rm-li{display:flex;align-items:center;gap:8px;padding:12px 14px;text-align:left;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-room .rm-li:last-child{border-bottom:0!important}
+#ga_root .ga-g-room .rm-li b{flex:1;min-width:0;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-li span{flex:none;font-size:12px;color:var(--ga-sub)!important}
+#ga_root .ga-g-room .rm-li:active{background:var(--ga-soft)!important}
+
+#ga_root .ga-g-room .rm-scene small{display:block;font-size:12px;color:var(--ga-sub)!important;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-scene p{font-size:14px;line-height:1.65}
+#ga_root .ga-g-room .rm-bag{flex:1;min-width:0;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#ga_root .ga-g-room .rm-bag::-webkit-scrollbar{display:none}
+#ga_root .ga-g-room .rm-it{flex:none;font-size:12px;line-height:24px;padding:0 9px;border-radius:999px;background:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-room .rm-bag .ga-sub{flex:none}
+#ga_root .ga-g-room .rm-grid{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-room .rm-grid::-webkit-scrollbar{display:none}
+#ga_root .ga-g-room .rm-obj{flex:none;height:31px;padding:0 11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;border-radius:999px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:13px;font-weight:500;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-room .rm-obj.lock::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#8a8a8e!important;margin-left:6px;vertical-align:middle}
+#ga_root .ga-g-room .rm-obj.seen{background:var(--ga-soft)!important;border-color:transparent!important;color:#6e6e73!important}
+#ga_root .ga-g-room .rm-obj:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-room .rm-door{border-color:var(--ga-dk)!important;font-weight:600}
+#ga_root .ga-g-room .rm-log{flex:1;padding:2px 0}
+#ga_root .ga-g-room .rm-log .ga-msg.sys{max-width:96%;color:#55555a!important;font-size:13px;line-height:1.6;background:var(--ga-soft)!important;border-radius:12px;padding:7px 11px;align-self:stretch;text-align:left}
+
+#ga_root .ga-g-room .rm-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-room .rm-bar input{min-width:0}
+#ga_root .ga-g-room .rm-mode{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#55555a!important}
+#ga_root .ga-g-room .rm-mode span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-mode button{flex:none;font-size:12.5px;color:var(--ga-sub)!important;padding:2px 4px}
+#ga_root .ga-g-room .rm-acts{display:flex;align-items:center;gap:6px}
+#ga_root .ga-g-room .rm-acts .rm-link{flex:none}
+#ga_root .ga-g-room .rm-gap{flex:1}
+#ga_root .ga-g-room .rm-link{height:30px;padding:0 12px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-room .rm-link.arm{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-room .rm-end{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#ga_root .ga-g-room .rm-res{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#ga_root .ga-g-room .rm-res b{font-size:17px;font-weight:600}
+#ga_root .ga-g-room .rm-end .ga-btn{height:44px}

@@ -1,0 +1,121 @@
+/* 游戏厅 · 外壳。白、灰、黑，细线，圆角，不用渐变。
+   防外部主题渗入：全部挂在 #ga_root 下并带 !important 的硬重置。 */
+#ga_root,#ga_root *{box-sizing:border-box!important;margin:0;padding:0;border:0 solid transparent;background:none;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC","Helvetica Neue","Microsoft YaHei",system-ui,sans-serif!important;
+ text-shadow:none!important;letter-spacing:normal;text-transform:none;filter:none;backdrop-filter:none;-webkit-tap-highlight-color:transparent;min-width:0;min-height:0;max-width:none;float:none;outline:0}
+#ga_root *::before,#ga_root *::after{box-sizing:border-box}
+#ga_root svg{display:block;flex:none;fill:none;stroke:currentColor;overflow:visible}
+#ga_root button{-webkit-appearance:none;appearance:none;cursor:pointer;font:inherit;color:inherit;background:none;border:0;width:auto;height:auto;line-height:inherit;box-shadow:none;transition:none}
+#ga_root button:disabled{cursor:default;opacity:.4}
+#ga_root input{font:inherit;color:inherit}
+#ga_root img{display:block;max-width:100%}
+
+#ga_root{--ga-bg:#fff;--ga-tx:#1d1d1f;--ga-sub:#8a8a8e;--ga-line:#ececef;--ga-soft:#f5f5f7;--ga-dk:#1d1d1f;--ga-r:20px;
+ position:fixed!important;z-index:30010!important;color:var(--ga-tx)!important;font-size:14.5px!important;line-height:1.45!important;
+ display:block!important;-webkit-font-smoothing:antialiased;color-scheme:light;touch-action:manipulation}
+#ga_root .ga-win{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--ga-bg)!important;border:1px solid rgba(0,0,0,.06)!important;
+ border-radius:var(--ga-r)!important;box-shadow:0 1px 3px rgba(0,0,0,.06),0 18px 50px rgba(0,0,0,.16)!important}
+#ga_root.full{inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important}
+#ga_root.full .ga-win{border-radius:0!important;border:0!important;box-shadow:none!important;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ga_root.full .ga-rs{display:none}
+#ga_root .ga-bubble{display:none}
+#ga_root.mini{width:52px!important;height:52px!important}
+#ga_root.mini .ga-win{display:none}
+#ga_root.mini .ga-bubble{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--ga-dk)!important;color:#fff!important;
+ box-shadow:0 4px 16px rgba(0,0,0,.22)!important;touch-action:none}
+#ga_root.mini .ga-bubble svg{width:26px;height:26px}
+
+/* 标题栏 */
+#ga_root .ga-hd{flex:none;display:flex;align-items:center;gap:2px;height:48px;padding:0 6px 0 4px;border-bottom:1px solid var(--ga-line)!important;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#ga_root.full .ga-hd{cursor:default}
+#ga_root .ga-ib{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#3a3a3c!important;flex:none}
+#ga_root .ga-ib svg{width:19px;height:19px}
+#ga_root .ga-ib:active{background:var(--ga-soft)!important}
+#ga_root.at-home .ga-back{visibility:hidden}
+#ga_root .ga-tt{flex:1;min-width:0;padding:0 4px}
+#ga_root .ga-title{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ga-tx)!important}
+#ga_root .ga-rs{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:5}
+#ga_root .ga-rs::after{content:"";position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-right:1.6px solid #c7c7cc;border-bottom:1.6px solid #c7c7cc;border-radius:0 0 3px 0}
+
+/* 角色台词条 */
+#ga_root .ga-say{flex:none;display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-say[hidden]{display:none}
+#ga_root .ga-sbub{flex:1;min-width:0;background:var(--ga-soft)!important;border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:14px;line-height:1.5;color:var(--ga-tx)!important;max-height:5.6em;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-sbub.pop{animation:gaPop .22s ease}
+@keyframes gaPop{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
+#ga_root .ga-dots{display:inline-flex;gap:4px;padding:4px 0}
+#ga_root .ga-dots i{width:5px;height:5px;border-radius:50%;background:#b0b0b5!important;animation:gaDot 1s infinite}
+#ga_root .ga-dots i:nth-child(2){animation-delay:.15s}#ga_root .ga-dots i:nth-child(3){animation-delay:.3s}
+@keyframes gaDot{0%,80%,100%{opacity:.3}40%{opacity:1}}
+
+/* 头像 */
+#ga_root .ga-av{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--ga-soft)!important;display:grid;place-items:center;font-style:normal;font-weight:600;color:#6e6e73!important;font-size:14px}
+#ga_root .ga-av img{width:100%;height:100%;object-fit:cover}
+
+#ga_root .ga-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
+
+/* 首页 */
+#ga_root .ga-home{padding:14px 14px 24px}
+#ga_root .ga-who{display:flex;align-items:center;gap:12px;padding:4px 4px 16px}
+#ga_root .ga-who .ga-av{width:44px;height:44px;font-size:17px}
+#ga_root .ga-who b{display:block;font-size:16.5px;font-weight:600}
+#ga_root .ga-who span{display:block;font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#ga_root .ga-tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 14px 13px;border-radius:16px;border:1px solid var(--ga-line)!important;background:#fff!important;min-height:104px}
+#ga_root .ga-tile svg{width:24px;height:24px;color:var(--ga-tx);margin-bottom:8px;stroke-width:1.5}
+#ga_root .ga-tile b{font-size:14.5px;font-weight:600;color:var(--ga-tx)!important}
+#ga_root .ga-tile span{font-size:11.5px;color:var(--ga-sub)!important;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#ga_root .ga-tile:active{background:var(--ga-soft)!important}
+
+/* 设置 */
+#ga_root .ga-set{padding:16px}
+#ga_root .ga-lab{font-size:12.5px;color:var(--ga-sub)!important;margin:0 2px 8px}
+#ga_root .ga-seg{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-seg button{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#55555a!important}
+#ga_root .ga-seg button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-note{font-size:12.5px;color:var(--ga-sub)!important;margin:10px 2px 0;line-height:1.55}
+#ga_root .ga-note[hidden],#ga_root .ga-cus[hidden],#ga_root [data-st][hidden]{display:none!important}
+#ga_root .ga-cus{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-f{display:flex;flex-direction:column;gap:5px}
+#ga_root .ga-f>span{font-size:12.5px;color:#55555a!important}
+#ga_root .ga-f em{font-style:normal;color:var(--ga-sub)!important}
+#ga_root .ga-f input[type=url],#ga_root .ga-f input[type=text],#ga_root .ga-f input[type=password],#ga_root .ga-ms{height:40px;border-radius:11px;border:1px solid var(--ga-line)!important;background:#fff!important;padding:0 12px;font-size:14px;width:100%;color:var(--ga-tx)!important}
+#ga_root .ga-f input:focus,#ga_root .ga-ms:focus{border-color:#c7c7cc!important}
+#ga_root .ga-f input[type=range]{width:100%;accent-color:#1d1d1f}
+#ga_root .ga-row2{display:flex;gap:8px}
+#ga_root .ga-test-st{margin-top:14px}
+#ga_root .ga-btn{flex:1;height:40px;border-radius:11px;background:var(--ga-dk)!important;color:#fff!important;font-size:14px;font-weight:600}
+#ga_root .ga-btn.ghost{background:var(--ga-soft)!important;color:var(--ga-tx)!important}
+#ga_root .ga-btn:active{opacity:.85}
+#ga_root .ga-models{display:flex;flex-direction:column;gap:6px}
+#ga_root .ga-ml{display:flex;flex-direction:column;max-height:220px;overflow-y:auto;border:1px solid var(--ga-line)!important;border-radius:12px}
+#ga_root .ga-ml button{text-align:left;padding:9px 12px;font-size:13px;border-bottom:1px solid var(--ga-line)!important;word-break:break-all}
+#ga_root .ga-ml button:last-child{border-bottom:0!important}
+#ga_root .ga-ml button.on{font-weight:600;background:var(--ga-soft)!important}
+#ga_root .ga-ml button[hidden]{display:none}
+#ga_root .ga-res{margin-top:12px;font-size:13px;color:var(--ga-sub)!important;word-break:break-word}
+#ga_root .ga-res.ok{color:#2f7d4a!important}#ga_root .ga-res.bad{color:#c4373b!important}
+
+/* 提示 */
+#ga_root .ga-toasts{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:9}
+#ga_root .ga-toast{max-width:86%;background:rgba(29,29,31,.92)!important;color:#fff!important;font-size:13px;padding:8px 14px;border-radius:999px;transition:opacity .3s}
+#ga_root .ga-toast.out{opacity:0}
+#ga_root .ga-empty{padding:40px 20px;text-align:center;color:var(--ga-sub)!important;font-size:13.5px}
+
+/* ===== 给各个游戏用的公共小部件（游戏文件里可以直接用） ===== */
+#ga_root .ga-game{padding:14px;min-height:100%;display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-card{background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:16px;padding:14px}
+#ga_root .ga-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;background:var(--ga-soft)!important;font-size:12.5px;color:#55555a!important}
+#ga_root .ga-actions{display:flex;gap:8px;flex-wrap:wrap}
+#ga_root .ga-actions .ga-btn{min-width:88px}
+#ga_root .ga-in{display:flex;gap:8px}
+#ga_root .ga-in input{flex:1;height:42px;border-radius:12px;border:1px solid var(--ga-line)!important;background:#fff!important;padding:0 12px;font-size:14.5px;color:var(--ga-tx)!important}
+#ga_root .ga-in .ga-btn{flex:none;padding:0 16px}
+#ga_root .ga-log{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-msg{max-width:84%;padding:8px 12px;border-radius:16px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-msg.me{align-self:flex-end;background:var(--ga-dk)!important;color:#fff!important;border-bottom-right-radius:5px}
+#ga_root .ga-msg.ta{align-self:flex-start;background:var(--ga-soft)!important;color:var(--ga-tx)!important;border-bottom-left-radius:5px}
+#ga_root .ga-msg.sys{align-self:center;background:none!important;color:var(--ga-sub)!important;font-size:12px;padding:2px 8px;text-align:center}
+#ga_root .ga-big{font-size:22px;font-weight:600;text-align:center}
+#ga_root .ga-sub{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}

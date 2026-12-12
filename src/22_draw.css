@@ -1,0 +1,50 @@
+/* 你画我猜 */
+#ga_root .ga-g-draw{padding-bottom:0}
+#ga_root .ga-g-draw [hidden]{display:none!important}
+#ga_root .ga-g-draw .dw-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-draw .dw-seg{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-draw .dw-seg button{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#55555a!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+#ga_root .ga-g-draw .dw-seg button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-draw [data-pane]{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-draw .dw-intro b{display:block;font-size:15.5px;font-weight:600;margin-bottom:5px}
+#ga_root .ga-g-draw .dw-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-draw .dw-words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ga_root .ga-g-draw .dw-words button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:8px 4px;border-radius:14px;border:1px solid var(--ga-line)!important;background:#fff!important}
+#ga_root .ga-g-draw .dw-words b{font-size:16px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-draw .dw-words span{font-size:11.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-words button:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-draw .dw-row{display:flex;gap:8px}
+#ga_root .ga-g-draw .dw-row .ga-btn{height:42px}
+#ga_root .ga-g-draw .dw-stat{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:14px}
+
+#ga_root .ga-g-draw .dw-top{display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
+#ga_root .ga-g-draw .dw-top b{font-size:18px;font-weight:600}
+#ga_root .ga-g-draw .dw-gap{flex:1}
+#ga_root .ga-g-draw .dw-board{position:relative;width:100%;max-width:440px;aspect-ratio:1/1;margin:0 auto;border:1px solid var(--ga-line)!important;border-radius:16px;overflow:hidden;background:#fff!important;flex:none}
+#ga_root .ga-g-draw .dw-board.small{width:112px!important;height:112px!important;border-radius:12px;margin:0}
+#ga_root .ga-g-draw .dw-board canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#ga_root .ga-g-draw .dw-board.small canvas{cursor:default}
+#ga_root .ga-g-draw .dw-tools{display:flex;align-items:center;gap:6px;width:100%;max-width:440px;margin:0 auto}
+#ga_root .ga-g-draw .dw-tb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--ga-line)!important;color:#3a3a3c!important;flex:none}
+#ga_root .ga-g-draw .dw-tb svg{width:19px;height:19px}
+#ga_root .ga-g-draw .dw-tb.on{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-done{flex:none;height:40px;padding:0 16px;white-space:nowrap}
+
+#ga_root .ga-g-draw .dw-log{flex:1;padding:2px 0}
+#ga_root .ga-g-draw .dw-log .ga-msg.ta{display:flex;flex-direction:column;gap:3px}
+#ga_root .ga-g-draw .dw-guess{align-self:flex-start;font-weight:600;font-size:13px;padding:0 9px;line-height:24px;border-radius:7px;background:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-n{display:block;font-size:11.5px;color:var(--ga-sub)!important}
+
+#ga_root .ga-g-draw .dw-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-draw .dw-bar:empty{display:none}
+#ga_root .ga-g-draw .dw-bar input{min-width:0}
+#ga_root .ga-g-draw .dw-acts{display:flex;align-items:center;gap:6px}
+#ga_root .ga-g-draw .dw-link{flex:none;height:30px;padding:0 11px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-draw .dw-judge{display:flex;align-items:center;gap:8px}
+#ga_root .ga-g-draw .dw-judge span{flex:1;min-width:0;font-size:13.5px;color:#55555a!important}
+#ga_root .ga-g-draw .dw-judge .ga-btn{flex:none;width:64px;height:42px}
+#ga_root .ga-g-draw .dw-end{display:flex;align-items:center;gap:12px}
+#ga_root .ga-g-draw .dw-end img{width:64px;height:64px;object-fit:contain;border:1px solid var(--ga-line)!important;border-radius:10px;flex:none;background:#fff!important}
+#ga_root .ga-g-draw .dw-end b{display:block;font-size:16px;font-weight:600}
+#ga_root .ga-g-draw .dw-end .ga-sub{display:block}
+#ga_root .ga-g-draw .dw-bar .ga-actions .ga-btn{height:42px}

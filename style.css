@@ -1,0 +1,814 @@
+
+/* ===== 00_core.css ===== */
+/* 游戏厅 · 外壳。白、灰、黑，细线，圆角，不用渐变。
+   防外部主题渗入：全部挂在 #ga_root 下并带 !important 的硬重置。 */
+#ga_root,#ga_root *{box-sizing:border-box!important;margin:0;padding:0;border:0 solid transparent;background:none;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC","Helvetica Neue","Microsoft YaHei",system-ui,sans-serif!important;
+ text-shadow:none!important;letter-spacing:normal;text-transform:none;filter:none;backdrop-filter:none;-webkit-tap-highlight-color:transparent;min-width:0;min-height:0;max-width:none;float:none;outline:0}
+#ga_root *::before,#ga_root *::after{box-sizing:border-box}
+#ga_root svg{display:block;flex:none;fill:none;stroke:currentColor;overflow:visible}
+#ga_root button{-webkit-appearance:none;appearance:none;cursor:pointer;font:inherit;color:inherit;background:none;border:0;width:auto;height:auto;line-height:inherit;box-shadow:none;transition:none}
+#ga_root button:disabled{cursor:default;opacity:.4}
+#ga_root input{font:inherit;color:inherit}
+#ga_root img{display:block;max-width:100%}
+
+#ga_root{--ga-bg:#fff;--ga-tx:#1d1d1f;--ga-sub:#8a8a8e;--ga-line:#ececef;--ga-soft:#f5f5f7;--ga-dk:#1d1d1f;--ga-r:20px;
+ position:fixed!important;z-index:30010!important;color:var(--ga-tx)!important;font-size:14.5px!important;line-height:1.45!important;
+ display:block!important;-webkit-font-smoothing:antialiased;color-scheme:light;touch-action:manipulation}
+#ga_root .ga-win{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--ga-bg)!important;border:1px solid rgba(0,0,0,.06)!important;
+ border-radius:var(--ga-r)!important;box-shadow:0 1px 3px rgba(0,0,0,.06),0 18px 50px rgba(0,0,0,.16)!important}
+#ga_root.full{inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important}
+#ga_root.full .ga-win{border-radius:0!important;border:0!important;box-shadow:none!important;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ga_root.full .ga-rs{display:none}
+#ga_root .ga-bubble{display:none}
+#ga_root.mini{width:52px!important;height:52px!important}
+#ga_root.mini .ga-win{display:none}
+#ga_root.mini .ga-bubble{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--ga-dk)!important;color:#fff!important;
+ box-shadow:0 4px 16px rgba(0,0,0,.22)!important;touch-action:none}
+#ga_root.mini .ga-bubble svg{width:26px;height:26px}
+
+/* 标题栏 */
+#ga_root .ga-hd{flex:none;display:flex;align-items:center;gap:2px;height:48px;padding:0 6px 0 4px;border-bottom:1px solid var(--ga-line)!important;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#ga_root.full .ga-hd{cursor:default}
+#ga_root .ga-ib{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#3a3a3c!important;flex:none}
+#ga_root .ga-ib svg{width:19px;height:19px}
+#ga_root .ga-ib:active{background:var(--ga-soft)!important}
+#ga_root.at-home .ga-back{visibility:hidden}
+#ga_root .ga-tt{flex:1;min-width:0;padding:0 4px}
+#ga_root .ga-title{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ga-tx)!important}
+#ga_root .ga-rs{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:5}
+#ga_root .ga-rs::after{content:"";position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-right:1.6px solid #c7c7cc;border-bottom:1.6px solid #c7c7cc;border-radius:0 0 3px 0}
+
+/* 角色台词条 */
+#ga_root .ga-say{flex:none;display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-say[hidden]{display:none}
+#ga_root .ga-sbub{flex:1;min-width:0;background:var(--ga-soft)!important;border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:14px;line-height:1.5;color:var(--ga-tx)!important;max-height:5.6em;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-sbub.pop{animation:gaPop .22s ease}
+@keyframes gaPop{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
+#ga_root .ga-dots{display:inline-flex;gap:4px;padding:4px 0}
+#ga_root .ga-dots i{width:5px;height:5px;border-radius:50%;background:#b0b0b5!important;animation:gaDot 1s infinite}
+#ga_root .ga-dots i:nth-child(2){animation-delay:.15s}#ga_root .ga-dots i:nth-child(3){animation-delay:.3s}
+@keyframes gaDot{0%,80%,100%{opacity:.3}40%{opacity:1}}
+
+/* 头像 */
+#ga_root .ga-av{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--ga-soft)!important;display:grid;place-items:center;font-style:normal;font-weight:600;color:#6e6e73!important;font-size:14px}
+#ga_root .ga-av img{width:100%;height:100%;object-fit:cover}
+
+#ga_root .ga-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
+
+/* 首页 */
+#ga_root .ga-home{padding:14px 14px 24px}
+#ga_root .ga-who{display:flex;align-items:center;gap:12px;padding:4px 4px 16px}
+#ga_root .ga-who .ga-av{width:44px;height:44px;font-size:17px}
+#ga_root .ga-who b{display:block;font-size:16.5px;font-weight:600}
+#ga_root .ga-who span{display:block;font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#ga_root .ga-tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 14px 13px;border-radius:16px;border:1px solid var(--ga-line)!important;background:#fff!important;min-height:104px}
+#ga_root .ga-tile svg{width:24px;height:24px;color:var(--ga-tx);margin-bottom:8px;stroke-width:1.5}
+#ga_root .ga-tile b{font-size:14.5px;font-weight:600;color:var(--ga-tx)!important}
+#ga_root .ga-tile span{font-size:11.5px;color:var(--ga-sub)!important;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#ga_root .ga-tile:active{background:var(--ga-soft)!important}
+
+/* 设置 */
+#ga_root .ga-set{padding:16px}
+#ga_root .ga-lab{font-size:12.5px;color:var(--ga-sub)!important;margin:0 2px 8px}
+#ga_root .ga-seg{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-seg button{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#55555a!important}
+#ga_root .ga-seg button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-note{font-size:12.5px;color:var(--ga-sub)!important;margin:10px 2px 0;line-height:1.55}
+#ga_root .ga-note[hidden],#ga_root .ga-cus[hidden],#ga_root [data-st][hidden]{display:none!important}
+#ga_root .ga-cus{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-f{display:flex;flex-direction:column;gap:5px}
+#ga_root .ga-f>span{font-size:12.5px;color:#55555a!important}
+#ga_root .ga-f em{font-style:normal;color:var(--ga-sub)!important}
+#ga_root .ga-f input[type=url],#ga_root .ga-f input[type=text],#ga_root .ga-f input[type=password],#ga_root .ga-ms{height:40px;border-radius:11px;border:1px solid var(--ga-line)!important;background:#fff!important;padding:0 12px;font-size:14px;width:100%;color:var(--ga-tx)!important}
+#ga_root .ga-f input:focus,#ga_root .ga-ms:focus{border-color:#c7c7cc!important}
+#ga_root .ga-f input[type=range]{width:100%;accent-color:#1d1d1f}
+#ga_root .ga-row2{display:flex;gap:8px}
+#ga_root .ga-test-st{margin-top:14px}
+#ga_root .ga-btn{flex:1;height:40px;border-radius:11px;background:var(--ga-dk)!important;color:#fff!important;font-size:14px;font-weight:600}
+#ga_root .ga-btn.ghost{background:var(--ga-soft)!important;color:var(--ga-tx)!important}
+#ga_root .ga-btn:active{opacity:.85}
+#ga_root .ga-models{display:flex;flex-direction:column;gap:6px}
+#ga_root .ga-ml{display:flex;flex-direction:column;max-height:220px;overflow-y:auto;border:1px solid var(--ga-line)!important;border-radius:12px}
+#ga_root .ga-ml button{text-align:left;padding:9px 12px;font-size:13px;border-bottom:1px solid var(--ga-line)!important;word-break:break-all}
+#ga_root .ga-ml button:last-child{border-bottom:0!important}
+#ga_root .ga-ml button.on{font-weight:600;background:var(--ga-soft)!important}
+#ga_root .ga-ml button[hidden]{display:none}
+#ga_root .ga-res{margin-top:12px;font-size:13px;color:var(--ga-sub)!important;word-break:break-word}
+#ga_root .ga-res.ok{color:#2f7d4a!important}#ga_root .ga-res.bad{color:#c4373b!important}
+
+/* 提示 */
+#ga_root .ga-toasts{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:9}
+#ga_root .ga-toast{max-width:86%;background:rgba(29,29,31,.92)!important;color:#fff!important;font-size:13px;padding:8px 14px;border-radius:999px;transition:opacity .3s}
+#ga_root .ga-toast.out{opacity:0}
+#ga_root .ga-empty{padding:40px 20px;text-align:center;color:var(--ga-sub)!important;font-size:13.5px}
+
+/* ===== 给各个游戏用的公共小部件（游戏文件里可以直接用） ===== */
+#ga_root .ga-game{padding:14px;min-height:100%;display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-card{background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:16px;padding:14px}
+#ga_root .ga-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;background:var(--ga-soft)!important;font-size:12.5px;color:#55555a!important}
+#ga_root .ga-actions{display:flex;gap:8px;flex-wrap:wrap}
+#ga_root .ga-actions .ga-btn{min-width:88px}
+#ga_root .ga-in{display:flex;gap:8px}
+#ga_root .ga-in input{flex:1;height:42px;border-radius:12px;border:1px solid var(--ga-line)!important;background:#fff!important;padding:0 12px;font-size:14.5px;color:var(--ga-tx)!important}
+#ga_root .ga-in .ga-btn{flex:none;padding:0 16px}
+#ga_root .ga-log{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-msg{max-width:84%;padding:8px 12px;border-radius:16px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-msg.me{align-self:flex-end;background:var(--ga-dk)!important;color:#fff!important;border-bottom-right-radius:5px}
+#ga_root .ga-msg.ta{align-self:flex-start;background:var(--ga-soft)!important;color:var(--ga-tx)!important;border-bottom-left-radius:5px}
+#ga_root .ga-msg.sys{align-self:center;background:none!important;color:var(--ga-sub)!important;font-size:12px;padding:2px 8px;text-align:center}
+#ga_root .ga-big{font-size:22px;font-weight:600;text-align:center}
+#ga_root .ga-sub{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+
+/* ===== 10_gomoku.css ===== */
+/* 五子棋 */
+#ga_root .ga-g-gomoku{gap:10px;width:100%;max-width:760px;margin:0 auto}
+#ga_root .ga-g-gomoku .gm-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ga_root .ga-g-gomoku .gm-top .ga-pill{max-width:40%;flex:none}
+#ga_root .ga-g-gomoku .gm-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ga_root .ga-g-gomoku .gm-dot{flex:none;width:11px;height:11px;border-radius:50%;display:inline-block}
+#ga_root .ga-g-gomoku .gm-dot.k{background:#1d1d1f!important}
+#ga_root .ga-g-gomoku .gm-dot.w{background:#fff!important;border:1.5px solid #b8b8bd!important}
+#ga_root .ga-g-gomoku .gm-st{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-gomoku .gm-stage{flex:1 1 auto;min-height:250px;position:relative}
+#ga_root .ga-g-gomoku .gm-bd{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-gomoku .gm-bg{fill:#f4f3ef;stroke:#e4e2dc;stroke-width:.04}
+#ga_root .ga-g-gomoku .gm-ln{stroke:#c3c1bb;stroke-width:.035;fill:none}
+#ga_root .ga-g-gomoku .gm-star{fill:#9d9b95;stroke:none}
+#ga_root .ga-g-gomoku .gm-s.k{fill:#1d1d1f;stroke:#1d1d1f;stroke-width:.02}
+#ga_root .ga-g-gomoku .gm-s.w{fill:#fff;stroke:#a9a9ae;stroke-width:.05}
+#ga_root .ga-g-gomoku .gm-last.k,#ga_root .ga-g-gomoku .gm-win.k{fill:#fff;stroke:none}
+#ga_root .ga-g-gomoku .gm-last.w,#ga_root .ga-g-gomoku .gm-win.w{fill:#1d1d1f;stroke:none}
+#ga_root .ga-g-gomoku .gm-rec{text-align:center}
+#ga_root .ga-g-gomoku .gm-act{flex-wrap:nowrap}
+#ga_root .ga-g-gomoku .gm-act .ga-btn{min-width:0;flex:1;font-size:13.5px;padding:0 6px;white-space:nowrap}
+
+/* ===== 11_ludo.css ===== */
+/* 飞行棋 */
+#ga_root .ga-g-ludo{gap:10px;width:100%;max-width:760px;margin:0 auto}
+#ga_root .ga-g-ludo .ld-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ga_root .ga-g-ludo .ld-top .ga-pill{max-width:40%;flex:none}
+#ga_root .ga-g-ludo .ld-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ga_root .ga-g-ludo .ld-dot{flex:none;width:11px;height:11px;border-radius:50%;display:inline-block}
+#ga_root .ga-g-ludo .ld-dot.u{background:#1d1d1f!important}
+#ga_root .ga-g-ludo .ld-dot.t{background:#fff!important;border:1.5px solid #1d1d1f!important}
+#ga_root .ga-g-ludo .ld-st{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-ludo .ld-stage{flex:1 1 auto;min-height:250px;position:relative}
+#ga_root .ga-g-ludo .ld-bd{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-ludo .ld-c{fill:#fff;stroke:#e3e3e7;stroke-width:.35}
+#ga_root .ga-g-ludo .ld-c.tr{fill:#f2f2f4;stroke:#d6d6db}
+#ga_root .ga-g-ludo .ld-c.su{fill:#1d1d1f;fill-opacity:.07;stroke:#1d1d1f;stroke-opacity:.55}
+#ga_root .ga-g-ludo .ld-c.st{fill:#fff;stroke:#1d1d1f;stroke-opacity:.55;stroke-dasharray:1.2 .9}
+#ga_root .ga-g-ludo .ld-tt{font-size:3.4px;fill:#9a9aa0;text-anchor:middle;dominant-baseline:middle;font-weight:600}
+#ga_root .ga-g-ludo .ld-ar{stroke:#8a8a8e;stroke-width:.6;fill:none}
+#ga_root .ga-g-ludo .ld-hg{fill:#f7f7f8;stroke:#ececef;stroke-width:.35}
+#ga_root .ga-g-ludo .ld-hl{font-size:2.7px;fill:#8a8a8e;text-anchor:middle;dominant-baseline:middle}
+#ga_root .ga-g-ludo .ld-goal{fill:#f5f5f7;stroke:#d9d9de;stroke-width:.35}
+#ga_root .ga-g-ludo .ld-fc{font-size:4.6px;font-weight:600;fill:#1d1d1f;text-anchor:middle;dominant-baseline:middle}
+#ga_root .ga-g-ludo .ld-tk .ld-tn{font-size:3.3px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#ga_root .ga-g-ludo .ld-tk.u .ld-tb{fill:#1d1d1f;stroke:#1d1d1f;stroke-width:.3}
+#ga_root .ga-g-ludo .ld-tk.u .ld-tn{fill:#fff}
+#ga_root .ga-g-ludo .ld-tk.t .ld-tb{fill:#fff;stroke:#1d1d1f;stroke-width:.7}
+#ga_root .ga-g-ludo .ld-tk.t .ld-tn{fill:#1d1d1f}
+#ga_root .ga-g-ludo .ld-tk.can{cursor:pointer}
+#ga_root .ga-g-ludo .ld-ring{fill:none;stroke:#1d1d1f;stroke-width:.5;animation:ldPulse 1s ease-in-out infinite}
+#ga_root .ga-g-ludo .ld-hit{fill:transparent;stroke:none}
+@keyframes ldPulse{0%,100%{stroke-opacity:.15}50%{stroke-opacity:.8}}
+#ga_root .ga-g-ludo .ld-ctl{display:flex;align-items:center;gap:12px}
+#ga_root .ga-g-ludo .ld-ctl .ga-btn{flex:1}
+#ga_root .ga-g-ludo .ld-die{flex:none;width:42px;height:42px;border-radius:11px;border:1px solid #dcdce0!important;background:#fff!important;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:6px;gap:2px}
+#ga_root .ga-g-ludo .ld-die i{display:block;border-radius:50%;margin:1.5px}
+#ga_root .ga-g-ludo .ld-die i.on{background:#1d1d1f!important}
+#ga_root .ga-g-ludo .ld-die.six{border-color:#1d1d1f!important}
+#ga_root .ga-g-ludo .ld-truth{display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-g-ludo .ld-truth[hidden]{display:none}
+#ga_root .ga-g-ludo .ld-tq{display:flex;flex-direction:column;gap:4px}
+#ga_root .ga-g-ludo .ld-tq b{font-size:12px;color:#8a8a8e!important;font-weight:600}
+#ga_root .ga-g-ludo .ld-tq span{font-size:15px;font-weight:600;line-height:1.5;word-break:break-word}
+#ga_root .ga-g-ludo .ld-truth .ga-in input{min-width:0}
+#ga_root .ga-g-ludo .ld-skip{align-self:flex-end;font-size:12.5px;color:#8a8a8e!important;padding:2px 4px}
+#ga_root .ga-g-ludo .ld-log{flex:none;max-height:156px;overflow-y:auto;border-top:1px solid var(--ga-line)!important;padding-top:10px}
+#ga_root .ga-g-ludo .ld-log:empty{display:none}
+#ga_root .ga-g-ludo .ld-log>*{flex:none}
+#ga_root .ga-g-ludo .ld-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ga_root .ga-g-ludo .ld-new{flex:none;padding:0 16px;height:34px;font-size:13px}
+#ga_root .ga-g-ludo .ld-bd text{stroke:none!important;font-family:inherit}
+
+/* ===== 12_ddz.css ===== */
+/* 斗地主 */
+#ga_root .ga-g-ddz{gap:10px;width:100%;max-width:900px;margin:0 auto;justify-content:center;container:dzroot/inline-size}
+#ga_root .ga-g-ddz .dz-opp{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ga_root .ga-g-ddz .dz-who{display:flex;align-items:center;gap:9px;min-width:0}
+#ga_root .ga-g-ddz .dz-av{width:32px;height:32px}
+#ga_root .ga-g-ddz .dz-wt{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+#ga_root .ga-g-ddz .dz-wt b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-ddz .dz-wt span{font-size:12px;color:var(--ga-sub)!important;white-space:nowrap}
+#ga_root .ga-g-ddz .dz-back{display:flex;flex:none;padding-right:2px}
+#ga_root .ga-g-ddz .dz-back i{display:block;width:18px;height:26px;border-radius:4px;background:#f5f5f7!important;border:1px solid #d6d6db!important;margin-left:-11px}
+#ga_root .ga-g-ddz .dz-back i:first-child{margin-left:0}
+#ga_root .ga-g-ddz .dz-table{flex:1 0 auto;max-height:320px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--ga-soft)!important;border-radius:16px;padding:10px}
+#ga_root .ga-g-ddz .dz-play{min-height:44px;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-ddz .dz-row{display:flex;flex-wrap:wrap;justify-content:center;max-width:100%}
+#ga_root .ga-g-ddz .dz-row .dz-cd{margin-left:-14px}
+#ga_root .ga-g-ddz .dz-row .dz-cd:first-child{margin-left:0}
+#ga_root .ga-g-ddz .dz-pass{font-size:13px;color:var(--ga-sub)!important}
+#ga_root .ga-g-ddz .dz-mid{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+#ga_root .ga-g-ddz .dz-bottom{display:flex;gap:4px}
+#ga_root .ga-g-ddz .dz-info{font-size:11.5px;color:#55555a!important;white-space:nowrap;line-height:1.2}
+#ga_root .ga-g-ddz .dz-who{flex:1}
+#ga_root .ga-g-ddz .dz-back{flex:1;justify-content:flex-end}
+@container dzroot (max-width:318px){#ga_root .ga-g-ddz .dz-back{display:none}#ga_root .ga-g-ddz .dz-who{flex:1}}
+/* 牌 */
+#ga_root .ga-g-ddz .dz-cd{position:relative;flex:none;width:46px;height:64px;border-radius:7px;background:#fff!important;border:1px solid #d9d9de!important;color:#1d1d1f!important;
+ display:flex;flex-direction:column;align-items:flex-start;padding:3px 0 0 5px;line-height:1;user-select:none;-webkit-user-select:none;box-shadow:0 1px 2px rgba(0,0,0,.05)!important}
+#ga_root .ga-g-ddz .dz-cd b{font-size:16px;font-weight:700;letter-spacing:-.5px}
+#ga_root .ga-g-ddz .dz-cd i{font-style:normal;font-size:12px;margin-top:2px}
+#ga_root .ga-g-ddz .dz-cd.red{color:#b04a42!important}
+#ga_root .ga-g-ddz .dz-cd.joker b,#ga_root .ga-g-ddz .dz-cd.joker i{font-size:12.5px;font-weight:700}
+#ga_root .ga-g-ddz .dz-cd.joker.big{color:#b04a42!important}
+#ga_root .ga-g-ddz .dz-cd.sm{width:30px;height:42px;border-radius:5px;padding:2px 0 0 3px}
+#ga_root .ga-g-ddz .dz-cd.sm b{font-size:12.5px}
+#ga_root .ga-g-ddz .dz-cd.sm i{font-size:10px;margin-top:1px}
+#ga_root .ga-g-ddz .dz-cd.sm.joker b,#ga_root .ga-g-ddz .dz-cd.sm.joker i{font-size:10.5px}
+#ga_root .ga-g-ddz .dz-cd.xs{width:24px;height:33px;border-radius:4px;padding:2px 0 0 3px}
+#ga_root .ga-g-ddz .dz-cd.xs b{font-size:11px}
+#ga_root .ga-g-ddz .dz-cd.xs i{font-size:8.5px;margin-top:1px}
+#ga_root .ga-g-ddz .dz-cd.xs.joker b,#ga_root .ga-g-ddz .dz-cd.xs.joker i{font-size:9px}
+#ga_root .ga-g-ddz .dz-cd.back{background:#ececef!important;border-color:#dcdce0!important}
+/* 操作 */
+#ga_root .ga-g-ddz .dz-bar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#ga_root .ga-g-ddz .dz-st{text-align:center;font-size:13px;font-weight:600;min-height:19px}
+#ga_root .ga-g-ddz .dz-btns{display:flex;gap:8px;min-height:40px}
+#ga_root .ga-g-ddz .dz-btns .ga-btn{flex:1;min-width:0;padding:0 4px;white-space:nowrap;font-size:13.5px}
+/* 手牌 */
+#ga_root .ga-g-ddz .dz-hand{position:relative;flex:none;height:80px;touch-action:none;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-ddz .dz-hand .dz-cd{position:absolute;top:14px;cursor:pointer;transition:top .12s}
+#ga_root .ga-g-ddz .dz-hand .dz-cd.on{top:0;border-color:#1d1d1f!important}
+#ga_root .ga-g-ddz .dz-hand.lg{height:94px}
+#ga_root .ga-g-ddz .dz-hand.two{height:118px}
+#ga_root .ga-g-ddz .dz-hand.two .dz-cd[data-row="1"]{top:52px}
+#ga_root .ga-g-ddz .dz-hand.two .dz-cd[data-row="1"].on{top:40px}
+#ga_root .ga-g-ddz .dz-hand.lg .dz-cd{width:56px;height:78px;padding:4px 0 0 6px}
+#ga_root .ga-g-ddz .dz-hand.lg .dz-cd b{font-size:18px}
+#ga_root .ga-g-ddz .dz-hand.lg .dz-cd i{font-size:13px}
+#ga_root .ga-g-ddz .dz-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#ga_root .ga-g-ddz .dz-cd b.ten{display:inline-block;letter-spacing:-1px;transform:scaleX(.78);transform-origin:0 50%;margin-left:-1px}
+
+/* ===== 13_uno.css ===== */
+/* UNO */
+#ga_root .ga-g-uno{gap:10px;width:100%;max-width:820px;margin:0 auto;justify-content:center;--un-r:#c46a5f;--un-y:#d3a94e;--un-g:#64977a;--un-b:#5b7fa8;--un-w:#2c2c2e}
+#ga_root .ga-g-uno .un-opp{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ga_root .ga-g-uno .un-who{display:flex;align-items:center;gap:9px;min-width:0}
+#ga_root .ga-g-uno .un-av{width:32px;height:32px}
+#ga_root .ga-g-uno .un-wt{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+#ga_root .ga-g-uno .un-wt b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-uno .un-wt span{font-size:12px;color:var(--ga-sub)!important;white-space:nowrap}
+#ga_root .ga-g-uno .un-back{display:flex;flex:none;padding-right:2px}
+#ga_root .ga-g-uno .un-back i{display:block;width:18px;height:26px;border-radius:4px;background:#f5f5f7!important;border:1px solid #d6d6db!important;margin-left:-11px}
+#ga_root .ga-g-uno .un-back i:first-child{margin-left:0}
+#ga_root .ga-g-uno .un-table{flex:1 0 auto;max-height:320px;min-height:136px;display:flex;align-items:center;justify-content:center;gap:18px;background:var(--ga-soft)!important;border-radius:16px;padding:14px;flex-wrap:wrap}
+#ga_root .ga-g-uno .un-pile{width:56px;height:80px;border-radius:9px;background:#fff!important;border:1px solid #d6d6db!important;display:grid;place-items:center;font-size:12px;color:var(--ga-sub)!important;
+ background-image:repeating-linear-gradient(135deg,#f3f3f5 0 6px,#fff 6px 12px)!important}
+#ga_root .ga-g-uno .un-pile span{background:#fff!important;border-radius:999px;padding:1px 7px;border:1px solid #e6e6ea!important}
+#ga_root .ga-g-uno .un-pile:disabled{opacity:1;cursor:default}
+#ga_root .ga-g-uno .un-cur{display:flex;align-items:center;gap:6px;font-size:13px;color:#55555a!important;white-space:nowrap}
+#ga_root .ga-g-uno .un-dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+#ga_root .ga-g-uno .un-dot.r{background:var(--un-r)!important}#ga_root .ga-g-uno .un-dot.y{background:var(--un-y)!important}
+#ga_root .ga-g-uno .un-dot.g{background:var(--un-g)!important}#ga_root .ga-g-uno .un-dot.b{background:var(--un-b)!important}
+/* 牌 */
+#ga_root .ga-g-uno .un-cd{position:relative;flex:none;width:44px;height:62px;border-radius:8px;display:grid;place-items:center;color:#fff!important;user-select:none;-webkit-user-select:none;transition:transform .12s,opacity .12s}
+#ga_root .ga-g-uno .un-cd.r{background:var(--un-r)!important}#ga_root .ga-g-uno .un-cd.y{background:var(--un-y)!important}
+#ga_root .ga-g-uno .un-cd.g{background:var(--un-g)!important}#ga_root .ga-g-uno .un-cd.b{background:var(--un-b)!important}
+#ga_root .ga-g-uno .un-cd.w{background:var(--un-w)!important}
+#ga_root .ga-g-uno .un-cd em{position:absolute;left:5px;top:3px;font-style:normal;font-size:10.5px;font-weight:600;line-height:1;opacity:.9}
+#ga_root .ga-g-uno .un-v{font-size:21px;font-weight:700;line-height:1;letter-spacing:-.5px}
+#ga_root .ga-g-uno .un-ic{width:22px;height:22px;stroke:#fff;stroke-width:2}
+#ga_root .ga-g-uno .un-q{display:grid;grid-template-columns:1fr 1fr;width:20px;height:20px;border-radius:50%;overflow:hidden;font-style:normal}
+#ga_root .ga-g-uno .un-q b{display:block}
+#ga_root .ga-g-uno .un-q .r{background:var(--un-r)!important}#ga_root .ga-g-uno .un-q .y{background:var(--un-y)!important}
+#ga_root .ga-g-uno .un-q .g{background:var(--un-g)!important}#ga_root .ga-g-uno .un-q .b{background:var(--un-b)!important}
+#ga_root .ga-g-uno .un-cd.big{width:56px;height:80px;border-radius:9px}
+#ga_root .ga-g-uno .un-cd.big .un-v{font-size:27px}
+#ga_root .ga-g-uno .un-cd.big .un-ic{width:28px;height:28px}
+#ga_root .ga-g-uno .un-cd.big .un-q{width:26px;height:26px}
+#ga_root .ga-g-uno .un-cd.big em{font-size:12px;left:6px;top:4px}
+/* 操作 */
+#ga_root .ga-g-uno .un-bar{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-uno .un-st{text-align:center;font-size:13px;font-weight:600;min-height:19px;word-break:break-word}
+#ga_root .ga-g-uno .un-btns{display:flex;gap:8px;min-height:40px}
+#ga_root .ga-g-uno .un-btns .ga-btn{flex:1;min-width:0;padding:0 4px;white-space:nowrap;font-size:13.5px}
+#ga_root .ga-g-uno .un-btns .ga-btn.hot{background:#1d1d1f!important;color:#fff!important;animation:unHot .6s ease-in-out infinite alternate}
+@keyframes unHot{from{opacity:1}to{opacity:.6}}
+#ga_root .ga-g-uno .un-pick{flex:1;height:40px;border-radius:11px;color:#fff!important;font-size:14px;font-weight:600}
+#ga_root .ga-g-uno .un-pick.r{background:var(--un-r)!important}#ga_root .ga-g-uno .un-pick.y{background:var(--un-y)!important}
+#ga_root .ga-g-uno .un-pick.g{background:var(--un-g)!important}#ga_root .ga-g-uno .un-pick.b{background:var(--un-b)!important}
+/* 手牌 */
+#ga_root .ga-g-uno .un-hand{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding-top:6px;min-height:68px}
+#ga_root .ga-g-uno .un-hand .un-cd{cursor:pointer}
+#ga_root .ga-g-uno .un-hand .un-cd.ok{transform:translateY(-4px);box-shadow:0 3px 8px rgba(0,0,0,.12)!important}
+#ga_root .ga-g-uno .un-hand .un-cd.dim{opacity:.38}
+#ga_root .ga-g-uno .un-hand .un-cd.new{outline:2px solid #1d1d1f;outline-offset:2px}
+#ga_root .ga-g-uno .un-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ga_root .ga-g-uno .un-new{flex:none;padding:0 16px;height:34px;font-size:13px}
+
+/* ===== 20_soup.css ===== */
+/* 海龟汤 */
+#ga_root .ga-g-soup{padding-bottom:0}
+#ga_root .ga-g-soup .sp-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-soup .sp-intro b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}
+#ga_root .ga-g-soup .sp-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-soup .sp-intro em{font-style:normal;display:inline-block;padding:0 7px;margin:1px 1px;border-radius:6px;background:var(--ga-soft)!important;color:var(--ga-tx)!important;font-size:12.5px;line-height:20px}
+#ga_root .ga-g-soup .sp-stat{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-soup .sp-go{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-soup .sp-go .ga-btn{flex:none;height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
+#ga_root .ga-g-soup .sp-note{text-align:center;padding-bottom:14px}
+
+#ga_root .ga-g-soup .sp-face small,#ga_root .ga-g-soup .sp-bottom small{display:block;font-size:12px;color:var(--ga-sub)!important;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-soup .sp-face p,#ga_root .ga-g-soup .sp-bottom p{font-size:14.5px;line-height:1.7;word-break:break-word}
+#ga_root .ga-g-soup .sp-bottom{background:var(--ga-soft)!important;border-color:transparent!important}
+#ga_root .ga-g-soup .sp-log{flex:1;padding:2px 0}
+#ga_root .ga-g-soup .sp-log .ga-msg.ta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+#ga_root .ga-g-soup .sp-a{flex:none;font-weight:600;font-size:13px;padding:0 8px;border-radius:7px;line-height:22px;background:#fff!important;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important}
+#ga_root .ga-g-soup .sp-a.a0{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-soup .sp-a.a1{color:#6e6e73!important}
+#ga_root .ga-g-soup .sp-a.a2{color:#a1a1a6!important;font-weight:500}
+#ga_root .ga-g-soup .sp-a.a3{border-color:#1d1d1f!important}
+#ga_root .ga-g-soup .sp-log .ga-msg.ta span{min-width:0}
+
+#ga_root .ga-g-soup .sp-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-soup .sp-bar[hidden],#ga_root .ga-g-soup .sp-end[hidden],#ga_root .ga-g-soup [hidden]{display:none!important}
+#ga_root .ga-g-soup .sp-bar input{min-width:0}
+#ga_root .ga-g-soup .sp-mode{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#55555a!important}
+#ga_root .ga-g-soup .sp-mode span{flex:1;min-width:0}
+#ga_root .ga-g-soup .sp-mode button{flex:none;font-size:12.5px;color:var(--ga-sub)!important;padding:2px 4px}
+#ga_root .ga-g-soup .sp-acts{display:flex;align-items:center;gap:4px}
+#ga_root .ga-g-soup .sp-gap{flex:1}
+#ga_root .ga-g-soup .sp-link{height:30px;padding:0 11px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-soup .sp-link.arm{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-soup .sp-end{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#ga_root .ga-g-soup .sp-res{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#ga_root .ga-g-soup .sp-res b{font-size:17px;font-weight:600}
+#ga_root .ga-g-soup .sp-end .ga-btn{height:44px}
+
+/* ===== 21_room.css ===== */
+/* 密室逃脱 */
+#ga_root .ga-g-room{padding-bottom:0}
+#ga_root .ga-g-room [hidden]{display:none!important}
+#ga_root .ga-g-room .rm-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-room .rm-intro b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}
+#ga_root .ga-g-room .rm-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-room .rm-stat{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-room .rm-go{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-room .rm-go .ga-btn{flex:none;height:44px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-list{display:flex;flex-direction:column;border:1px solid var(--ga-line)!important;border-radius:14px;overflow:hidden;margin-bottom:14px}
+#ga_root .ga-g-room .rm-li{display:flex;align-items:center;gap:8px;padding:12px 14px;text-align:left;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-room .rm-li:last-child{border-bottom:0!important}
+#ga_root .ga-g-room .rm-li b{flex:1;min-width:0;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-li span{flex:none;font-size:12px;color:var(--ga-sub)!important}
+#ga_root .ga-g-room .rm-li:active{background:var(--ga-soft)!important}
+
+#ga_root .ga-g-room .rm-scene small{display:block;font-size:12px;color:var(--ga-sub)!important;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-scene p{font-size:14px;line-height:1.65}
+#ga_root .ga-g-room .rm-bag{flex:1;min-width:0;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#ga_root .ga-g-room .rm-bag::-webkit-scrollbar{display:none}
+#ga_root .ga-g-room .rm-it{flex:none;font-size:12px;line-height:24px;padding:0 9px;border-radius:999px;background:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-room .rm-bag .ga-sub{flex:none}
+#ga_root .ga-g-room .rm-grid{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-room .rm-grid::-webkit-scrollbar{display:none}
+#ga_root .ga-g-room .rm-obj{flex:none;height:31px;padding:0 11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;border-radius:999px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:13px;font-weight:500;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-room .rm-obj.lock::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#8a8a8e!important;margin-left:6px;vertical-align:middle}
+#ga_root .ga-g-room .rm-obj.seen{background:var(--ga-soft)!important;border-color:transparent!important;color:#6e6e73!important}
+#ga_root .ga-g-room .rm-obj:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-room .rm-door{border-color:var(--ga-dk)!important;font-weight:600}
+#ga_root .ga-g-room .rm-log{flex:1;padding:2px 0}
+#ga_root .ga-g-room .rm-log .ga-msg.sys{max-width:96%;color:#55555a!important;font-size:13px;line-height:1.6;background:var(--ga-soft)!important;border-radius:12px;padding:7px 11px;align-self:stretch;text-align:left}
+
+#ga_root .ga-g-room .rm-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-room .rm-bar input{min-width:0}
+#ga_root .ga-g-room .rm-mode{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#55555a!important}
+#ga_root .ga-g-room .rm-mode span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-room .rm-mode button{flex:none;font-size:12.5px;color:var(--ga-sub)!important;padding:2px 4px}
+#ga_root .ga-g-room .rm-acts{display:flex;align-items:center;gap:6px}
+#ga_root .ga-g-room .rm-acts .rm-link{flex:none}
+#ga_root .ga-g-room .rm-gap{flex:1}
+#ga_root .ga-g-room .rm-link{height:30px;padding:0 12px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-room .rm-link.arm{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-room .rm-end{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#ga_root .ga-g-room .rm-res{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#ga_root .ga-g-room .rm-res b{font-size:17px;font-weight:600}
+#ga_root .ga-g-room .rm-end .ga-btn{height:44px}
+
+/* ===== 22_draw.css ===== */
+/* 你画我猜 */
+#ga_root .ga-g-draw{padding-bottom:0}
+#ga_root .ga-g-draw [hidden]{display:none!important}
+#ga_root .ga-g-draw .dw-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-draw .dw-seg{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-draw .dw-seg button{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#55555a!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+#ga_root .ga-g-draw .dw-seg button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-draw [data-pane]{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-draw .dw-intro b{display:block;font-size:15.5px;font-weight:600;margin-bottom:5px}
+#ga_root .ga-g-draw .dw-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-draw .dw-words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ga_root .ga-g-draw .dw-words button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:8px 4px;border-radius:14px;border:1px solid var(--ga-line)!important;background:#fff!important}
+#ga_root .ga-g-draw .dw-words b{font-size:16px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-draw .dw-words span{font-size:11.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-words button:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-draw .dw-row{display:flex;gap:8px}
+#ga_root .ga-g-draw .dw-row .ga-btn{height:42px}
+#ga_root .ga-g-draw .dw-stat{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:14px}
+
+#ga_root .ga-g-draw .dw-top{display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
+#ga_root .ga-g-draw .dw-top b{font-size:18px;font-weight:600}
+#ga_root .ga-g-draw .dw-gap{flex:1}
+#ga_root .ga-g-draw .dw-board{position:relative;width:100%;max-width:440px;aspect-ratio:1/1;margin:0 auto;border:1px solid var(--ga-line)!important;border-radius:16px;overflow:hidden;background:#fff!important;flex:none}
+#ga_root .ga-g-draw .dw-board.small{width:112px!important;height:112px!important;border-radius:12px;margin:0}
+#ga_root .ga-g-draw .dw-board canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#ga_root .ga-g-draw .dw-board.small canvas{cursor:default}
+#ga_root .ga-g-draw .dw-tools{display:flex;align-items:center;gap:6px;width:100%;max-width:440px;margin:0 auto}
+#ga_root .ga-g-draw .dw-tb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--ga-line)!important;color:#3a3a3c!important;flex:none}
+#ga_root .ga-g-draw .dw-tb svg{width:19px;height:19px}
+#ga_root .ga-g-draw .dw-tb.on{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-done{flex:none;height:40px;padding:0 16px;white-space:nowrap}
+
+#ga_root .ga-g-draw .dw-log{flex:1;padding:2px 0}
+#ga_root .ga-g-draw .dw-log .ga-msg.ta{display:flex;flex-direction:column;gap:3px}
+#ga_root .ga-g-draw .dw-guess{align-self:flex-start;font-weight:600;font-size:13px;padding:0 9px;line-height:24px;border-radius:7px;background:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-n{display:block;font-size:11.5px;color:var(--ga-sub)!important}
+
+#ga_root .ga-g-draw .dw-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-draw .dw-bar:empty{display:none}
+#ga_root .ga-g-draw .dw-bar input{min-width:0}
+#ga_root .ga-g-draw .dw-acts{display:flex;align-items:center;gap:6px}
+#ga_root .ga-g-draw .dw-link{flex:none;height:30px;padding:0 11px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-draw .dw-judge{display:flex;align-items:center;gap:8px}
+#ga_root .ga-g-draw .dw-judge span{flex:1;min-width:0;font-size:13.5px;color:#55555a!important}
+#ga_root .ga-g-draw .dw-judge .ga-btn{flex:none;width:64px;height:42px}
+#ga_root .ga-g-draw .dw-end{display:flex;align-items:center;gap:12px}
+#ga_root .ga-g-draw .dw-end img{width:64px;height:64px;object-fit:contain;border:1px solid var(--ga-line)!important;border-radius:10px;flex:none;background:#fff!important}
+#ga_root .ga-g-draw .dw-end b{display:block;font-size:16px;font-weight:600}
+#ga_root .ga-g-draw .dw-end .ga-sub{display:block}
+#ga_root .ga-g-draw .dw-bar .ga-actions .ga-btn{height:42px}
+
+/* ===== 23b_idiom.css ===== */
+/* 成语接龙 */
+#ga_root .ga-g-idiom{padding-bottom:0}
+#ga_root .ga-g-idiom [hidden]{display:none!important}
+#ga_root .ga-g-idiom .cy-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-idiom .cy-intro b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}
+#ga_root .ga-g-idiom .cy-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-idiom .cy-f{display:flex;flex-direction:column;gap:6px}
+#ga_root .ga-g-idiom .cy-f>span{font-size:12.5px;color:var(--ga-sub)!important;margin-left:2px}
+#ga_root .ga-g-idiom .cy-seg{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-idiom .cy-seg button{flex:1;height:32px;border-radius:9px;font-size:13.5px;color:#55555a!important;white-space:nowrap;padding:0 4px}
+#ga_root .ga-g-idiom .cy-seg button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-idiom .cy-tip{margin:-4px 2px 0;line-height:1.5}
+#ga_root .ga-g-idiom .cy-stat{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-idiom .cy-start{flex:none;height:44px}
+#ga_root .ga-g-idiom .cy-note{text-align:center;padding-bottom:14px}
+
+#ga_root .ga-g-idiom .cy-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#ga_root .ga-g-idiom .cy-head .ga-pill{height:26px;padding:0 10px}
+#ga_root .ga-g-idiom .cy-head .ga-pill.warn{background:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-idiom .cy-gap{flex:1}
+#ga_root .ga-g-idiom .cy-tbar{height:3px;border-radius:3px;background:var(--ga-soft)!important;overflow:hidden;margin-top:-6px}
+#ga_root .ga-g-idiom .cy-tbar i{display:block;height:100%;width:100%;background:var(--ga-dk)!important;transition:width 1s linear}
+#ga_root .ga-g-idiom .cy-log{flex:1;padding:2px 0}
+#ga_root .ga-g-idiom .cy-w{display:flex;flex-direction:column;padding:8px 14px}
+#ga_root .ga-g-idiom .cy-w b{font-size:17px;font-weight:600;letter-spacing:2px;white-space:nowrap}
+#ga_root .ga-g-idiom .cy-w u{text-decoration:none;border-bottom:2px solid currentColor}
+#ga_root .ga-g-idiom .cy-w small{font-size:11px;line-height:1.3;color:#8a8a8e!important}
+#ga_root .ga-g-idiom .ga-msg.me.cy-w small{color:rgba(255,255,255,.62)!important}
+#ga_root .ga-g-idiom .ga-msg.me.cy-w small{text-align:right}
+
+#ga_root .ga-g-idiom .cy-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-idiom .cy-bar input{min-width:0}
+#ga_root .ga-g-idiom .cy-need{display:flex;align-items:baseline;gap:6px;min-height:26px;font-size:14px;color:#55555a!important;flex-wrap:wrap}
+#ga_root .ga-g-idiom .cy-need b{font-size:20px;font-weight:600;color:var(--ga-tx)!important}
+#ga_root .ga-g-idiom .cy-need span{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-idiom .cy-need i{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important;border:1px solid var(--ga-line)!important;border-radius:6px;padding:0 6px;line-height:18px}
+#ga_root .ga-g-idiom .cy-need .ga-dots{align-self:center}
+#ga_root .ga-g-idiom .cy-acts{display:flex;align-items:center;gap:6px}
+#ga_root .ga-g-idiom .cy-link{flex:none;height:30px;padding:0 12px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-idiom .cy-link em{font-style:normal;color:var(--ga-sub)!important;margin-left:2px}
+#ga_root .ga-g-idiom .cy-link.arm{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-idiom .cy-end{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#ga_root .ga-g-idiom .cy-res{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#ga_root .ga-g-idiom .cy-res b{font-size:17px;font-weight:600}
+#ga_root .ga-g-idiom .cy-end .ga-btn{height:44px}
+
+/* ===== 30_tarot.css ===== */
+/* 塔罗 */
+#ga_root .ga-g-tarot .tr-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:560px;margin:0 auto}
+#ga_root .ga-g-tarot .tr-setup{display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-g-tarot .tr-lab{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-tarot .tr-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ga_root .ga-g-tarot .tr-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--ga-line)!important;text-align:left;background:#fff!important}
+#ga_root .ga-g-tarot .tr-seg button b{font-size:14px;font-weight:600}
+#ga_root .ga-g-tarot .tr-seg button span{font-size:11.5px;color:var(--ga-sub)!important;line-height:1.35}
+#ga_root .ga-g-tarot .tr-seg button.on{border-color:var(--ga-dk)!important;box-shadow:inset 0 0 0 1px var(--ga-dk)!important}
+#ga_root .ga-g-tarot .tr-go{flex:none;width:100%;margin-top:2px}
+#ga_root .ga-g-tarot .tr-meta{text-align:center}
+
+/* 牌堆 */
+#ga_root .ga-g-tarot .tr-deck{position:relative;width:96px;aspect-ratio:7/12;margin:6px auto 2px}
+#ga_root .ga-g-tarot .tr-deck .tr-card{position:absolute;inset:0;width:100%}
+#ga_root .ga-g-tarot .tr-deck .tr-card:nth-child(1){transform:rotate(-6deg) translateX(-8px)}
+#ga_root .ga-g-tarot .tr-deck .tr-card:nth-child(2){transform:rotate(5deg) translateX(8px)}
+#ga_root .ga-g-tarot .tr-deck.shuf .tr-card:nth-child(1){animation:trShufA .55s ease-in-out 2}
+#ga_root .ga-g-tarot .tr-deck.shuf .tr-card:nth-child(2){animation:trShufB .55s ease-in-out 2}
+#ga_root .ga-g-tarot .tr-deck.shuf .tr-card:nth-child(3){animation:trShufC .55s ease-in-out 2}
+@keyframes trShufA{50%{transform:rotate(-14deg) translateX(-38px)}}
+@keyframes trShufB{50%{transform:rotate(12deg) translateX(38px)}}
+@keyframes trShufC{50%{transform:translateY(-14px)}}
+
+/* 牌 */
+#ga_root .ga-g-tarot .tr-card{display:block;width:100%;aspect-ratio:7/12;perspective:900px;container-type:inline-size;padding:0;border-radius:10px}
+#ga_root .ga-g-tarot .tr-flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+#ga_root .ga-g-tarot .tr-card.open .tr-flip{transform:rotateY(180deg)}
+#ga_root .ga-g-tarot .tr-back,#ga_root .ga-g-tarot .tr-face{position:absolute;inset:0;border-radius:10px;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
+#ga_root .ga-g-tarot .tr-back{background:#1d1d1f!important;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)!important}
+#ga_root .ga-g-tarot .tr-bin{width:100%;height:100%;border:1px solid rgba(255,255,255,.28)!important;border-radius:6px;display:grid;place-items:center;color:rgba(255,255,255,.55)!important}
+#ga_root .ga-g-tarot .tr-bin svg{width:46%;height:auto;stroke-width:1}
+#ga_root .ga-g-tarot .tr-face{transform:rotateY(180deg);background:#fff!important;border:1px solid #d9d9de!important;padding:5px;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-tarot .tr-in{width:100%;height:100%;border:1px solid var(--ga-line)!important;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8% 4% 9%;color:var(--ga-tx)!important}
+#ga_root .ga-g-tarot .tr-face.rev .tr-in{transform:rotate(180deg)}
+#ga_root .ga-g-tarot .tr-no{font-size:11px;font-size:clamp(9px,10cqw,15px);letter-spacing:.08em;color:var(--ga-sub)!important;font-family:Georgia,"Times New Roman",serif!important}
+#ga_root .ga-g-tarot .tr-g{display:grid;place-items:center;width:56%;aspect-ratio:1;font-style:normal;color:#3a3a3c!important}
+#ga_root .ga-g-tarot .tr-g svg{width:100%;height:100%;stroke-width:1.1}
+#ga_root .ga-g-tarot .tr-nm{font-size:12px;font-size:clamp(9.5px,12cqw,17px);font-weight:600;text-align:center;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 桌面 */
+#ga_root .ga-g-tarot .tr-qq{text-align:center;font-size:13.5px;color:#55555a!important;padding:0 6px;word-break:break-word}
+#ga_root .ga-g-tarot .tr-row{display:grid;gap:10px;justify-content:center}
+#ga_root .ga-g-tarot .tr-row.n3{grid-template-columns:repeat(3,minmax(0,140px))}
+#ga_root .ga-g-tarot .tr-row.n1{grid-template-columns:minmax(0,150px)}
+#ga_root .ga-g-tarot .tr-slot{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+#ga_root .ga-g-tarot .tr-pos{font-size:12px;color:var(--ga-sub)!important;letter-spacing:.1em}
+#ga_root .ga-g-tarot .tr-cap{min-height:36px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12.5px;line-height:1.3}
+#ga_root .ga-g-tarot .tr-cap b{font-weight:600}
+#ga_root .ga-g-tarot .tr-ori{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ga-soft)!important;color:#55555a!important}
+#ga_root .ga-g-tarot .tr-ori.r{background:#eef0f4!important;color:#5a6478!important}
+#ga_root .ga-g-tarot .tr-actions:empty{display:none}
+#ga_root .ga-g-tarot .tr-actions{justify-content:center}
+
+/* 解读 */
+#ga_root .ga-g-tarot [data-read]{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-tarot [data-read]:empty{display:none}
+#ga_root .ga-g-tarot .tr-mean{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-tarot .tr-mrow+.tr-mrow{border-top:1px solid var(--ga-line)!important;padding-top:12px}
+#ga_root .ga-g-tarot .tr-mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ga_root .ga-g-tarot .tr-mh b{font-size:14px;font-weight:600}
+#ga_root .ga-g-tarot .tr-kw{font-size:12px;color:var(--ga-sub)!important;margin:2px 0 4px}
+#ga_root .ga-g-tarot .tr-mrow p{font-size:13.5px;line-height:1.6;color:#3a3a3c!important}
+#ga_root .ga-g-tarot .tr-rh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#ga_root .ga-g-tarot .tr-rh .ga-av{width:26px;height:26px;font-size:12px}
+#ga_root .ga-g-tarot .tr-rh b{font-size:13.5px;font-weight:600}
+#ga_root .ga-g-tarot .tr-rt{font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-g-tarot .tr-hist{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+#ga_root .ga-g-tarot .tr-hrow{display:flex;flex-direction:column;gap:1px;padding:8px 0;border-top:1px solid var(--ga-line)!important;font-size:13px}
+#ga_root .ga-g-tarot .tr-hrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-tarot .tr-hrow em{font-style:normal;font-size:12px;color:var(--ga-sub)!important}
+
+/* ===== 31_fortune.css ===== */
+/* 占卜抽签 */
+#ga_root .ga-g-fortune .ft-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;margin:0 auto}
+#ga_root .ga-g-fortune .ft-stage{display:flex;justify-content:center;padding:56px 0 4px}
+#ga_root .ga-g-fortune .ft-tube{position:relative;width:100px;height:200px;transform-origin:50% 90%}
+#ga_root .ga-g-fortune .ft-tube.shk{animation:ftShake .28s ease-in-out infinite}
+@keyframes ftShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) translateX(-3px)}75%{transform:rotate(9deg) translateX(3px)}}
+#ga_root .ga-g-fortune .ft-sticks{position:absolute;left:8%;right:8%;top:0;height:50%}
+#ga_root .ga-g-fortune .ft-sticks i{position:absolute;bottom:-30%;width:7px;margin-left:-3.5px;border-radius:3px 3px 1px 1px;background:#e4ded2!important;border:1px solid #cfc7b8!important;transform-origin:50% 100%}
+#ga_root .ga-g-fortune .ft-sticks i.ft-pop{left:50%;height:105%;width:12px;margin-left:-6px;background:#f3efe7!important;border-color:#bdb3a1!important;transition:transform .7s cubic-bezier(.2,.9,.3,1.2);z-index:1;display:flex;justify-content:center;padding-top:5px}
+#ga_root .ga-g-fortune .ft-sticks i.ft-pop b{font-size:9px;font-weight:600;color:#9a5b46!important;line-height:1;writing-mode:vertical-rl}
+#ga_root .ga-g-fortune .ft-sticks i.ft-pop.out{transform:translateY(-46%) rotate(4deg)}
+#ga_root .ga-g-fortune .ft-cup{position:absolute;left:0;right:0;bottom:0;height:58%;z-index:2;border-radius:10px 10px 18px 18px;background:#1d1d1f!important;display:grid;place-items:center;box-shadow:inset 0 0 0 4px #1d1d1f,inset 0 0 0 5px rgba(255,255,255,.18)!important}
+#ga_root .ga-g-fortune .ft-cup span{color:#fff!important;font-size:22px;font-weight:600;letter-spacing:.1em;font-family:"Songti SC","Noto Serif SC","STSong",serif!important}
+#ga_root .ga-g-fortune .ft-lab{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-fortune .ft-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+#ga_root .ga-g-fortune .ft-topics button{height:34px;border-radius:10px;border:1px solid var(--ga-line)!important;font-size:13.5px;background:#fff!important;color:#3a3a3c!important}
+#ga_root .ga-g-fortune .ft-topics button.on{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-fortune .ft-go{flex:none;width:100%}
+#ga_root .ga-g-fortune .ft-note{text-align:center}
+
+/* 签 */
+#ga_root .ga-g-fortune .ft-card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 16px;text-align:center;border-top:3px solid #8e8e93!important}
+#ga_root .ga-g-fortune .ft-card.top,#ga_root .ga-g-fortune .ft-card.good{border-top-color:#9a5b46!important}
+#ga_root .ga-g-fortune .ft-card.low{border-top-color:#5a6478!important}
+#ga_root .ga-g-fortune .ft-card.in{animation:ftIn .45s ease}
+@keyframes ftIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#ga_root .ga-g-fortune .ft-top{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-fortune .ft-lv{padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--ga-soft)!important;color:#3a3a3c!important}
+#ga_root .ga-g-fortune .ft-card.top .ft-lv,#ga_root .ga-g-fortune .ft-card.good .ft-lv{background:#f6efec!important;color:#9a5b46!important}
+#ga_root .ga-g-fortune .ft-card.low .ft-lv{background:#eef0f4!important;color:#5a6478!important}
+#ga_root .ga-g-fortune .ft-name{font-size:21px;font-weight:600;letter-spacing:.12em;font-family:"Songti SC","Noto Serif SC","STSong",serif!important}
+#ga_root .ga-g-fortune .ft-poem{display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.7;letter-spacing:.06em;color:#2c2c2e!important;font-family:"Songti SC","Noto Serif SC","STSong",serif!important}
+#ga_root .ga-g-fortune .ft-plain{font-size:13px;line-height:1.6;color:#55555a!important;text-align:left;width:100%;padding-top:10px;border-top:1px solid var(--ga-line)!important}
+#ga_root .ga-g-fortune .ft-plain em{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important;margin-right:6px}
+#ga_root .ga-g-fortune .ft-tp{font-size:12px;color:var(--ga-sub)!important}
+#ga_root .ga-g-fortune .ft-jh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#ga_root .ga-g-fortune .ft-jh .ga-av{width:26px;height:26px;font-size:12px}
+#ga_root .ga-g-fortune .ft-jh b{font-size:13.5px;font-weight:600}
+#ga_root .ga-g-fortune .ft-jt{font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+
+/* 往日 */
+#ga_root .ga-g-fortune .ft-hist{display:flex;flex-direction:column;margin-top:4px}
+#ga_root .ga-g-fortune .ft-hist .ft-lab{margin-bottom:4px}
+#ga_root .ga-g-fortune .ft-hrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ga-line)!important}
+#ga_root .ga-g-fortune .ft-hrow>div{flex:1;min-width:0}
+#ga_root .ga-g-fortune .ft-hrow b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-fortune .ft-hrow span{font-size:12px;color:var(--ga-sub)!important}
+#ga_root .ga-g-fortune .ft-dot{flex:none;width:36px;height:36px;border-radius:11px;display:grid!important;place-items:center;font-size:11.5px!important;font-weight:600;background:var(--ga-soft)!important;color:#55555a!important}
+#ga_root .ga-g-fortune .ft-dot.top,#ga_root .ga-g-fortune .ft-dot.good{background:#f6efec!important;color:#9a5b46!important}
+#ga_root .ga-g-fortune .ft-dot.low{background:#eef0f4!important;color:#5a6478!important}
+
+/* ===== 32_claw.css ===== */
+/* 抓娃娃 */
+#ga_root .ga-g-claw .cw-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px;margin:0 auto}
+#ga_root .ga-g-claw .cw-bar{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#ga_root .ga-g-claw .cw-mach{border:1px solid var(--ga-line)!important;border-radius:20px;padding:10px;background:#fff!important;display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-g-claw .cw-glass{position:relative;width:100%;aspect-ratio:5/4;border-radius:14px;overflow:hidden;background:#f6f6f8!important;border:1px solid var(--ga-line)!important;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-claw .cw-rail{position:absolute;left:0;right:0;top:0;height:7px;background:#e3e3e8!important;border-bottom:1px solid #d6d6db!important;z-index:3}
+#ga_root .ga-g-claw .cw-chute{position:absolute;left:2%;bottom:0;width:16%;height:24%;border:1.5px dashed #c7c7cc!important;border-bottom:0!important;border-radius:8px 8px 0 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6%;z-index:1}
+#ga_root .ga-g-claw .cw-chute span{font-size:10.5px;color:var(--ga-sub)!important;letter-spacing:.1em;white-space:nowrap}
+#ga_root .ga-g-claw .cw-floor{position:absolute;inset:0;z-index:1}
+#ga_root .ga-g-claw .cw-doll{position:absolute;width:15%;transform:translateX(-50%);bottom:2.5%}
+#ga_root .ga-g-claw .cw-doll.r1{bottom:10%;z-index:-1;filter:saturate(.9) brightness(.97)}
+#ga_root .ga-g-claw .cw-doll.r0{z-index:1}
+#ga_root .ga-g-claw .cw-doll.fall{animation:cwFall .5s cubic-bezier(.5,0,.8,.6)}
+@keyframes cwFall{from{transform:translate(-50%,-300%)}to{transform:translate(-50%,0)}}
+#ga_root .ga-g-claw .cw-svg{width:100%;height:auto;display:block;overflow:visible}
+
+/* 爪子 */
+#ga_root .ga-g-claw .cw-claw{position:absolute;top:0;width:15%;height:24%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:4;transition:left .05s linear,height .85s ease-in-out}
+#ga_root .ga-g-claw .cw-claw.down{height:87%}
+#ga_root .ga-g-claw .cw-claw.slow{transition:left .85s ease-in-out,height .85s ease-in-out}
+#ga_root .ga-g-claw .cw-cable{flex:1;width:2px;background:#1d1d1f!important;display:block}
+#ga_root .ga-g-claw .cw-head{flex:none;position:relative;width:110%;aspect-ratio:40/30}
+#ga_root .ga-g-claw .cw-hand{width:100%;height:100%;position:relative;z-index:2}
+#ga_root .ga-g-claw .cw-hand path{transition:transform .25s ease}
+#ga_root .ga-g-claw .cw-hand .cw-l{transform-origin:16px 7px}
+#ga_root .ga-g-claw .cw-hand .cw-r{transform-origin:24px 7px}
+#ga_root .ga-g-claw .cw-claw.open .cw-l{transform:rotate(28deg)}
+#ga_root .ga-g-claw .cw-claw.open .cw-r{transform:rotate(-28deg)}
+#ga_root .ga-g-claw .cw-hold{position:absolute;left:50%;top:38%;width:86%;transform:translateX(-50%);z-index:1;transition:transform .45s ease-in,opacity .45s}
+#ga_root .ga-g-claw .cw-hold.drop{transform:translate(-50%,260%);opacity:0}
+
+/* 按钮 */
+#ga_root .ga-g-claw .cw-ctrl{display:flex;gap:8px}
+#ga_root .ga-g-claw .cw-mv{flex:0 1 64px;min-width:46px!important;height:50px;border-radius:14px;background:var(--ga-soft)!important;display:grid;place-items:center;color:var(--ga-tx)!important;touch-action:none;user-select:none;-webkit-user-select:none}
+#ga_root .ga-g-claw .cw-mv svg{width:22px;height:22px}
+#ga_root .ga-g-claw .cw-mv:active{background:#e8e8ed!important}
+#ga_root .ga-g-claw .cw-grab{flex:1;height:50px;border-radius:14px;background:var(--ga-dk)!important;color:#fff!important;font-size:16px;font-weight:600;letter-spacing:.2em}
+#ga_root .ga-g-claw .cw-grab:active{opacity:.85}
+
+/* 收藏 */
+#ga_root .ga-g-claw .cw-colh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
+#ga_root .ga-g-claw .cw-colh b{font-size:14.5px;font-weight:600}
+#ga_root .ga-g-claw .cw-col{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+#ga_root .ga-g-claw .cw-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border:1px solid var(--ga-line)!important;border-radius:14px;background:#fff!important}
+#ga_root .ga-g-claw .cw-ip{position:relative;width:46px}
+#ga_root .ga-g-claw .cw-ip em{position:absolute;right:-12px;top:-4px;font-style:normal;font-size:10.5px;font-weight:600;background:var(--ga-dk)!important;color:#fff!important;border-radius:999px;padding:0 5px;line-height:16px}
+#ga_root .ga-g-claw .cw-item b{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-claw .cw-give{height:26px;padding:0 14px;border-radius:999px;background:var(--ga-soft)!important;font-size:12px;color:var(--ga-tx)!important}
+#ga_root .ga-g-claw .cw-give:active{background:#e8e8ed!important}
+#ga_root .ga-g-claw .cw-empty{grid-column:1/-1;text-align:center;padding:14px 0}
+
+/* ===== 33_gacha.css ===== */
+/* 角色扭蛋 */
+#ga_root .ga-g-gacha .gc-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;margin:0 auto}
+#ga_root .ga-g-gacha .gc-tabs{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-gacha .gc-tabs button{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#55555a!important}
+#ga_root .ga-g-gacha .gc-tabs button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-gacha .gc-tabs em{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important;margin-left:2px}
+#ga_root .ga-g-gacha .gc-spin{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+
+/* 机器 */
+#ga_root .ga-g-gacha .gc-mach{position:relative;width:min(172px,60%);margin:8px auto 0}
+#ga_root .ga-g-gacha .gc-dome{position:relative;z-index:1;width:100%;aspect-ratio:1;border-radius:50%;border:1.5px solid #d1d1d6!important;background:#fafafa!important;overflow:hidden}
+#ga_root .ga-g-gacha .gc-dome::after{content:"";position:absolute;left:18%;top:12%;width:16%;height:9%;border-radius:50%;background:#fff!important;transform:rotate(-30deg);opacity:.9}
+#ga_root .ga-g-gacha .gc-caps i{position:absolute;width:22%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(0,0,0,.12)!important;overflow:hidden}
+#ga_root .ga-g-gacha .gc-caps i::after{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:rgba(255,255,255,.6)!important;border-bottom:1px solid rgba(0,0,0,.08)!important}
+#ga_root .ga-g-gacha .gc-mach.go .gc-caps i{animation:gcJig .35s ease-in-out infinite}
+#ga_root .ga-g-gacha .gc-mach.go .gc-caps i:nth-child(2n){animation-delay:.1s;animation-direction:reverse}
+#ga_root .ga-g-gacha .gc-mach.go .gc-caps i:nth-child(3n){animation-delay:.2s}
+@keyframes gcJig{0%,100%{transform:translate(0,0)}33%{transform:translate(4px,-6px) rotate(20deg)}66%{transform:translate(-4px,3px) rotate(-15deg)}}
+#ga_root .ga-g-gacha .gc-base{position:relative;margin:-16px auto 0;width:84%;height:84px;border-radius:12px 12px 18px 18px;background:#1d1d1f!important;display:flex;align-items:center;justify-content:space-around;padding-top:12px}
+#ga_root .ga-g-gacha .gc-knob{width:40px;height:40px;border-radius:50%;background:#fff!important;display:grid;place-items:center}
+#ga_root .ga-g-gacha .gc-knob i{width:26px;height:6px;border-radius:3px;background:#3a3a3c!important}
+#ga_root .ga-g-gacha .gc-mach.go .gc-knob{animation:gcTurn 1.2s ease-in-out}
+@keyframes gcTurn{to{transform:rotate(360deg)}}
+#ga_root .ga-g-gacha .gc-out{position:relative;width:42px;height:30px;border-radius:8px;background:#3a3a3c!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)!important}
+#ga_root .ga-g-gacha .gc-ball{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#d8c9a6!important;opacity:0}
+#ga_root .ga-g-gacha .gc-mach.drop .gc-ball{animation:gcDrop .6s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes gcDrop{0%{opacity:0;transform:translateY(-14px) scale(.5)}60%{opacity:1}100%{opacity:1;transform:none}}
+#ga_root .ga-g-gacha .gc-left{text-align:center}
+#ga_root .ga-g-gacha .gc-go{flex:none;width:100%}
+
+/* 卡片 */
+#ga_root .ga-g-gacha .gc-card{border:1px solid var(--ga-line)!important;border-radius:16px;padding:14px;background:#fff!important;display:flex;flex-direction:column;gap:10px;border-top:3px solid #c7c7cc!important}
+#ga_root .ga-g-gacha .gc-card.r-R{border-top-color:#8a9ab0!important}
+#ga_root .ga-g-gacha .gc-card.r-SR{border-top-color:#b8995e!important}
+#ga_root .ga-g-gacha .gc-card.r-SSR{background:#1d1d1f!important;border-color:#1d1d1f!important;border-top-color:#d8c28e!important;color:#f5f5f7!important}
+#ga_root .ga-g-gacha .gc-card.pop{animation:gcPop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes gcPop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+#ga_root .ga-g-gacha .gc-ch{display:flex;align-items:center;justify-content:space-between}
+#ga_root .ga-g-gacha .gc-r{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:1px 8px;border-radius:999px;background:var(--ga-soft)!important;color:#6e6e73!important;font-family:"SF Pro Display","Helvetica Neue",Arial,sans-serif!important}
+#ga_root .ga-g-gacha .gc-r.r-R,#ga_root .ga-g-gacha .r-R .gc-ch .gc-r{background:#e8edf3!important;color:#4f5d73!important}
+#ga_root .ga-g-gacha .gc-r.r-SR,#ga_root .ga-g-gacha .r-SR .gc-ch .gc-r{background:#f3ecdf!important;color:#8a6a30!important}
+#ga_root .ga-g-gacha .gc-r.r-SSR,#ga_root .ga-g-gacha .r-SSR .gc-ch .gc-r{background:#1d1d1f!important;color:#d8c28e!important;box-shadow:inset 0 0 0 1px #d8c28e!important}
+#ga_root .ga-g-gacha .gc-body{display:flex;align-items:center;gap:12px}
+#ga_root .ga-g-gacha .gc-emb{width:64px;height:64px;flex:none}
+#ga_root .ga-g-gacha .gc-info{flex:1;min-width:0}
+#ga_root .ga-g-gacha .gc-nm{display:block;font-size:17px;font-weight:600;word-break:break-word}
+#ga_root .ga-g-gacha .gc-info p{font-size:13.5px;line-height:1.55;color:#55555a!important;margin-top:2px;word-break:break-word}
+#ga_root .ga-g-gacha .r-SSR .gc-info p{color:#c7c7cc!important}
+#ga_root .ga-g-gacha .r-SSR .gc-ch .ga-sub{color:#a1a1a6!important}
+#ga_root .ga-g-gacha .gc-tags{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-gacha .gc-tags span{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--ga-soft)!important;color:#55555a!important}
+#ga_root .ga-g-gacha .r-SSR .gc-tags span{background:#2c2c2e!important;color:#e5e5ea!important}
+#ga_root .ga-g-gacha .gc-cm{display:flex;align-items:flex-start;gap:8px;padding-top:10px;border-top:1px solid var(--ga-line)!important;font-size:13.5px;line-height:1.5}
+#ga_root .ga-g-gacha .r-SSR .gc-cm{border-top-color:#3a3a3c!important}
+#ga_root .ga-g-gacha .gc-cm .ga-av{width:24px;height:24px;font-size:11px}
+#ga_root .ga-g-gacha .gc-cm span{flex:1;min-width:0;word-break:break-word}
+
+/* 图鉴 */
+#ga_root .ga-g-gacha .gc-dex{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-gacha .gc-sum{display:flex;gap:6px;flex-wrap:wrap}
+#ga_root .ga-g-gacha .gc-det{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-gacha .gc-det .ga-btn{flex:none}
+#ga_root .ga-g-gacha .gc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+#ga_root .ga-g-gacha .gc-mini{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 9px;border:1px solid var(--ga-line)!important;border-radius:14px;background:#fff!important}
+#ga_root .ga-g-gacha .gc-mini.on{border-color:var(--ga-dk)!important}
+#ga_root .ga-g-gacha .gc-mini .gc-emb{width:44px;height:44px}
+#ga_root .ga-g-gacha .gc-mini b{font-size:12px;font-weight:500;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-gacha .gc-mini .gc-r{font-size:10px;padding:0 6px}
+
+/* ===== 34_mini.css ===== */
+/* 小游戏合集 */
+#ga_root .ga-g-mini .mn-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;margin:0 auto}
+#ga_root .ga-g-mini .mn-tabs{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-mini .mn-tabs button{flex:1;min-width:0;height:34px;border-radius:9px;font-size:13px;color:#55555a!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+#ga_root .ga-g-mini .mn-tabs button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-mini .mn-score{display:flex;align-items:center;gap:8px;padding:4px 2px}
+#ga_root .ga-g-mini .mn-side{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+#ga_root .ga-g-mini .mn-side.r{flex-direction:row-reverse;text-align:right}
+#ga_root .ga-g-mini .mn-side span{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-mini .mn-side .ga-av{width:30px;height:30px;font-size:13px}
+#ga_root .ga-g-mini .mn-num{flex:none;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+#ga_root .ga-g-mini .mn-num b{font-size:26px;font-weight:600;min-width:16px;text-align:center}
+#ga_root .ga-g-mini .mn-num i{font-style:normal;color:var(--ga-sub)!important;font-size:18px}
+#ga_root .ga-g-mini .mn-meta{text-align:center;margin-top:-6px}
+#ga_root .ga-g-mini .mn-stage{border:1px solid var(--ga-line)!important;border-radius:18px;padding:18px 10px;background:#fafafa!important;min-height:150px;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-mini .mn-duel{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+#ga_root .ga-g-mini .mn-duel>em{font-style:normal;font-size:12px;font-weight:600;color:var(--ga-sub)!important;letter-spacing:.1em;flex:none}
+#ga_root .ga-g-mini .mn-hand{flex:0 1 110px;aspect-ratio:1;border-radius:18px;background:#fff!important;border:1px solid var(--ga-line)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ga-tx)!important;transition:border-color .2s}
+#ga_root .ga-g-mini .mn-hand svg{width:46%;height:auto;stroke-width:1.4}
+#ga_root .ga-g-mini .mn-hand span{font-size:12.5px}
+#ga_root .ga-g-mini .mn-hand .mn-q{font-size:30px;font-weight:300;color:#c7c7cc!important}
+#ga_root .ga-g-mini .mn-hand.ta svg{transform:scaleX(-1)}
+#ga_root .ga-g-mini .mn-hand.shake{animation:mnShake .3s ease-in-out 3}
+@keyframes mnShake{50%{transform:translateY(-10px)}}
+#ga_root .ga-g-mini .mn-hand.win{border-color:var(--ga-dk)!important;box-shadow:inset 0 0 0 1px var(--ga-dk)!important}
+#ga_root .ga-g-mini .mn-msg{text-align:center;font-size:13.5px;color:#3a3a3c!important;min-height:20px;padding:0 4px}
+#ga_root .ga-g-mini .mn-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#ga_root .ga-g-mini .mn-picks button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--ga-line)!important;background:#fff!important;color:var(--ga-tx)!important}
+#ga_root .ga-g-mini .mn-picks button svg{width:28px;height:28px;stroke-width:1.4}
+#ga_root .ga-g-mini .mn-picks button span{font-size:13px}
+#ga_root .ga-g-mini .mn-picks button:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-mini .mn-row{display:flex;gap:8px}
+
+/* 硬币 */
+#ga_root .ga-g-mini .mn-coinbox{perspective:600px;padding:6px 0}
+#ga_root .ga-g-mini .mn-coin{position:relative;width:100px;height:100px;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.2,.7,.25,1)}
+#ga_root .ga-g-mini .mn-coin.fly{animation:mnHop 1.2s ease-out}
+@keyframes mnHop{40%{margin-top:-40px}}
+#ga_root .ga-g-mini .mn-cf,#ga_root .ga-g-mini .mn-cb{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:600;-webkit-backface-visibility:hidden;backface-visibility:hidden;font-family:"Songti SC","Noto Serif SC",serif!important}
+#ga_root .ga-g-mini .mn-cf{background:#e9e2d2!important;color:#7a6a4a!important;box-shadow:inset 0 0 0 3px #e9e2d2,inset 0 0 0 4px #b8a98a!important}
+#ga_root .ga-g-mini .mn-cb{background:#dfe2e6!important;color:#5a6478!important;transform:rotateY(180deg);box-shadow:inset 0 0 0 3px #dfe2e6,inset 0 0 0 4px #9aa4b5!important}
+
+/* 骰子 */
+#ga_root .ga-g-mini .mn-dbox{flex:0 1 120px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+#ga_root .ga-g-mini .mn-dbox>span{font-size:12px;color:var(--ga-sub)!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-mini .mn-dbox>div{width:min(76px,100%)}
+#ga_root .ga-g-mini .mn-die{width:100%;aspect-ratio:1;border-radius:16px;background:#fff!important;border:1px solid #d1d1d6!important;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14%;gap:6%}
+#ga_root .ga-g-mini .mn-die i{display:block;border-radius:50%;margin:12%}
+#ga_root .ga-g-mini .mn-die i.on{background:#1d1d1f!important}
+#ga_root .ga-g-mini .mn-die.idle i.on{background:#c7c7cc!important}
+#ga_root .ga-g-mini .mn-die.roll{transform:rotate(12deg)}
+#ga_root .ga-g-mini .mn-die.roll:nth-child(n){animation:mnRoll .18s linear infinite}
+@keyframes mnRoll{50%{transform:rotate(-14deg) translateY(-4px)}}
+#ga_root .ga-g-mini .mn-die.win{border-color:var(--ga-dk)!important;box-shadow:inset 0 0 0 1px var(--ga-dk)!important}
+
+/* 结局 */
+#ga_root .ga-g-mini .mn-end{display:flex;flex-direction:column;gap:12px;animation:mnIn .35s ease}
+@keyframes mnIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#ga_root .ga-g-mini .mn-eh{font-size:12.5px;color:var(--ga-sub)!important;letter-spacing:.05em}
+#ga_root .ga-g-mini .mn-end.lose{border-left:3px solid #5a6478!important}
+#ga_root .ga-g-mini .mn-end.win{border-left:3px solid #9a5b46!important}
+#ga_root .ga-g-mini .mn-pun{font-size:17px;font-weight:600;line-height:1.5;word-break:break-word}
+#ga_root .ga-g-mini .mn-admit{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;line-height:1.6}
+#ga_root .ga-g-mini .mn-admit .ga-av{width:28px;height:28px;font-size:12px}
+#ga_root .ga-g-mini .mn-admit>span{flex:1;min-width:0;word-break:break-word}

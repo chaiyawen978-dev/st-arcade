@@ -1,0 +1,45 @@
+/* 成语接龙 */
+#ga_root .ga-g-idiom{padding-bottom:0}
+#ga_root .ga-g-idiom [hidden]{display:none!important}
+#ga_root .ga-g-idiom .cy-wrap{flex:1;display:flex;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto}
+#ga_root .ga-g-idiom .cy-intro b{display:block;font-size:16px;font-weight:600;margin-bottom:6px}
+#ga_root .ga-g-idiom .cy-intro p{font-size:13.5px;color:#55555a!important;line-height:1.65}
+#ga_root .ga-g-idiom .cy-f{display:flex;flex-direction:column;gap:6px}
+#ga_root .ga-g-idiom .cy-f>span{font-size:12.5px;color:var(--ga-sub)!important;margin-left:2px}
+#ga_root .ga-g-idiom .cy-seg{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-idiom .cy-seg button{flex:1;height:32px;border-radius:9px;font-size:13.5px;color:#55555a!important;white-space:nowrap;padding:0 4px}
+#ga_root .ga-g-idiom .cy-seg button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-idiom .cy-tip{margin:-4px 2px 0;line-height:1.5}
+#ga_root .ga-g-idiom .cy-stat{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-idiom .cy-start{flex:none;height:44px}
+#ga_root .ga-g-idiom .cy-note{text-align:center;padding-bottom:14px}
+
+#ga_root .ga-g-idiom .cy-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#ga_root .ga-g-idiom .cy-head .ga-pill{height:26px;padding:0 10px}
+#ga_root .ga-g-idiom .cy-head .ga-pill.warn{background:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-idiom .cy-gap{flex:1}
+#ga_root .ga-g-idiom .cy-tbar{height:3px;border-radius:3px;background:var(--ga-soft)!important;overflow:hidden;margin-top:-6px}
+#ga_root .ga-g-idiom .cy-tbar i{display:block;height:100%;width:100%;background:var(--ga-dk)!important;transition:width 1s linear}
+#ga_root .ga-g-idiom .cy-log{flex:1;padding:2px 0}
+#ga_root .ga-g-idiom .cy-w{display:flex;flex-direction:column;padding:8px 14px}
+#ga_root .ga-g-idiom .cy-w b{font-size:17px;font-weight:600;letter-spacing:2px;white-space:nowrap}
+#ga_root .ga-g-idiom .cy-w u{text-decoration:none;border-bottom:2px solid currentColor}
+#ga_root .ga-g-idiom .cy-w small{font-size:11px;line-height:1.3;color:#8a8a8e!important}
+#ga_root .ga-g-idiom .ga-msg.me.cy-w small{color:rgba(255,255,255,.62)!important}
+#ga_root .ga-g-idiom .ga-msg.me.cy-w small{text-align:right}
+
+#ga_root .ga-g-idiom .cy-bar{position:sticky;bottom:0;z-index:2;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-idiom .cy-bar input{min-width:0}
+#ga_root .ga-g-idiom .cy-need{display:flex;align-items:baseline;gap:6px;min-height:26px;font-size:14px;color:#55555a!important;flex-wrap:wrap}
+#ga_root .ga-g-idiom .cy-need b{font-size:20px;font-weight:600;color:var(--ga-tx)!important}
+#ga_root .ga-g-idiom .cy-need span{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-idiom .cy-need i{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important;border:1px solid var(--ga-line)!important;border-radius:6px;padding:0 6px;line-height:18px}
+#ga_root .ga-g-idiom .cy-need .ga-dots{align-self:center}
+#ga_root .ga-g-idiom .cy-acts{display:flex;align-items:center;gap:6px}
+#ga_root .ga-g-idiom .cy-link{flex:none;height:30px;padding:0 12px;border-radius:999px;font-size:13px;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important;white-space:nowrap}
+#ga_root .ga-g-idiom .cy-link em{font-style:normal;color:var(--ga-sub)!important;margin-left:2px}
+#ga_root .ga-g-idiom .cy-link.arm{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
+#ga_root .ga-g-idiom .cy-end{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#ga_root .ga-g-idiom .cy-res{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#ga_root .ga-g-idiom .cy-res b{font-size:17px;font-weight:600}
+#ga_root .ga-g-idiom .cy-end .ga-btn{height:44px}

@@ -1,0 +1,68 @@
+/* 角色扭蛋 */
+#ga_root .ga-g-gacha .gc-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;margin:0 auto}
+#ga_root .ga-g-gacha .gc-tabs{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
+#ga_root .ga-g-gacha .gc-tabs button{flex:1;height:34px;border-radius:9px;font-size:13.5px;color:#55555a!important}
+#ga_root .ga-g-gacha .gc-tabs button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-gacha .gc-tabs em{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important;margin-left:2px}
+#ga_root .ga-g-gacha .gc-spin{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+
+/* 机器 */
+#ga_root .ga-g-gacha .gc-mach{position:relative;width:min(172px,60%);margin:8px auto 0}
+#ga_root .ga-g-gacha .gc-dome{position:relative;z-index:1;width:100%;aspect-ratio:1;border-radius:50%;border:1.5px solid #d1d1d6!important;background:#fafafa!important;overflow:hidden}
+#ga_root .ga-g-gacha .gc-dome::after{content:"";position:absolute;left:18%;top:12%;width:16%;height:9%;border-radius:50%;background:#fff!important;transform:rotate(-30deg);opacity:.9}
+#ga_root .ga-g-gacha .gc-caps i{position:absolute;width:22%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(0,0,0,.12)!important;overflow:hidden}
+#ga_root .ga-g-gacha .gc-caps i::after{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:rgba(255,255,255,.6)!important;border-bottom:1px solid rgba(0,0,0,.08)!important}
+#ga_root .ga-g-gacha .gc-mach.go .gc-caps i{animation:gcJig .35s ease-in-out infinite}
+#ga_root .ga-g-gacha .gc-mach.go .gc-caps i:nth-child(2n){animation-delay:.1s;animation-direction:reverse}
+#ga_root .ga-g-gacha .gc-mach.go .gc-caps i:nth-child(3n){animation-delay:.2s}
+@keyframes gcJig{0%,100%{transform:translate(0,0)}33%{transform:translate(4px,-6px) rotate(20deg)}66%{transform:translate(-4px,3px) rotate(-15deg)}}
+#ga_root .ga-g-gacha .gc-base{position:relative;margin:-16px auto 0;width:84%;height:84px;border-radius:12px 12px 18px 18px;background:#1d1d1f!important;display:flex;align-items:center;justify-content:space-around;padding-top:12px}
+#ga_root .ga-g-gacha .gc-knob{width:40px;height:40px;border-radius:50%;background:#fff!important;display:grid;place-items:center}
+#ga_root .ga-g-gacha .gc-knob i{width:26px;height:6px;border-radius:3px;background:#3a3a3c!important}
+#ga_root .ga-g-gacha .gc-mach.go .gc-knob{animation:gcTurn 1.2s ease-in-out}
+@keyframes gcTurn{to{transform:rotate(360deg)}}
+#ga_root .ga-g-gacha .gc-out{position:relative;width:42px;height:30px;border-radius:8px;background:#3a3a3c!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)!important}
+#ga_root .ga-g-gacha .gc-ball{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#d8c9a6!important;opacity:0}
+#ga_root .ga-g-gacha .gc-mach.drop .gc-ball{animation:gcDrop .6s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes gcDrop{0%{opacity:0;transform:translateY(-14px) scale(.5)}60%{opacity:1}100%{opacity:1;transform:none}}
+#ga_root .ga-g-gacha .gc-left{text-align:center}
+#ga_root .ga-g-gacha .gc-go{flex:none;width:100%}
+
+/* 卡片 */
+#ga_root .ga-g-gacha .gc-card{border:1px solid var(--ga-line)!important;border-radius:16px;padding:14px;background:#fff!important;display:flex;flex-direction:column;gap:10px;border-top:3px solid #c7c7cc!important}
+#ga_root .ga-g-gacha .gc-card.r-R{border-top-color:#8a9ab0!important}
+#ga_root .ga-g-gacha .gc-card.r-SR{border-top-color:#b8995e!important}
+#ga_root .ga-g-gacha .gc-card.r-SSR{background:#1d1d1f!important;border-color:#1d1d1f!important;border-top-color:#d8c28e!important;color:#f5f5f7!important}
+#ga_root .ga-g-gacha .gc-card.pop{animation:gcPop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes gcPop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+#ga_root .ga-g-gacha .gc-ch{display:flex;align-items:center;justify-content:space-between}
+#ga_root .ga-g-gacha .gc-r{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:1px 8px;border-radius:999px;background:var(--ga-soft)!important;color:#6e6e73!important;font-family:"SF Pro Display","Helvetica Neue",Arial,sans-serif!important}
+#ga_root .ga-g-gacha .gc-r.r-R,#ga_root .ga-g-gacha .r-R .gc-ch .gc-r{background:#e8edf3!important;color:#4f5d73!important}
+#ga_root .ga-g-gacha .gc-r.r-SR,#ga_root .ga-g-gacha .r-SR .gc-ch .gc-r{background:#f3ecdf!important;color:#8a6a30!important}
+#ga_root .ga-g-gacha .gc-r.r-SSR,#ga_root .ga-g-gacha .r-SSR .gc-ch .gc-r{background:#1d1d1f!important;color:#d8c28e!important;box-shadow:inset 0 0 0 1px #d8c28e!important}
+#ga_root .ga-g-gacha .gc-body{display:flex;align-items:center;gap:12px}
+#ga_root .ga-g-gacha .gc-emb{width:64px;height:64px;flex:none}
+#ga_root .ga-g-gacha .gc-info{flex:1;min-width:0}
+#ga_root .ga-g-gacha .gc-nm{display:block;font-size:17px;font-weight:600;word-break:break-word}
+#ga_root .ga-g-gacha .gc-info p{font-size:13.5px;line-height:1.55;color:#55555a!important;margin-top:2px;word-break:break-word}
+#ga_root .ga-g-gacha .r-SSR .gc-info p{color:#c7c7cc!important}
+#ga_root .ga-g-gacha .r-SSR .gc-ch .ga-sub{color:#a1a1a6!important}
+#ga_root .ga-g-gacha .gc-tags{display:flex;flex-wrap:wrap;gap:6px}
+#ga_root .ga-g-gacha .gc-tags span{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--ga-soft)!important;color:#55555a!important}
+#ga_root .ga-g-gacha .r-SSR .gc-tags span{background:#2c2c2e!important;color:#e5e5ea!important}
+#ga_root .ga-g-gacha .gc-cm{display:flex;align-items:flex-start;gap:8px;padding-top:10px;border-top:1px solid var(--ga-line)!important;font-size:13.5px;line-height:1.5}
+#ga_root .ga-g-gacha .r-SSR .gc-cm{border-top-color:#3a3a3c!important}
+#ga_root .ga-g-gacha .gc-cm .ga-av{width:24px;height:24px;font-size:11px}
+#ga_root .ga-g-gacha .gc-cm span{flex:1;min-width:0;word-break:break-word}
+
+/* 图鉴 */
+#ga_root .ga-g-gacha .gc-dex{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-gacha .gc-sum{display:flex;gap:6px;flex-wrap:wrap}
+#ga_root .ga-g-gacha .gc-det{display:flex;flex-direction:column;gap:8px}
+#ga_root .ga-g-gacha .gc-det .ga-btn{flex:none}
+#ga_root .ga-g-gacha .gc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+#ga_root .ga-g-gacha .gc-mini{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 9px;border:1px solid var(--ga-line)!important;border-radius:14px;background:#fff!important}
+#ga_root .ga-g-gacha .gc-mini.on{border-color:var(--ga-dk)!important}
+#ga_root .ga-g-gacha .gc-mini .gc-emb{width:44px;height:44px}
+#ga_root .ga-g-gacha .gc-mini b{font-size:12px;font-weight:500;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-gacha .gc-mini .gc-r{font-size:10px;padding:0 6px}

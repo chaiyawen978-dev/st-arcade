@@ -1,0 +1,71 @@
+/* 塔罗 */
+#ga_root .ga-g-tarot .tr-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:560px;margin:0 auto}
+#ga_root .ga-g-tarot .tr-setup{display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-g-tarot .tr-lab{font-size:12.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-tarot .tr-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ga_root .ga-g-tarot .tr-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--ga-line)!important;text-align:left;background:#fff!important}
+#ga_root .ga-g-tarot .tr-seg button b{font-size:14px;font-weight:600}
+#ga_root .ga-g-tarot .tr-seg button span{font-size:11.5px;color:var(--ga-sub)!important;line-height:1.35}
+#ga_root .ga-g-tarot .tr-seg button.on{border-color:var(--ga-dk)!important;box-shadow:inset 0 0 0 1px var(--ga-dk)!important}
+#ga_root .ga-g-tarot .tr-go{flex:none;width:100%;margin-top:2px}
+#ga_root .ga-g-tarot .tr-meta{text-align:center}
+
+/* 牌堆 */
+#ga_root .ga-g-tarot .tr-deck{position:relative;width:96px;aspect-ratio:7/12;margin:6px auto 2px}
+#ga_root .ga-g-tarot .tr-deck .tr-card{position:absolute;inset:0;width:100%}
+#ga_root .ga-g-tarot .tr-deck .tr-card:nth-child(1){transform:rotate(-6deg) translateX(-8px)}
+#ga_root .ga-g-tarot .tr-deck .tr-card:nth-child(2){transform:rotate(5deg) translateX(8px)}
+#ga_root .ga-g-tarot .tr-deck.shuf .tr-card:nth-child(1){animation:trShufA .55s ease-in-out 2}
+#ga_root .ga-g-tarot .tr-deck.shuf .tr-card:nth-child(2){animation:trShufB .55s ease-in-out 2}
+#ga_root .ga-g-tarot .tr-deck.shuf .tr-card:nth-child(3){animation:trShufC .55s ease-in-out 2}
+@keyframes trShufA{50%{transform:rotate(-14deg) translateX(-38px)}}
+@keyframes trShufB{50%{transform:rotate(12deg) translateX(38px)}}
+@keyframes trShufC{50%{transform:translateY(-14px)}}
+
+/* 牌 */
+#ga_root .ga-g-tarot .tr-card{display:block;width:100%;aspect-ratio:7/12;perspective:900px;container-type:inline-size;padding:0;border-radius:10px}
+#ga_root .ga-g-tarot .tr-flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+#ga_root .ga-g-tarot .tr-card.open .tr-flip{transform:rotateY(180deg)}
+#ga_root .ga-g-tarot .tr-back,#ga_root .ga-g-tarot .tr-face{position:absolute;inset:0;border-radius:10px;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
+#ga_root .ga-g-tarot .tr-back{background:#1d1d1f!important;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)!important}
+#ga_root .ga-g-tarot .tr-bin{width:100%;height:100%;border:1px solid rgba(255,255,255,.28)!important;border-radius:6px;display:grid;place-items:center;color:rgba(255,255,255,.55)!important}
+#ga_root .ga-g-tarot .tr-bin svg{width:46%;height:auto;stroke-width:1}
+#ga_root .ga-g-tarot .tr-face{transform:rotateY(180deg);background:#fff!important;border:1px solid #d9d9de!important;padding:5px;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
+#ga_root .ga-g-tarot .tr-in{width:100%;height:100%;border:1px solid var(--ga-line)!important;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8% 4% 9%;color:var(--ga-tx)!important}
+#ga_root .ga-g-tarot .tr-face.rev .tr-in{transform:rotate(180deg)}
+#ga_root .ga-g-tarot .tr-no{font-size:11px;font-size:clamp(9px,10cqw,15px);letter-spacing:.08em;color:var(--ga-sub)!important;font-family:Georgia,"Times New Roman",serif!important}
+#ga_root .ga-g-tarot .tr-g{display:grid;place-items:center;width:56%;aspect-ratio:1;font-style:normal;color:#3a3a3c!important}
+#ga_root .ga-g-tarot .tr-g svg{width:100%;height:100%;stroke-width:1.1}
+#ga_root .ga-g-tarot .tr-nm{font-size:12px;font-size:clamp(9.5px,12cqw,17px);font-weight:600;text-align:center;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 桌面 */
+#ga_root .ga-g-tarot .tr-qq{text-align:center;font-size:13.5px;color:#55555a!important;padding:0 6px;word-break:break-word}
+#ga_root .ga-g-tarot .tr-row{display:grid;gap:10px;justify-content:center}
+#ga_root .ga-g-tarot .tr-row.n3{grid-template-columns:repeat(3,minmax(0,140px))}
+#ga_root .ga-g-tarot .tr-row.n1{grid-template-columns:minmax(0,150px)}
+#ga_root .ga-g-tarot .tr-slot{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+#ga_root .ga-g-tarot .tr-pos{font-size:12px;color:var(--ga-sub)!important;letter-spacing:.1em}
+#ga_root .ga-g-tarot .tr-cap{min-height:36px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12.5px;line-height:1.3}
+#ga_root .ga-g-tarot .tr-cap b{font-weight:600}
+#ga_root .ga-g-tarot .tr-ori{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ga-soft)!important;color:#55555a!important}
+#ga_root .ga-g-tarot .tr-ori.r{background:#eef0f4!important;color:#5a6478!important}
+#ga_root .ga-g-tarot .tr-actions:empty{display:none}
+#ga_root .ga-g-tarot .tr-actions{justify-content:center}
+
+/* 解读 */
+#ga_root .ga-g-tarot [data-read]{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-tarot [data-read]:empty{display:none}
+#ga_root .ga-g-tarot .tr-mean{display:flex;flex-direction:column;gap:12px}
+#ga_root .ga-g-tarot .tr-mrow+.tr-mrow{border-top:1px solid var(--ga-line)!important;padding-top:12px}
+#ga_root .ga-g-tarot .tr-mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ga_root .ga-g-tarot .tr-mh b{font-size:14px;font-weight:600}
+#ga_root .ga-g-tarot .tr-kw{font-size:12px;color:var(--ga-sub)!important;margin:2px 0 4px}
+#ga_root .ga-g-tarot .tr-mrow p{font-size:13.5px;line-height:1.6;color:#3a3a3c!important}
+#ga_root .ga-g-tarot .tr-rh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#ga_root .ga-g-tarot .tr-rh .ga-av{width:26px;height:26px;font-size:12px}
+#ga_root .ga-g-tarot .tr-rh b{font-size:13.5px;font-weight:600}
+#ga_root .ga-g-tarot .tr-rt{font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-g-tarot .tr-hist{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+#ga_root .ga-g-tarot .tr-hrow{display:flex;flex-direction:column;gap:1px;padding:8px 0;border-top:1px solid var(--ga-line)!important;font-size:13px}
+#ga_root .ga-g-tarot .tr-hrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-tarot .tr-hrow em{font-style:normal;font-size:12px;color:var(--ga-sub)!important}
