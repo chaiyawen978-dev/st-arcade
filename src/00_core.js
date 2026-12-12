@@ -25,6 +25,24 @@ const IC = {
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/>',
 };
 
+
+/* 首页游戏卡的小插画（120×72），扁平、低饱和 */
+const K = '#2b2b2e', W = '#fff';
+const ART = {
+    gomoku: ['#e9e1cf', `<rect x="30" y="8" width="60" height="56" rx="6" fill="#d9c9a5"/><g stroke="#a8936a" stroke-width="1">${[0,1,2,3,4,5].map(i=>`<line x1="${36+i*9.6}" y1="14" x2="${36+i*9.6}" y2="58"/><line x1="36" y1="${14+i*8.8}" x2="84" y2="${14+i*8.8}"/>`).join('')}</g><circle cx="55" cy="32" r="5" fill="${K}"/><circle cx="64" cy="41" r="5" fill="${K}"/><circle cx="64" cy="32" r="5" fill="${W}" stroke="#bbb"/><circle cx="55" cy="41" r="5" fill="${W}" stroke="#bbb"/><circle cx="73" cy="50" r="5" fill="${K}"/>`],
+    ludo: ['#e3e9e4', `<rect x="34" y="10" width="52" height="52" rx="8" fill="#fff"/><path d="M34 26h52M34 46h52M50 10v52M70 10v52" stroke="#dfe3df"/><rect x="38" y="14" width="10" height="10" rx="3" fill="#8fae9a"/><rect x="72" y="48" width="10" height="10" rx="3" fill="#c9a27e"/><g transform="translate(88 30) rotate(12)"><rect width="18" height="18" rx="4" fill="${W}" stroke="#ccc"/><circle cx="5" cy="5" r="1.8" fill="${K}"/><circle cx="13" cy="13" r="1.8" fill="${K}"/><circle cx="9" cy="9" r="1.8" fill="${K}"/></g><path d="M58 30l6 6-6 6-2-4-4-2z" fill="${K}"/>`],
+    ddz: ['#ebe5de', `<g transform="rotate(-14 60 60)"><rect x="34" y="14" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="38" y="27" font-size="10" font-weight="700" fill="${K}">A</text></g><g><rect x="47" y="12" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="51" y="25" font-size="10" font-weight="700" fill="#b5534a">K</text><path d="M60 36l-4-4a2.4 2.4 0 0 1 4-2.6 2.4 2.4 0 0 1 4 2.6z" fill="#b5534a"/></g><g transform="rotate(14 60 60)"><rect x="60" y="14" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="64" y="27" font-size="9" font-weight="700" fill="${K}">JOKER</text></g>`],
+    uno: ['#e6e7ee', `<g transform="rotate(-12 60 40)"><rect x="34" y="14" width="26" height="40" rx="5" fill="#c46a5c"/><text x="42" y="40" font-size="16" font-weight="700" fill="#fff">7</text></g><g transform="rotate(4 60 40)"><rect x="50" y="12" width="26" height="40" rx="5" fill="#6b8bb0"/><text x="55" y="38" font-size="13" font-weight="700" fill="#fff">+2</text></g><g transform="rotate(16 60 40)"><rect x="64" y="14" width="26" height="40" rx="5" fill="${K}"/><circle cx="77" cy="34" r="7" fill="none" stroke="#fff" stroke-width="2"/></g>`],
+    soup: ['#e5eae9', `<ellipse cx="60" cy="56" rx="30" ry="5" fill="#d3dbd9"/><path d="M34 34h52a26 20 0 0 1-52 0z" fill="#fff" stroke="#cfd6d4"/><ellipse cx="60" cy="34" rx="26" ry="5" fill="#9fb5b0"/><path d="M50 26c-3-4 3-6 0-10M60 24c-3-4 3-6 0-10M70 26c-3-4 3-6 0-10" stroke="#9aa" stroke-width="1.6" fill="none" stroke-linecap="round"/><text x="57" y="38" font-size="8" font-weight="700" fill="#fff">?</text>`],
+    room: ['#e8e5df', `<rect x="40" y="8" width="40" height="58" rx="3" fill="#fff" stroke="#d6d0c6"/><rect x="45" y="13" width="30" height="48" rx="2" fill="#cfc4b2"/><circle cx="70" cy="38" r="2.4" fill="${K}"/><g transform="translate(84 40) rotate(-30)"><circle r="5" fill="none" stroke="#b08a4e" stroke-width="2.4"/><path d="M5 0h14M15 0v4M18 0v3" stroke="#b08a4e" stroke-width="2.4" stroke-linecap="round"/></g>`],
+    draw: ['#ece8e1', `<rect x="28" y="10" width="64" height="50" rx="6" fill="#fff" stroke="#ddd"/><path d="M38 46c8-18 14 6 22-10s12 8 20-6" stroke="${K}" stroke-width="2" fill="none" stroke-linecap="round"/><g transform="translate(80 18) rotate(40)"><rect width="6" height="30" rx="2" fill="#d2b06b"/><path d="M0 30l3 6 3-6z" fill="${K}"/></g>`],
+    idiom: ['#e8e6dd', `${['画','龙','点','睛'].map((c,i)=>`<rect x="${20+i*21}" y="${22+(i%2)*6}" width="18" height="18" rx="4" fill="${i===3?K:'#fff'}" stroke="#d8d4c8"/><text x="${23.5+i*21}" y="${35+(i%2)*6}" font-size="11" fill="${i===3?'#fff':K}">${c}</text>`).join('')}<path d="M98 31h6m-3-3l3 3-3 3" stroke="#999" fill="none"/>`],
+    tarot: ['#e7e5ec', `<g transform="rotate(-10 60 40)"><rect x="36" y="12" width="28" height="44" rx="4" fill="#3a3946"/><path d="M50 26l5 8-5 8-5-8z" fill="none" stroke="#c9b37e"/></g><g transform="rotate(8 60 40)"><rect x="56" y="12" width="28" height="44" rx="4" fill="#fff" stroke="#d6d3de"/><circle cx="70" cy="30" r="6" fill="none" stroke="#c9b37e" stroke-width="1.6"/><path d="M70 40v8M66 44h8" stroke="#c9b37e" stroke-width="1.6"/></g>`],
+    fortune: ['#ede5dc', `<path d="M48 30h24l-3 32H51z" fill="#b5534a"/><rect x="46" y="26" width="28" height="6" rx="2" fill="#8f3f38"/>${[0,1,2,3,4].map(i=>`<rect x="${51+i*4}" y="${10+(i%2)*4}" width="2.6" height="20" rx="1" fill="#e2cfa8"/>`).join('')}<rect x="66" y="4" width="4" height="24" rx="1.5" fill="#d2b06b" transform="rotate(16 68 16)"/><text x="56" y="50" font-size="9" fill="#fff">签</text>`],
+    claw: ['#e4e9ec', `<rect x="34" y="6" width="52" height="60" rx="6" fill="#fff" stroke="#d4dbe0"/><path d="M60 6v20" stroke="${K}" stroke-width="1.6"/><path d="M54 32l6-6 6 6M54 32l-2 5M66 32l2 5" stroke="${K}" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="48" cy="56" r="7" fill="#c9a27e"/><circle cx="62" cy="57" r="6" fill="#8fae9a"/><circle cx="74" cy="56" r="7" fill="#9aa7c4"/>`],
+    mini: ['#ebe6e1', `<g transform="translate(30 22)"><circle cx="10" cy="14" r="11" fill="#fff" stroke="#ddd"/><path d="M5 15h10M10 8v12" stroke="${K}" stroke-width="1.6"/></g><g transform="translate(52 20)"><circle cx="9" cy="16" r="10" fill="#d2b06b"/><text x="5" y="20" font-size="10" fill="#fff">¥</text></g><g transform="translate(74 24) rotate(-10)"><rect width="20" height="20" rx="5" fill="${K}"/><circle cx="6" cy="6" r="1.8" fill="#fff"/><circle cx="14" cy="14" r="1.8" fill="#fff"/><circle cx="10" cy="10" r="1.8" fill="#fff"/></g>`],
+};
+
 /* ---------------- 设置 ---------------- */
 function S() {
     const all = ctx().extensionSettings;
@@ -58,7 +76,18 @@ function curChar() {
     const persona = [clip(ch.description || ch.data?.description, 1600), clip(ch.personality || ch.data?.personality, 400)].filter(Boolean).join('\n');
     return { id: ch.avatar, name: ch.name || 'TA', avatar, persona };
 }
-function curUser() { return { name: ctx().name1 || '你' }; }
+let personaMod = null;
+import('/scripts/personas.js').then(m => { personaMod = m; }).catch(() => { /* ignore */ });
+function curUser() {
+    let avatar = '';
+    const f = personaMod && personaMod.user_avatar;
+    if (f) avatar = `/thumbnail?type=persona&file=${encodeURIComponent(f)}`;
+    else {
+        const img = document.querySelector('#chat .mes[is_user="true"] .avatar img');
+        if (img && img.getAttribute('src')) avatar = img.getAttribute('src');
+    }
+    return { name: ctx().name1 || '你', avatar };
+}
 
 /* ---------------- AI ---------------- */
 function cleanAI(t) {
@@ -76,7 +105,7 @@ function sysPrompt(gameName) {
 async function callAI(task, opt = {}) {
     const s = S();
     const sys = sysPrompt(opt.game);
-    const max = opt.maxTokens || 300;
+    const max = Math.max(opt.maxTokens || 0, 1200);
     if (GA._mockAI) return cleanAI(await GA._mockAI(task, sys, opt));
     if (s.api.mode === 'custom') {
         if (!s.api.url || !s.api.model) throw new Error('自定义 API 还没填好（地址和模型）');
@@ -90,17 +119,24 @@ async function callAI(task, opt = {}) {
         return cleanAI(j?.choices?.[0]?.message?.content ?? j?.choices?.[0]?.text ?? '');
     }
     const c = ctx();
-    if (typeof c.generateRaw !== 'function') throw new Error('这个版本的酒馆不支持');
-    const out = await c.generateRaw({ prompt: task, systemPrompt: sys, responseLength: max, trimNames: true });
-    return cleanAI(out);
+    let out = '';
+    if (typeof c.generateRaw === 'function') {
+        try { out = cleanAI(await c.generateRaw({ prompt: task, systemPrompt: sys, trimNames: true })); }
+        catch (e) { console.warn('[游戏厅] generateRaw', e); }
+    }
+    if (!out && typeof c.generateQuietPrompt === 'function') {
+        out = cleanAI(await c.generateQuietPrompt({ quietPrompt: sys + '\n\n【现在】' + task + '\n（只输出' + (curChar()?.name || '角色') + '要说的话本身。）', skipWIAN: true, removeReasoning: true }));
+    }
+    if (!out) throw new Error('模型没有返回文字');
+    return out;
 }
-let aiBusy = 0;
+let aiBusy = 0, lastErr = 0;
 async function ai(task, opt = {}) {
     aiBusy++;
     try { return await callAI(task, opt); }
     catch (e) {
         console.warn('[游戏厅] AI', e);
-        if (!opt.quiet) toast('AI 没回应：' + (e && e.message || e) + '，先用内置台词');
+        if (!opt.quiet && Date.now() - lastErr > 60000) { lastErr = Date.now(); toast('AI 暂时没回应，先用内置台词'); }
         return '';
     } finally { aiBusy--; }
 }
@@ -193,9 +229,11 @@ function shell() {
       <button type="button" class="ga-ib" data-ga="min" aria-label="收起">${svg(IC.min)}</button>
       <button type="button" class="ga-ib" data-ga="close" aria-label="关闭">${svg(IC.close)}</button>
     </div>
-    <div class="ga-say" hidden><i class="ga-sav"></i><div class="ga-sbub"></div></div>
-    <div class="ga-body"></div>
+    <div class="ga-seat ga-seat-ta" hidden><i class="ga-av"></i><div class="ga-sm"><div class="ga-sn"><b></b><em class="ga-ssub"></em><span class="ga-sinfo"></span></div><div class="ga-sbub"></div></div></div>
     <div class="ga-toasts"></div>
+    <div class="ga-body"></div>
+    <div class="ga-seat ga-seat-me" hidden><i class="ga-av"></i><div class="ga-sm"><div class="ga-sn"><b></b><em class="ga-ssub"></em><span class="ga-sinfo"></span></div></div></div>
+    <div class="ga-sheet" hidden></div>
     <div class="ga-rs" aria-hidden="true"></div>
   </div>
 </div>`);
@@ -279,20 +317,28 @@ function setView(v) { view = v; root.classList.toggle('at-home', v === 'home'); 
 function stopGame() {
     if (cleanup) { try { cleanup(); } catch (e) { console.warn(e); } }
     cleanup = null; curGame = null;
-    hideSay();
+    closeSheet();
+    if (root) { showSeats(false); root.classList.remove('no-me'); }
 }
 function avatarHtml(ch, cls = '') {
+    if (ch === 'user') ch = curUser();
     return `<i class="ga-av ${cls}">${ch && ch.avatar ? `<img src="${esc(ch.avatar)}" alt="">` : `<span>${esc((ch?.name || '?').slice(0, 1))}</span>`}</i>`;
 }
 function renderHome() {
     if (!root) return;
     stopGame(); setView('home'); setTitle(NAME);
-    const ch = curChar();
+    const ch = curChar(), u = curUser();
     const b = body();
     b.scrollTop = 0;
+    const rec = id => { const d = S().data[id]; const r = d && (d.rec || d.stats); return r && typeof r.w === 'number' ? `${r.w} 胜` : ''; };
     b.innerHTML = `<div class="ga-home">
-  <div class="ga-who">${avatarHtml(ch)}<div><b>${ch ? esc(ch.name) : '还没有角色'}</b><span>${ch ? '和 TA 一对一' : '先打开一个角色的聊天'}</span></div></div>
-  <div class="ga-grid">${GAMES.map(g => `<button type="button" class="ga-tile" data-ga="game" data-id="${esc(g.id)}"${ch ? '' : ' disabled'}>${svg(g.icon || IC.pad)}<b>${esc(g.name)}</b><span>${esc(g.desc || '')}</span></button>`).join('')}</div>
+  <div class="ga-who">
+    <div class="ga-pair">${avatarHtml(u)}${avatarHtml(ch || { name: '?' })}</div>
+    <div class="ga-whot"><b>${ch ? `${esc(u.name)} 和 ${esc(ch.name)}` : '还没有角色'}</b><span>${ch ? '今天玩点什么？' : '先打开一个角色的聊天'}</span></div>
+  </div>
+  <div class="ga-grid">${GAMES.map(g => { const a = ART[g.id]; const tint = (a && a[0]) || g.tint || '#eceae4'; return `<button type="button" class="ga-tile" data-ga="game" data-id="${esc(g.id)}"${ch ? '' : ' disabled'}>
+    <span class="ga-art" style="background:${tint}">${a ? `<svg viewBox="0 0 120 72" class="ga-artsvg" style="fill:initial;stroke:none">${a[1]}</svg>` : svg(g.icon || IC.pad)}</span>
+    <span class="ga-tn"><b>${esc(g.name)}</b><em>${esc(rec(g.id))}</em></span><span class="ga-td">${esc(g.desc || '')}</span></button>`; }).join('')}</div>
 </div>`;
 }
 function renderSettings() {
@@ -359,19 +405,56 @@ function renderSettings() {
     });
 }
 
-/* 角色在顶上说一句 */
+/* 座位：上面是 TA（会说话），下面是你 */
+function seat(who) { return root && root.querySelector(who === 'me' ? '.ga-seat-me' : '.ga-seat-ta'); }
+function showSeats(on) {
+    for (const w of ['ta', 'me']) {
+        const x = seat(w); if (!x) continue;
+        x.hidden = !on;
+        if (!on) continue;
+        const p = w === 'me' ? curUser() : curChar();
+        x.querySelector('.ga-av').outerHTML = avatarHtml(p || { name: '?' });
+        x.querySelector('.ga-sn b').textContent = p ? p.name : '';
+        x.querySelector('.ga-ssub').textContent = '';
+        x.querySelector('.ga-sinfo').innerHTML = '';
+        x.classList.remove('turn');
+    }
+    const bub = seat('ta')?.querySelector('.ga-sbub');
+    if (bub) { bub.textContent = ''; bub.classList.add('empty'); }
+}
 function say(text) {
-    if (!root) return;
-    const box = root.querySelector('.ga-say');
-    const ch = curChar();
-    box.querySelector('.ga-sav').outerHTML = avatarHtml(ch, 'ga-sav');
-    const bub = box.querySelector('.ga-sbub');
-    box.hidden = false;
-    bub.classList.remove('pop'); void bub.offsetWidth;
+    const x = seat('ta'); if (!x) return;
+    const bub = x.querySelector('.ga-sbub');
+    bub.classList.remove('pop', 'empty'); void bub.offsetWidth;
     if (text == null) bub.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>';
     else { bub.textContent = String(text); bub.classList.add('pop'); }
 }
-function hideSay() { const box = root?.querySelector('.ga-say'); if (box) box.hidden = true; }
+function hideSay() { const bub = seat('ta')?.querySelector('.ga-sbub'); if (bub) { bub.textContent = ''; bub.classList.add('empty'); } }
+function setTurn(w) { for (const k of ['ta', 'me']) seat(k)?.classList.toggle('turn', w === k); }
+function setSub(w, t) { const x = seat(w)?.querySelector('.ga-ssub'); if (x) x.textContent = t || ''; }
+function setInfo(w, h) { const x = seat(w)?.querySelector('.ga-sinfo'); if (x) x.innerHTML = h || ''; }
+function closeSheet() { const sh = root?.querySelector('.ga-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } }
+/* 结算卡：result({ win: true|false|null, title, sub, html, again: fn, againText }) */
+function showResult(o = {}) {
+    const sh = root?.querySelector('.ga-sheet'); if (!sh) return;
+    const w = o.win === true ? 'win' : o.win === false ? 'lose' : 'draw';
+    const title = o.title || (w === 'win' ? '你赢了' : w === 'lose' ? '你输了' : '平局');
+    sh.innerHTML = `<div class="ga-sh-in ${w}">
+  <div class="ga-sh-vs">${avatarHtml(curUser(), w === 'win' ? 'big crown' : 'big')}<span class="ga-sh-x">VS</span>${avatarHtml(curChar(), w === 'lose' ? 'big crown' : 'big')}</div>
+  <div class="ga-sh-t">${esc(title)}</div>
+  ${o.sub ? `<div class="ga-sh-s">${esc(o.sub)}</div>` : ''}
+  ${o.html ? `<div class="ga-sh-h">${o.html}</div>` : ''}
+  <div class="ga-sh-b"><button type="button" class="ga-btn ghost" data-sh="home">回大厅</button>${o.again === false ? '' : `<button type="button" class="ga-btn" data-sh="again">${esc(o.againText || '再来一局')}</button>`}</div>
+</div>`;
+    sh.hidden = false;
+    sh.onclick = e => {
+        const b = e.target.closest('[data-sh]'); if (!b) return;
+        closeSheet();
+        if (b.dataset.sh === 'home') renderHome();
+        else if (typeof o.again === 'function') o.again();
+        else if (curGame) startGame(curGame.id);
+    };
+}
 
 function startGame(id) {
     const g = GAMES.find(x => x.id === id);
@@ -380,20 +463,28 @@ function startGame(id) {
     if (!ch) { toast('先打开一个角色的聊天'); return; }
     stopGame(); setView('game'); setTitle(g.name);
     curGame = g;
+    showSeats(g.seats !== false);
+    root.classList.toggle('no-me', g.meSeat === false);
     const b = body();
     b.scrollTop = 0;
     b.innerHTML = '';
     const wrap = el(`<div class="ga-game ga-g-${esc(g.id)}"></div>`);
+    root.style.setProperty('--ga-tint', (ART[g.id] && ART[g.id][0]) || g.tint || '#eef0ea');
     b.appendChild(wrap);
     const exits = [];
     const api = {
-        char: ch, user: curUser(),
+        char: ch, user: curUser(), tint: (ART[g.id] && ART[g.id][0]) || g.tint || '#eef0ea',
         el, esc, svg, sleep, rnd, shuffle, clamp,
         ai: (task, o = {}) => ai(task, { game: g.name, ...o }),
         aiJSON: (task, fb, o = {}) => aiJSON(task, fb, { game: g.name, ...o }),
         say: t => { if (curGame === g) say(t); },
         think: () => { if (curGame === g) say(null); },
         hideSay,
+        turn: w => { if (curGame === g) setTurn(w); },
+        sub: (w, t) => { if (curGame === g) setSub(w, t); },
+        info: (w, h) => { if (curGame === g) setInfo(w, h); },
+        result: o => { if (curGame === g) showResult(o); },
+        closeResult: closeSheet,
         toast,
         setTitle,
         home: renderHome,
@@ -403,7 +494,7 @@ function startGame(id) {
             get: (k, d) => { const x = S().data[g.id]; return x && k in x ? x[k] : d; },
             set: (k, v) => { const s = S(); (s.data[g.id] = s.data[g.id] || {})[k] = v; save(); },
         },
-        avatar: (who, cls) => avatarHtml(who === 'user' ? { name: curUser().name } : ch, cls),
+        avatar: (who, cls) => avatarHtml(who === 'user' ? curUser() : ch, cls),
     };
     cleanup = () => { exits.forEach(f => { try { f(); } catch (e) { /* ignore */ } }); };
     try {
