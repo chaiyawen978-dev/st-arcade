@@ -35,9 +35,11 @@ GA.reg({
     icon: '<path d="M12 3v5"/><path d="M8 13l-2 4 3 3M16 13l2 4-3 3"/><path d="M8 13a4 4 0 0 1 8 0"/><path d="M4 3h16"/>',
     order: 32,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const C = api.char.name, U = api.user.name;
-        let x = 40, busy = false, moveT = null, dolls = [], uid = 0, dead = false;
+        el.style.setProperty('--ga-tint', api.tint || '#e4e9ec');
+        let x = 52, busy = false, moveT = null, moveDir = 0, dolls = [], uid = 0, dead = false, ro = null, shelf = false, joy = null;
+        const ok = () => api.alive() && !dead;
 
         const day = () => { const d = api.store.get('day', null); return d && d.d === today() ? d : { d: today(), used: 0 }; };
         const left = () => Math.max(0, FREE - day().used);
@@ -49,78 +51,128 @@ GA.reg({
                 let px = 0, tries = 0;
                 do { px = MIN_X + 2 + Math.random() * (MAX_X - MIN_X - 4); tries++; } while (tries < 20 && dolls.some(d => Math.abs(d.x - px) < 9 && d.row === 0));
                 const row = dolls.filter(d => Math.abs(d.x - px) < 9).length ? 1 : 0;
-                dolls.push({ k: ++uid, t: api.rnd(DOLLS).id, x: px, row });
+                dolls.push({ k: ++uid, t: api.rnd(DOLLS).id, x: px, row, tilt: Math.round((Math.random() - 0.5) * 16) });
             }
         }
-        function floorHtml() {
-            return dolls.map(d => `<div class="cw-doll r${d.row}" data-k="${d.k}" style="left:${d.x}%">${dollSvg(DMAP[d.t])}</div>`).join('');
-        }
+        const dollEl = d => `<div class="cw-doll r${d.row}" data-k="${d.k}" style="left:${d.x}%;--tl:${d.tilt || 0}deg">${dollSvg(DMAP[d.t])}</div>`;
+        const deco = Array.from({ length: 6 }, (_, i) => ({ t: api.rnd(DOLLS).id, x: MIN_X + 4 + i * (MAX_X - MIN_X - 6) / 5 + (Math.random() - 0.5) * 6, tilt: Math.round((Math.random() - 0.5) * 30) }));
+        const decoHtml = () => deco.map(d => `<div class="cw-doll r2" style="left:${d.x}%;--tl:${d.tilt}deg">${dollSvg(DMAP[d.t])}</div>`).join('');
+        const floorHtml = () => decoHtml() + dolls.map(dollEl).join('');
+        const bulbs = n => Array.from({ length: n }, (_, i) => `<i style="--b:${i}"></i>`).join('');
 
         function render() {
             el.innerHTML = `<div class="cw-wrap">
-  <div class="cw-bar"><span class="ga-pill" data-left></span><span class="ga-pill" data-stat></span></div>
-  <div class="cw-mach">
-    <div class="cw-glass" data-glass>
-      <div class="cw-rail"></div>
-      <div class="cw-chute"><span>出口</span></div>
-      <div class="cw-floor" data-floor>${floorHtml()}</div>
-      <div class="cw-claw" data-claw style="left:${x}%"><i class="cw-cable"></i><div class="cw-head">${CLAW_SVG}<div class="cw-hold" data-hold></div></div></div>
-    </div>
-    <div class="cw-ctrl">
-      <button type="button" class="cw-mv" data-mv="-1" aria-label="向左">${api.svg('<path d="M15 5l-7 7 7 7"/>')}</button>
-      <button type="button" class="cw-grab" data-grab>抓</button>
-      <button type="button" class="cw-mv" data-mv="1" aria-label="向右">${api.svg('<path d="M9 5l7 7-7 7"/>')}</button>
+  <div class="cw-stage" data-stage>
+    <div class="cw-mach" data-mach>
+      <div class="cw-sign"><span class="cw-bulbs">${bulbs(4)}</span><b>抓娃娃</b><span class="cw-bulbs">${bulbs(4)}</span></div>
+      <div class="cw-glass" data-glass>
+        <div class="cw-rail"></div>
+        <div class="cw-shine"></div>
+        <div class="cw-chute"><span>出口</span></div>
+        <div class="cw-plat"></div>
+        <div class="cw-floor" data-floor>${floorHtml()}</div>
+        <div class="cw-claw" data-claw style="left:${x}%"><i class="cw-cable"></i><div class="cw-head">${CLAW_SVG}<div class="cw-hold" data-hold></div></div></div>
+        <div class="cw-out" data-out hidden><b>今天的次数用完了</b><span>明天再来陪 ${esc(C)} 抓吧</span></div>
+        <div class="cw-shelf" data-shelf hidden></div>
+      </div>
+      <div class="cw-con">
+        <div class="cw-pad">
+          <button type="button" class="cw-key" data-mv="-1" aria-label="向左">${svg('<path d="M14.5 6l-6 6 6 6"/>')}</button>
+          <div class="cw-joy" data-joy><i class="cw-joy-base"></i><i class="cw-joy-stick" data-knob><b></b></i></div>
+          <button type="button" class="cw-key" data-mv="1" aria-label="向右">${svg('<path d="M9.5 6l6 6-6 6"/>')}</button>
+        </div>
+        <button type="button" class="cw-colbtn" data-act="shelf">${svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5c-1.5-3-5-3.2-5-1.2 0 1.6 3 1.2 5 1.2zm0 0c1.5-3 5-3.2 5-1.2 0 1.6-3 1.2-5 1.2z"/>')}<em data-coln></em></button>
+        <button type="button" class="cw-grab" data-grab><span>抓</span></button>
+      </div>
     </div>
   </div>
-  <div class="cw-colh"><b>我的收藏</b><span class="ga-sub">点「送」把娃娃送给 ${esc(C)}</span></div>
-  <div class="cw-col" data-col></div>
 </div>`;
-            bar(); renderCol();
-            el.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('pointerleave', stopMove));
+            bindFit();
+            seats();
+            el.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('pointerleave', () => stopMove()));
         }
-        function bar() {
+
+        /* 机器尺寸：高度撑满，宽度按比例，窄窗就贴满宽 */
+        function fit() {
+            const sg = el.querySelector('[data-stage]'), m = el.querySelector('[data-mach]');
+            if (!sg || !m) return;
+            const W = sg.clientWidth, H = sg.clientHeight;
+            const mw = Math.round(Math.min(W, Math.max(Math.min(300, W), H * 0.8), 560));
+            m.style.width = mw + 'px';
+            m.style.setProperty('--mw', mw + 'px');
+            const g = el.querySelector('[data-glass]');
+            if (!g) return;
+            const gw = g.clientWidth, gh = g.clientHeight;
+            const dw = Math.max(26, Math.min(gw * 0.15, gh * 0.24, 90));
+            g.style.setProperty('--gw', gw + 'px');
+            g.style.setProperty('--gh', gh + 'px');
+            g.style.setProperty('--dw', Math.round(dw) + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            fit();
+            const sg = el.querySelector('[data-stage]'), g = el.querySelector('[data-glass]');
+            if (window.ResizeObserver && sg) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(sg); if (g) ro.observe(g); }
+        }
+
+        function seats() {
             const l = left(), s = stat();
-            const a = el.querySelector('[data-left]'), b = el.querySelector('[data-stat]'), g = el.querySelector('[data-grab]');
-            if (a) a.textContent = l ? `今日剩余 ${l} 次` : '今天的次数用完了';
-            if (b) b.textContent = `抓到 ${s.wins} · 送出 ${s.gifts}`;
+            api.sub('me', l ? `今天还能抓 ${l} 次` : '今天的次数用完了');
+            api.info('me', s.wins ? `抓到 ${s.wins} 个` : '');
+            api.sub('ta', s.gifts ? `收到你 ${s.gifts} 个娃娃` : '在旁边看着');
+            api.info('ta', '');
+            const g = el.querySelector('[data-grab]');
             if (g) g.disabled = busy || !l;
             el.querySelectorAll('[data-mv]').forEach(m => { m.disabled = busy || !l; });
+            el.querySelector('[data-joy]')?.classList.toggle('off', busy || !l);
+            const out = el.querySelector('[data-out]'); if (out) out.hidden = !!l || busy;
+            const n = Object.values(col()).reduce((a, b) => a + b, 0);
+            const cn = el.querySelector('[data-coln]'); if (cn) { cn.textContent = n || ''; cn.hidden = !n; }
+            if (shelf) renderShelf();
         }
-        function renderCol() {
-            const box = el.querySelector('[data-col]');
+
+        function renderShelf() {
+            const box = el.querySelector('[data-shelf]');
             if (!box) return;
+            box.hidden = !shelf;
+            if (!shelf) return;
             const c = col();
             const have = DOLLS.filter(d => c[d.id] > 0);
-            const given = api.store.get('given', {});
-            box.innerHTML = have.length ? have.map(d => `<div class="cw-item">
-  <div class="cw-ip">${dollSvg(d)}${c[d.id] > 1 ? `<em>×${c[d.id]}</em>` : ''}</div>
-  <b>${esc(d.n)}</b>
-  <button type="button" class="cw-give" data-give="${d.id}"${busy ? ' disabled' : ''}>送</button>
-</div>`).join('') : `<div class="cw-empty ga-sub">还没抓到娃娃，试试看吧${Object.keys(given).length ? ` · 已经送给 ${esc(C)} ${Object.values(given).reduce((a, b) => a + b, 0)} 个` : ''}</div>`;
+            box.innerHTML = `<div class="cw-sh-hd"><b>我的收藏</b><span>点娃娃送给 ${esc(C)}</span><button type="button" class="cw-sh-x" data-act="shelf" aria-label="收起">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>
+<div class="cw-sh-grid">${have.length ? have.map(d => `<button type="button" class="cw-item" data-give="${d.id}"${busy ? ' disabled' : ''}>
+  <span class="cw-ip">${dollSvg(d)}${c[d.id] > 1 ? `<em>×${c[d.id]}</em>` : ''}</span><b>${esc(d.n)}</b><span class="cw-send">送</span></button>`).join('') : `<div class="cw-sh-empty">还没抓到娃娃，先去抓一个吧</div>`}</div>`;
         }
 
         const setX = v => { x = api.clamp(v, MIN_X, MAX_X); const c = el.querySelector('[data-claw]'); if (c) c.style.left = x + '%'; };
-        const stopMove = () => { if (moveT) { clearInterval(moveT); moveT = null; } };
+        const stopMove = () => { if (moveT) { clearInterval(moveT); moveT = null; } moveDir = 0; el.querySelector('[data-joy]')?.classList.remove('l', 'r'); };
         function startMove(dir) {
             if (busy || !left()) return;
+            if (moveDir === dir && moveT) return;
             stopMove();
+            moveDir = dir;
+            el.querySelector('[data-joy]')?.classList.add(dir < 0 ? 'l' : 'r');
             setX(x + dir * 2);
-            moveT = setInterval(() => { if (!api.alive()) { stopMove(); return; } setX(x + dir * 1.2); }, 30);
+            moveT = setInterval(() => { if (!ok()) { stopMove(); return; } setX(x + dir * 1.1); }, 30);
         }
 
-        async function anim(ms) { await api.sleep(ms); return api.alive() && !dead; }
+        async function anim(ms) { await api.sleep(ms); return ok(); }
+        const blink = on => el.querySelector('[data-mach]')?.classList.toggle('lit', !!on);
 
         async function grab() {
             if (busy || !left()) return;
             busy = true; stopMove();
+            if (shelf) { shelf = false; renderShelf(); }
             const d0 = day(); d0.used++; api.store.set('day', d0);
             const s = stat(); s.tries++; api.store.set('stat', s);
-            bar(); renderCol();
+            seats();
+            api.turn(null);
+            el.querySelector('[data-grab]')?.classList.add('hit');
+            setTimeout(() => el.querySelector('[data-grab]')?.classList.remove('hit'), 200);
             const claw = el.querySelector('[data-claw]'), hold = el.querySelector('[data-hold]');
             claw.classList.add('open', 'down');
-            if (!await anim(850)) return;
+            if (!await anim(900)) return;
             claw.classList.remove('open');
-            if (!await anim(280)) return;
+            if (!await anim(300)) return;
             // 找最近的娃娃（前排优先）
             let best = null, bd = 99;
             dolls.forEach(d => { const dx = Math.abs(d.x - x) + d.row * 1.5; if (dx < bd) { bd = dx; best = d; } });
@@ -134,45 +186,61 @@ GA.reg({
             claw.classList.remove('down');
             let dropped = false;
             if (got && Math.random() < 0.3) {
-                if (!await anim(420)) return;
+                if (!await anim(450)) return;
                 dropped = true;
                 hold.innerHTML = '';
                 claw.classList.add('open');
                 got.x = x; got.row = dolls.some(d => Math.abs(d.x - x) < 9 && d.row === 0) ? 1 : 0;
                 dolls.push(got);
-                const fl = el.querySelector('[data-floor]');
-                const n = api.el(`<div class="cw-doll r${got.row} fall" data-k="${got.k}" style="left:${got.x}%">${dollSvg(DMAP[got.t])}</div>`);
-                fl.appendChild(n);
-                if (!await anim(500)) return;
+                el.querySelector('[data-floor]')?.appendChild(api.el(dollEl(got).replace('cw-doll ', 'cw-doll fall ')));
+                if (!await anim(520)) return;
                 claw.classList.remove('open');
                 if (!await anim(450)) return;
-            } else if (!await anim(900)) return;
+            } else if (!await anim(950)) return;
             if (got && !dropped) {
                 claw.classList.add('slow');
-                setX(MIN_X); claw.style.left = CHUTE_X + '%';
-                if (!await anim(850)) return;
+                claw.style.left = CHUTE_X + '%';
+                if (!await anim(900)) return;
                 claw.classList.add('open');
                 hold.classList.add('drop');
-                if (!await anim(450)) return;
+                if (!await anim(480)) return;
                 hold.innerHTML = ''; hold.classList.remove('drop');
                 claw.classList.remove('open');
                 const c = col(); c[got.t] = (c[got.t] || 0) + 1; api.store.set('col', c);
                 const s2 = stat(); s2.wins++; api.store.set('stat', s2);
+                blink(true);
                 const dd = DMAP[got.t];
                 api.say(api.rnd([`哇，抓到${dd.n}了！`, `${dd.n}好可爱……是要送我的吗？`, `厉害厉害，一下就抓到了。`, `这个${dd.n}，我想要。`]));
-                setX(40);
-                if (!await anim(850)) return;
+                x = 52; claw.style.left = x + '%';
+                if (!await anim(900)) return;
                 claw.classList.remove('slow');
                 spawn(7);
                 const fl = el.querySelector('[data-floor]'); if (fl) fl.innerHTML = floorHtml();
-            } else {
-                api.say(dropped
-                    ? api.rnd(['啊，掉了！就差一点点。', '刚刚明明抓住了……', '这爪子松得很，不怪你。'])
-                    : api.rnd(['没抓到，再往旁边一点试试？', '差一点，对准正中间。', '这个机器好狡猾。']));
+                busy = false;
+                seats();
+                showWin(got.t);
+                return;
             }
+            api.say(dropped
+                ? api.rnd(['啊，掉了！就差一点点。', '刚刚明明抓住了……', '这爪子松得很，不怪你。'])
+                : api.rnd(['没抓到，再往旁边一点试试？', '差一点，对准正中间。', '这个机器好狡猾。']));
             busy = false;
-            bar(); renderCol();
+            seats();
+            api.turn(left() ? 'me' : null);
             if (!left()) api.say('今天的次数用完了，明天再来陪我抓吧。');
+        }
+
+        function showWin(id) {
+            const d = DMAP[id];
+            api.result({
+                win: true, title: `抓到${d.n}了`, sub: d.d,
+                html: `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:2px"><div style="width:96px;animation:cwPop .5s cubic-bezier(.3,1.6,.5,1)">${dollSvg(d)}</div><button type="button" class="ga-btn ghost" style="flex:none;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px" data-cw-gift="${id}">${svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5c-1.5-3-5-3.2-5-1.2 0 1.6 3 1.2 5 1.2zm0 0c1.5-3 5-3.2 5-1.2 0 1.6-3 1.2-5 1.2z"/>', '" style="width:17px;height:17px')}送给 ${esc(C)}</button></div>`,
+                again: () => { blink(false); api.turn(left() ? 'me' : null); },
+                againText: left() ? `继续抓（剩 ${left()} 次）` : '收进收藏',
+            });
+            const sh = el.closest('#ga_root')?.querySelector('.ga-sheet');
+            const b = sh && sh.querySelector('[data-cw-gift]');
+            if (b) b.addEventListener('click', () => { api.closeResult(); blink(false); give(id); });
         }
 
         async function give(id) {
@@ -185,41 +253,73 @@ GA.reg({
             api.store.set('col', c);
             const g = api.store.get('given', {}); g[id] = (g[id] || 0) + 1; api.store.set('given', g);
             const s = stat(); s.gifts++; api.store.set('stat', s);
-            bar(); renderCol();
+            seats();
+            // 娃娃飞向上面的 TA
+            const fly = api.el(`<div class="cw-gift">${dollSvg(d)}</div>`);
+            el.querySelector('[data-stage]')?.appendChild(fly);
+            setTimeout(() => fly.remove(), 1000);
             api.think();
             let t = await api.ai(`${U}把刚从娃娃机里抓到的「${d.n}」（${d.d}）送给了你${g[id] > 1 ? `，这已经是${U}送你的第 ${g[id]} 个${d.n}了` : ''}。收到礼物，用你自己的口吻回应一句，30 字以内。`, { maxTokens: 120 });
-            if (!api.alive()) return;
+            if (!ok()) return;
             t = (t || '').trim();
             if (!t) t = api.rnd([`给我的？那我收下了，${d.n}今晚陪我睡。`, `谢谢，我会好好放在床头的。`, `你特意抓给我的吗……有点开心。`, `${d.n}和你一样可爱。`, `收到！这是今天最好的礼物。`]);
             api.say(t);
             busy = false;
-            bar(); renderCol();
+            seats();
+            api.turn(left() ? 'me' : null);
+        }
+
+        /* 摇杆：按住往左右推 */
+        function joyDown(e) {
+            const j = e.target.closest('[data-joy]');
+            if (!j || busy || !left()) return;
+            e.preventDefault();
+            const r = j.getBoundingClientRect();
+            joy = { cx: r.left + r.width / 2, w: r.width, id: e.pointerId };
+            try { j.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            joyMove(e);
+        }
+        function joyMove(e) {
+            if (!joy || e.pointerId !== joy.id) return;
+            const dx = api.clamp((e.clientX - joy.cx) / (joy.w * 0.5), -1, 1);
+            const k = el.querySelector('[data-knob]'); if (k) k.style.setProperty('--ja', (dx * 22) + 'deg');
+            if (dx < -0.25) startMove(-1); else if (dx > 0.25) startMove(1); else stopMove();
+        }
+        function joyUp() {
+            if (!joy) return;
+            joy = null; stopMove();
+            const k = el.querySelector('[data-knob]'); if (k) k.style.removeProperty('--ja');
         }
 
         el.addEventListener('pointerdown', e => {
+            if (e.target.closest('[data-joy]')) { joyDown(e); return; }
             const m = e.target.closest('[data-mv]');
             if (m && !m.disabled) { e.preventDefault(); startMove(+m.dataset.mv); }
         });
-        const stopEv = () => stopMove();
+        el.addEventListener('pointermove', joyMove);
+        const stopEv = () => { joyUp(); stopMove(); };
         document.addEventListener('pointerup', stopEv);
         document.addEventListener('pointercancel', stopEv);
         window.addEventListener('blur', stopEv);
-        el.addEventListener('contextmenu', e => { if (e.target.closest('[data-mv]')) e.preventDefault(); });
+        el.addEventListener('contextmenu', e => { if (e.target.closest('[data-mv],[data-joy],[data-grab]')) e.preventDefault(); });
         el.addEventListener('click', e => {
             if (e.target.closest('[data-grab]')) { grab(); return; }
             const g = e.target.closest('[data-give]');
-            if (g) give(g.dataset.give);
+            if (g) { give(g.dataset.give); return; }
+            if (e.target.closest('[data-act=shelf]')) { shelf = !shelf; renderShelf(); }
         });
         const onKey = e => {
-            if (!api.alive() || !el.isConnected || /input|textarea/i.test(document.activeElement?.tagName || '')) return;
+            if (!ok() || !el.isConnected || /input|textarea/i.test(document.activeElement?.tagName || '')) return;
+            if (!el.closest('#ga_root')) return;
             if (e.key === 'ArrowLeft') setX(x - 3); else if (e.key === 'ArrowRight') setX(x + 3); else if (e.key === ' ' && el.contains(document.activeElement)) { e.preventDefault(); grab(); }
         };
         document.addEventListener('keydown', onKey);
 
         spawn(7);
         render();
+        api.turn(left() ? 'me' : null);
         api.say(left() ? api.rnd(['抓一个给我嘛。', '对准了再按，我帮你看着。', '我想要那只小熊……']) : '今天抓够啦，明天再来。');
-        return () => { dead = true; stopMove(); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', stopEv); document.removeEventListener('pointercancel', stopEv); window.removeEventListener('blur', stopEv); };
+        return () => { dead = true; stopMove(); if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', stopEv); document.removeEventListener('pointercancel', stopEv); window.removeEventListener('blur', stopEv); };
     },
 });
 })();

@@ -1,65 +1,97 @@
-/* 小游戏合集 */
-#ga_root .ga-g-mini .mn-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;margin:0 auto}
-#ga_root .ga-g-mini .mn-tabs{display:flex;background:var(--ga-soft)!important;border-radius:12px;padding:3px;gap:3px}
-#ga_root .ga-g-mini .mn-tabs button{flex:1;min-width:0;height:34px;border-radius:9px;font-size:13px;color:#55555a!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-#ga_root .ga-g-mini .mn-tabs button.on{background:#fff!important;color:var(--ga-tx)!important;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
-#ga_root .ga-g-mini .mn-score{display:flex;align-items:center;gap:8px;padding:4px 2px}
-#ga_root .ga-g-mini .mn-side{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-#ga_root .ga-g-mini .mn-side.r{flex-direction:row-reverse;text-align:right}
-#ga_root .ga-g-mini .mn-side span{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-mini .mn-side .ga-av{width:30px;height:30px;font-size:13px}
-#ga_root .ga-g-mini .mn-num{flex:none;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
-#ga_root .ga-g-mini .mn-num b{font-size:26px;font-weight:600;min-width:16px;text-align:center}
-#ga_root .ga-g-mini .mn-num i{font-style:normal;color:var(--ga-sub)!important;font-size:18px}
-#ga_root .ga-g-mini .mn-meta{text-align:center;margin-top:-6px}
-#ga_root .ga-g-mini .mn-stage{border:1px solid var(--ga-line)!important;border-radius:18px;padding:18px 10px;background:#fafafa!important;min-height:150px;display:flex;align-items:center;justify-content:center}
-#ga_root .ga-g-mini .mn-duel{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
-#ga_root .ga-g-mini .mn-duel>em{font-style:normal;font-size:12px;font-weight:600;color:var(--ga-sub)!important;letter-spacing:.1em;flex:none}
-#ga_root .ga-g-mini .mn-hand{flex:0 1 110px;aspect-ratio:1;border-radius:18px;background:#fff!important;border:1px solid var(--ga-line)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ga-tx)!important;transition:border-color .2s}
-#ga_root .ga-g-mini .mn-hand svg{width:46%;height:auto;stroke-width:1.4}
-#ga_root .ga-g-mini .mn-hand span{font-size:12.5px}
-#ga_root .ga-g-mini .mn-hand .mn-q{font-size:30px;font-weight:300;color:#c7c7cc!important}
-#ga_root .ga-g-mini .mn-hand.ta svg{transform:scaleX(-1)}
-#ga_root .ga-g-mini .mn-hand.shake{animation:mnShake .3s ease-in-out 3}
-@keyframes mnShake{50%{transform:translateY(-10px)}}
-#ga_root .ga-g-mini .mn-hand.win{border-color:var(--ga-dk)!important;box-shadow:inset 0 0 0 1px var(--ga-dk)!important}
-#ga_root .ga-g-mini .mn-msg{text-align:center;font-size:13.5px;color:#3a3a3c!important;min-height:20px;padding:0 4px}
-#ga_root .ga-g-mini .mn-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#ga_root .ga-g-mini .mn-picks button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--ga-line)!important;background:#fff!important;color:var(--ga-tx)!important}
-#ga_root .ga-g-mini .mn-picks button svg{width:28px;height:28px;stroke-width:1.4}
-#ga_root .ga-g-mini .mn-picks button span{font-size:13px}
-#ga_root .ga-g-mini .mn-picks button:active{background:var(--ga-soft)!important}
-#ga_root .ga-g-mini .mn-row{display:flex;gap:8px}
+/* 小游戏合集 v1.1：大模式卡 + 对战区（上 TA / 下 你）+ 比分大字 + 大按钮 */
+#ga_root .ga-g-mini{padding:12px 12px 14px;gap:0}
+#ga_root .ga-g-mini .mn-wrap{flex:1;display:flex;flex-direction:column;gap:10px;width:100%;max-width:620px;margin:0 auto;min-height:0}
+
+/* 模式卡 */
+#ga_root .ga-g-mini .mn-modes{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#ga_root .ga-g-mini .mn-wrap{container-type:inline-size}
+#ga_root .ga-g-mini .mn-modes button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;height:46px;padding:0 4px 2px;border-radius:16px;background:#fff!important;color:#55555a!important;
+ box-shadow:inset 0 0 0 1px #e8e6e0,inset 0 -3px 0 #e8e6e0!important;transition:transform .08s}
+#ga_root .ga-g-mini .mn-modes button i{display:block;flex:none;width:20px;height:20px}
+@container (max-width:340px){#ga_root .ga-g-mini .mn-modes button i{display:none}}
+#ga_root .ga-g-mini .mn-modes button i svg{width:100%;height:100%;stroke-width:1.7}
+#ga_root .ga-g-mini .mn-modes button b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-mini .mn-modes button.on{background:#1d1d1f!important;color:#fff!important;box-shadow:inset 0 -3px 0 rgba(255,255,255,.14)!important}
+#ga_root .ga-g-mini .mn-modes button:active{transform:translateY(2px)}
+
+/* 对战区 */
+#ga_root .ga-g-mini .mn-arena{--s:84px;flex:1 1 0;min-height:190px;position:relative;border-radius:22px;background:var(--ga-tint)!important;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 10px;overflow:hidden;
+ box-shadow:inset 0 -4px 0 rgba(0,0,0,.04)!important}
+#ga_root .ga-g-mini .mn-arena::before{content:"";position:absolute;left:14px;right:14px;top:50%;border-top:1.5px dashed rgba(0,0,0,.09)}
+#ga_root .ga-g-mini .mn-lane{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;min-height:var(--s)}
+#ga_root .ga-g-mini .mn-row{position:relative;z-index:1;width:100%;display:flex;justify-content:center}
+#ga_root .ga-g-mini .mn-pt{position:absolute;top:50%;left:calc(50% + var(--s) * .5 + clamp(14px,6%,40px));transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;line-height:1;gap:3px;max-width:calc(50% - var(--s) * .5 - 20px)}
+#ga_root .ga-g-mini .mn-pt b{font-size:clamp(30px,calc(var(--s) * .5),60px);font-weight:800;font-variant-numeric:tabular-nums;color:#1d1d1f!important}
+#ga_root .ga-g-mini .mn-pt em{font-style:normal;font-size:11px;color:#8d897f!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-mini .mn-pt b.bump{animation:mnBump .5s cubic-bezier(.3,1.8,.5,1)}
+#ga_root .ga-g-mini .mn-mid{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 12px;background:var(--ga-tint)!important;border-radius:12px;max-width:100%}
+#ga_root .ga-g-mini .mn-vs{font-size:12px;font-weight:800;letter-spacing:.2em;color:#b5b1a8!important;padding-left:.2em}
+@keyframes mnBump{0%{transform:scale(1)}40%{transform:scale(1.5);color:#b8862b}100%{transform:scale(1)}}
+#ga_root .ga-g-mini .mn-msg{font-size:12px;color:#86827a!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-mini .mn-msg.in{animation:mnIn .25s}
+@keyframes mnIn{from{opacity:0;transform:translateY(3px)}}
+
+/* 出招：白色圆片 + 图标 */
+#ga_root .ga-g-mini .mn-tok{display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .2s,opacity .2s}
+#ga_root .ga-g-mini .mn-tok>span{display:none}
+#ga_root .ga-g-mini .mn-tok.ta{flex-direction:column-reverse}
+#ga_root .ga-g-mini .mn-ic{display:grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;background:#fff!important;color:#1d1d1f!important;font-style:normal;
+ box-shadow:0 0 0 1px rgba(0,0,0,.05),0 4px 0 rgba(0,0,0,.06),0 6px 14px rgba(0,0,0,.06)!important}
+#ga_root .ga-g-mini .mn-ic svg{width:56%;height:56%;stroke-width:1.5}
+#ga_root .ga-g-mini .mn-tok.ta .mn-ic svg{transform:rotate(180deg)}
+#ga_root .ga-g-mini .mn-ic.q{font-size:calc(var(--s) * .38);font-weight:700;color:#c9c5bb!important}
+#ga_root .ga-g-mini .mn-tok.me.pump{animation:mnPumpMe .33s ease-in-out 3}
+#ga_root .ga-g-mini .mn-tok.ta.pump{animation:mnPumpTa .33s ease-in-out 3}
+@keyframes mnPumpMe{50%{transform:translateY(-16%)}}
+@keyframes mnPumpTa{50%{transform:translateY(16%)}}
+#ga_root .ga-g-mini .mn-tok.show .mn-ic{animation:mnShow .25s cubic-bezier(.3,1.6,.5,1)}
+@keyframes mnShow{from{transform:scale(.6)}}
+/* 对撞 */
+#ga_root .ga-g-mini .mn-arena.clash .mn-lane.ta>*{transform:translateY(calc(var(--s) * .55))}
+#ga_root .ga-g-mini .mn-arena.clash .mn-lane.me>*{transform:translateY(calc(var(--s) * -.55))}
+#ga_root .ga-g-mini .mn-arena.clash .mn-mid{opacity:.3}
+#ga_root .ga-g-mini .mn-mid{transition:opacity .2s}
+#ga_root .ga-g-mini .mn-lane>*{transition:transform .22s cubic-bezier(.5,0,.7,.4)}
+#ga_root .ga-g-mini .win{animation:mnWin .5s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes mnWin{from{transform:scale(.9)}to{transform:scale(1.1)}}
+#ga_root .ga-g-mini .win .mn-ic,#ga_root .ga-g-mini .mn-dbox.win .mn-die{box-shadow:0 0 0 3px #d2a54a,0 4px 0 rgba(0,0,0,.06),0 8px 18px rgba(180,130,40,.25)!important}
+#ga_root .ga-g-mini .lose{animation:mnLose .45s ease-out forwards}
+@keyframes mnLose{20%{transform:translateX(-6px) rotate(-6deg)}40%{transform:translateX(6px) rotate(5deg)}60%{transform:translateX(-3px)}100%{transform:scale(.9);opacity:.5}}
+#ga_root .ga-g-mini .tie{animation:mnTie .4s ease-out}
+@keyframes mnTie{30%{transform:scale(.92)}}
 
 /* 硬币 */
-#ga_root .ga-g-mini .mn-coinbox{perspective:600px;padding:6px 0}
-#ga_root .ga-g-mini .mn-coin{position:relative;width:100px;height:100px;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.2,.7,.25,1)}
-#ga_root .ga-g-mini .mn-coin.fly{animation:mnHop 1.2s ease-out}
-@keyframes mnHop{40%{margin-top:-40px}}
-#ga_root .ga-g-mini .mn-cf,#ga_root .ga-g-mini .mn-cb{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:600;-webkit-backface-visibility:hidden;backface-visibility:hidden;font-family:"Songti SC","Noto Serif SC",serif!important}
-#ga_root .ga-g-mini .mn-cf{background:#e9e2d2!important;color:#7a6a4a!important;box-shadow:inset 0 0 0 3px #e9e2d2,inset 0 0 0 4px #b8a98a!important}
-#ga_root .ga-g-mini .mn-cb{background:#dfe2e6!important;color:#5a6478!important;transform:rotateY(180deg);box-shadow:inset 0 0 0 3px #dfe2e6,inset 0 0 0 4px #9aa4b5!important}
+#ga_root .ga-g-mini .mn-coinbox{perspective:700px;width:calc(var(--s) * 1.05);height:calc(var(--s) * 1.05);position:relative}
+#ga_root .ga-g-mini .mn-coinbox.fly{animation:mnToss 1.3s cubic-bezier(.3,0,.4,1)}
+@keyframes mnToss{0%{transform:translateY(0)}45%{transform:translateY(-14%) scale(1.25)}100%{transform:translateY(0)}}
+#ga_root .ga-g-mini .mn-coinbox.win .mn-cf,#ga_root .ga-g-mini .mn-coinbox.win .mn-cb{box-shadow:0 0 0 3px #1d1d1f,inset 0 0 0 calc(var(--s) * .07) #c99b3d!important}
+#ga_root .ga-g-mini .mn-coin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.2,.7,.25,1)}
+#ga_root .ga-g-mini .mn-cf,#ga_root .ga-g-mini .mn-cb{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font-size:calc(var(--s) * .42);font-weight:800;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+ background:#d9ae57!important;color:#fff!important;box-shadow:inset 0 0 0 calc(var(--s) * .07) #c99b3d,inset 0 0 0 calc(var(--s) * .09) #e6c27a,0 5px 0 #b48838!important}
+#ga_root .ga-g-mini .mn-cb{transform:rotateY(180deg);background:#c7cbd0!important;box-shadow:inset 0 0 0 calc(var(--s) * .07) #aeb3b9,inset 0 0 0 calc(var(--s) * .09) #d8dbdf,0 5px 0 #9aa0a6!important}
+#ga_root .ga-g-mini .mn-cm{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#d9ae57!important;color:#fff!important;font-style:normal;font-size:13px;font-weight:800;box-shadow:inset 0 0 0 2px #c99b3d!important}
+#ga_root .ga-g-mini .mn-cm.b{background:#c7cbd0!important;box-shadow:inset 0 0 0 2px #aeb3b9!important}
+#ga_root .ga-g-mini .mn-ic .mn-cm,#ga_root .ga-g-mini .mn-cm.big{width:var(--s);height:var(--s);font-size:calc(var(--s) * .4);box-shadow:inset 0 0 0 calc(var(--s) * .07) #c99b3d,0 4px 0 rgba(0,0,0,.08)!important}
+#ga_root .ga-g-mini .mn-cm.big.b{box-shadow:inset 0 0 0 calc(var(--s) * .07) #aeb3b9,0 4px 0 rgba(0,0,0,.08)!important}
 
 /* 骰子 */
-#ga_root .ga-g-mini .mn-dbox{flex:0 1 120px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-#ga_root .ga-g-mini .mn-dbox>span{font-size:12px;color:var(--ga-sub)!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-mini .mn-dbox>div{width:min(76px,100%)}
-#ga_root .ga-g-mini .mn-die{width:100%;aspect-ratio:1;border-radius:16px;background:#fff!important;border:1px solid #d1d1d6!important;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14%;gap:6%}
+#ga_root .ga-g-mini .mn-dbox{display:flex;align-items:center;justify-content:center;transition:transform .22s}
+#ga_root .ga-g-mini .mn-die{width:calc(var(--s) * .95);height:calc(var(--s) * .95);border-radius:22%;background:#fff!important;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:16%;gap:4%;
+ box-shadow:0 0 0 1px rgba(0,0,0,.06),0 5px 0 #dedbd3,0 8px 16px rgba(0,0,0,.06)!important}
 #ga_root .ga-g-mini .mn-die i{display:block;border-radius:50%;margin:12%}
 #ga_root .ga-g-mini .mn-die i.on{background:#1d1d1f!important}
-#ga_root .ga-g-mini .mn-die.idle i.on{background:#c7c7cc!important}
-#ga_root .ga-g-mini .mn-die.roll{transform:rotate(12deg)}
-#ga_root .ga-g-mini .mn-die.roll:nth-child(n){animation:mnRoll .18s linear infinite}
-@keyframes mnRoll{50%{transform:rotate(-14deg) translateY(-4px)}}
-#ga_root .ga-g-mini .mn-die.win{border-color:var(--ga-dk)!important;box-shadow:inset 0 0 0 1px var(--ga-dk)!important}
+#ga_root .ga-g-mini .mn-die.idle i.on{background:#cfccc4!important}
+#ga_root .ga-g-mini .mn-dbox.rolling .mn-die{animation:mnRoll .34s linear infinite}
+@keyframes mnRoll{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-12%)}50%{transform:rotate(180deg) translateY(0)}75%{transform:rotate(270deg) translateY(-8%)}100%{transform:rotate(360deg)}}
 
-/* 结局 */
-#ga_root .ga-g-mini .mn-end{display:flex;flex-direction:column;gap:12px;animation:mnIn .35s ease}
-@keyframes mnIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#ga_root .ga-g-mini .mn-eh{font-size:12.5px;color:var(--ga-sub)!important;letter-spacing:.05em}
-#ga_root .ga-g-mini .mn-end.lose{border-left:3px solid #5a6478!important}
-#ga_root .ga-g-mini .mn-end.win{border-left:3px solid #9a5b46!important}
-#ga_root .ga-g-mini .mn-pun{font-size:17px;font-weight:600;line-height:1.5;word-break:break-word}
-#ga_root .ga-g-mini .mn-admit{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;line-height:1.6}
-#ga_root .ga-g-mini .mn-admit .ga-av{width:28px;height:28px;font-size:12px}
-#ga_root .ga-g-mini .mn-admit>span{flex:1;min-width:0;word-break:break-word}
+/* 操作 */
+#ga_root .ga-g-mini .mn-ctrl{flex:none;display:flex;gap:8px}
+#ga_root .ga-g-mini .mn-pick{flex:1;min-width:0;height:58px;border-radius:16px;background:#fff!important;color:#1d1d1f!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ box-shadow:inset 0 0 0 1px #e2e1dc,inset 0 -4px 0 #e2e1dc!important;transition:transform .06s}
+#ga_root .ga-g-mini .mn-pick svg{width:26px;height:26px;stroke-width:1.6}
+#ga_root .ga-g-mini .mn-pick span{font-size:13px;font-weight:600}
+#ga_root .ga-g-mini .mn-pick.wide{flex-direction:row;gap:8px}
+#ga_root .ga-g-mini .mn-pick.wide span{font-size:15px}
+#ga_root .ga-g-mini .mn-pick:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 0 0 1px #e2e1dc,inset 0 -1px 0 #e2e1dc!important}
+#ga_root .ga-g-mini .mn-roll{flex:1;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;letter-spacing:.1em}
+#ga_root .ga-g-mini .mn-roll svg{width:24px;height:24px}

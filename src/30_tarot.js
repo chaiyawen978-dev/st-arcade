@@ -58,7 +58,7 @@ const DECK = [];
 MAJOR.forEach((m, i) => DECK.push({ id: 'M' + i, major: true, name: m[0], no: ROMAN[i], kw: m[1], up: m[2], rev: m[3], g: m[4] }));
 SUITS.forEach((s, si) => RANKS.forEach((r, ri) => DECK.push({
     id: 'S' + si + '_' + ri, major: false, suit: si,
-    name: s.n + r[0], no: ri < 10 ? (ri === 0 ? 'A' : String(ri + 1)) : r[0].slice(0, 1),
+    name: s.n + r[0], no: ri < 10 ? (ri === 0 ? 'A' : String(ri + 1)) : ['侍', '骑', '后', '王'][ri - 10],
     kw: `${s.d.replace('和', ' · ')} · ${r[1]}`, up: `${r[2]}。这股力量主要落在${s.d}上。`, rev: `${r[3]}。要多留意${s.d}方面。`, g: s.g,
 })));
 
@@ -74,88 +74,163 @@ GA.reg({
     desc: '抽牌，让 TA 为你解读',
     icon: '<rect x="4" y="3.5" width="11" height="16" rx="1.8"/><path d="M9 20.5h8.2a1.8 1.8 0 0 0 1.8-1.8V7"/><path d="M9.5 8.5l1 2.2 2.2.2-1.7 1.5.5 2.2-2-1.2-2 1.2.5-2.2-1.7-1.5 2.2-.2z"/>',
     order: 30,
+    meSeat: false,
     mount(el, api) {
         const { esc, svg } = api;
         const C = api.char.name, U = api.user.name;
-        let st = { q: '', sp: 'three', cards: [], reading: '' };
-        let busy = false;
+        el.style.setProperty('--ga-tint', api.tint || '#ede5dc'); // 外壳切全屏会清掉根上的变量，这里自己挂一份
+        // phase: idle（等洗牌）/ shuffle / deal / flip（等翻牌）/ read（解读）
+        let st = { q: '', sp: api.store.get('sp', 'three'), cards: [], phase: 'idle', reading: '' };
+        let dead = false, ro = null, fullH = 0;
+        const ok = () => api.alive() && !dead;
 
-        const face = c => `<div class="tr-face${c.rev ? ' rev' : ''}"><div class="tr-in">
+        const BACK = `<div class="tr-back"><div class="tr-bin">${svg('<path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z"/><path d="M12 7.5l4.5 4.5-4.5 4.5L7.5 12z"/><circle cx="12" cy="12" r="1.2"/>')}</div></div>`;
+        const EMB = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="34"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return `<line x1="${100 + c * 80}" y1="${100 + s * 80}" x2="${100 + c * (i % 3 ? 88 : 96)}" y2="${100 + s * (i % 3 ? 88 : 96)}"/>`; }).join('')}<path d="M100 40l14 46 46 14-46 14-14 46-14-46-46-14 46-14z"/></svg>`;
+        const face = c => `<div class="tr-face"><div class="tr-in${c.rev ? ' rev' : ''}${c.card.major ? ' major' : ''}">
   <span class="tr-no">${esc(c.card.no)}</span>
   <i class="tr-g">${svg(c.card.g)}</i>
   <b class="tr-nm">${esc(c.card.name)}</b>
 </div></div>`;
-        const back = `<div class="tr-back"><div class="tr-bin">${svg('<path d="M12 3l9 9-9 9-9-9z"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="3" r=".6"/><circle cx="12" cy="21" r=".6"/>')}</div></div>`;
+        const ori = c => `<span class="tr-ori${c.rev ? ' r' : ''}">${c.rev ? '逆位' : '正位'}</span>`;
 
-        function setup() {
-            busy = false;
+        function infos() {
             const n = api.store.get('count', 0);
-            el.innerHTML = `<div class="tr-wrap">
-  <div class="ga-card tr-setup">
-    <div class="tr-lab">想问的事（可以不写）</div>
-    <div class="ga-in"><input type="text" maxlength="60" placeholder="比如：最近的工作会顺利吗" data-q value="${esc(st.q)}"></div>
-    <div class="tr-lab">牌阵</div>
-    <div class="tr-seg">${Object.entries(SPREADS).map(([k, v]) => `<button type="button" data-sp="${k}" class="${st.sp === k ? 'on' : ''}"><b>${k === 'one' ? '单张' : '三张'}</b><span>${esc(v.n)}</span></button>`).join('')}</div>
-    <button type="button" class="ga-btn tr-go" data-act="shuffle">洗牌</button>
-  </div>
-  <div class="tr-deck" aria-hidden="true">${[0, 1, 2].map(() => `<div class="tr-card tr-stack">${back}</div>`).join('')}</div>
-  <div class="ga-sub tr-meta">${n ? `已经占卜 ${n} 次 · 78 张牌，正逆位随机` : '78 张牌，正逆位随机'}</div>
-  ${histHtml()}
-</div>`;
-            api.say(api.rnd(OPEN_LINES));
+            api.sub('ta', '占卜师');
+            api.info('ta', n ? `第 ${n + (st.phase === 'read' ? 0 : 1)} 次` : '');
         }
-        function histHtml() {
-            const h = api.store.get('hist', []);
-            if (!h.length) return '';
-            return `<div class="tr-hist"><div class="tr-lab">最近</div>${h.slice(0, 5).map(x => `<div class="tr-hrow"><span>${esc(x.q || '没有具体问题')}</span><em>${esc(x.cards)}</em></div>`).join('')}</div>`;
+
+        function render() {
+            const pos = SPREADS[st.sp].pos;
+            el.innerHTML = `<div class="tr-wrap ph-${st.phase}">
+  <div class="tr-qrow">
+    <label class="tr-qin">${svg('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.6" r=".5" fill="currentColor"/>')}<input type="text" maxlength="60" placeholder="心里想问的事（可不写）" data-q value="${esc(st.q)}"${st.phase === 'idle' ? '' : ' disabled'}></label>
+    <div class="tr-seg">${Object.keys(SPREADS).map(k => `<button type="button" data-sp="${k}" class="${st.sp === k ? 'on' : ''}"${st.phase === 'idle' ? '' : ' disabled'}>${k === 'one' ? '单张' : '三张'}</button>`).join('')}</div>
+  </div>
+  <div class="tr-table n${pos.length}" data-table>
+    <div class="tr-cloth"></div>
+    <div class="tr-emb">${EMB}</div>
+    <div class="tr-slots" data-slots>${pos.map((p, i) => slotHtml(p, i)).join('')}</div>
+    <div class="tr-deck" data-deck>${st.phase === 'idle' || st.phase === 'shuffle' ? [0, 1, 2, 3, 4, 5].map(i => `<div class="tr-dc" style="--i:${i}">${BACK}</div>`).join('') : ''}</div>
+    <div class="tr-tip" data-tip>${tipText()}</div>
+  </div>
+  <div class="tr-bar" data-bar>${barHtml()}</div>
+  <div class="tr-read" data-read></div>
+</div>`;
+            bindFit();
+            infos();
+        }
+        function slotHtml(p, i) {
+            const c = st.cards[i];
+            return `<div class="tr-slot" data-slot="${i}">
+  <div class="tr-pos">${esc(p)}</div>
+  <div class="tr-frame">${c ? `<button type="button" class="tr-card${c.open ? ' open' : ''}" data-flip="${i}" aria-label="翻开${esc(p)}"><div class="tr-flip">${BACK}${face(c)}</div></button>` : ''}</div>
+  <div class="tr-cap" data-cap="${i}">${c && c.open ? `<b>${esc(c.card.name)}</b>${ori(c)}` : ''}</div>
+</div>`;
+        }
+        function tipText() {
+            if (st.phase === 'idle') return '78 张牌 · 正逆位随机';
+            if (st.phase === 'flip') return st.cards.length > 1 ? '点牌翻开' : '点牌翻开';
+            return '';
+        }
+        function barHtml() {
+            if (st.phase === 'idle') return `<button type="button" class="ga-btn tr-go" data-act="shuffle">洗牌 · 抽${st.sp === 'one' ? '一' : '三'}张</button>`;
+            if (st.phase === 'flip') return st.cards.length > 1 ? '<button type="button" class="ga-btn ghost tr-go" data-act="all">全部翻开</button>' : '';
+            return '';
+        }
+
+        /* 牌的尺寸跟着牌桌大小走 */
+        function fit() {
+            const t = el.querySelector('[data-table]');
+            if (!t) return;
+            const n = SPREADS[st.sp].pos.length;
+            const W = t.clientWidth, H = t.clientHeight;
+            const pad = Math.max(12, Math.min(W, H) * 0.06);
+            const gap = Math.max(10, W * 0.045);
+            const lab = 46; // 上面位置名 + 下面牌名
+            let cw = Math.min((W - pad * 2 - gap * (n - 1)) / n, (H - pad * 2 - lab) / 1.68, n === 1 ? 190 : 170);
+            cw = Math.max(48, Math.floor(cw));
+            t.style.setProperty('--cw', cw + 'px');
+            t.style.setProperty('--gap', gap + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            const t = el.querySelector('[data-table]');
+            if (!t) return;
+            if (st.phase === 'read' && fullH) t.style.height = Math.max(200, Math.round(fullH * 0.62)) + 'px';
+            fit();
+            if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(t); }
         }
 
         async function doShuffle() {
-            if (busy) return;
-            busy = true;
+            if (st.phase !== 'idle') return;
             const qi = el.querySelector('[data-q]');
             st.q = qi ? qi.value.trim() : '';
-            const deck = el.querySelector('.tr-deck');
+            st.phase = 'shuffle';
+            el.querySelectorAll('[data-q],[data-sp]').forEach(x => { x.disabled = true; });
+            const bar = el.querySelector('[data-bar]'); if (bar) bar.innerHTML = '<button type="button" class="ga-btn tr-go" disabled>洗牌中…</button>';
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
+            const deck = el.querySelector('[data-deck]');
             if (deck) deck.classList.add('shuf');
-            api.say('洗牌中……');
-            await api.sleep(1100);
-            if (!api.alive()) return;
+            api.say(st.q ? '想着你的问题……' : '洗牌中，心里默念就好。');
+            await api.sleep(1300);
+            if (!ok()) return;
             const pos = SPREADS[st.sp].pos;
             st.cards = api.shuffle(DECK).slice(0, pos.length).map((card, i) => ({ card, rev: Math.random() < 0.38, pos: pos[i], open: false }));
-            st.reading = '';
-            busy = false;
-            table();
-            api.say(pos.length > 1 ? '三张牌，点一下就会翻开。' : '就是这张了，翻开看看。');
+            st.phase = 'deal';
+            await deal();
+            if (!ok()) return;
+            st.phase = 'flip';
+            const b2 = el.querySelector('[data-bar]'); if (b2) b2.innerHTML = barHtml();
+            const t2 = el.querySelector('[data-tip]'); if (t2) t2.textContent = tipText();
+            el.querySelector('[data-table]')?.classList.add('ready');
+            api.say(pos.length > 1 ? '三张牌，一张一张翻开吧。' : '就是这张了，翻开看看。');
         }
 
-        function table() {
-            el.innerHTML = `<div class="tr-wrap">
-  ${st.q ? `<div class="tr-qq">「${esc(st.q)}」</div>` : ''}
-  <div class="tr-row n${st.cards.length}">${st.cards.map((c, i) => `<div class="tr-slot">
-    <div class="tr-pos">${esc(c.pos)}</div>
-    <button type="button" class="tr-card${c.open ? ' open' : ''}" data-flip="${i}" aria-label="翻开${esc(c.pos)}"><div class="tr-flip">${back}${face(c)}</div></button>
-    <div class="tr-cap" data-cap="${i}">${c.open ? capHtml(c) : '<span class="ga-sub">点牌翻开</span>'}</div>
-  </div>`).join('')}</div>
-  <div class="tr-actions ga-actions" data-acts>${st.cards.every(c => c.open) ? '' : '<button type="button" class="ga-btn ghost" data-act="all">全部翻开</button>'}</div>
-  <div data-read></div>
-</div>`;
+        // 牌从牌堆飞到牌阵的虚线框里
+        async function deal() {
+            const deck = el.querySelector('[data-deck]');
+            const dr = deck ? deck.getBoundingClientRect() : null;
+            deck?.classList.remove('shuf');
+            for (let i = 0; i < st.cards.length; i++) {
+                const fr = el.querySelector(`[data-slot="${i}"] .tr-frame`);
+                if (!fr) continue;
+                fr.innerHTML = `<button type="button" class="tr-card" data-flip="${i}" aria-label="翻开${esc(st.cards[i].pos)}"><div class="tr-flip">${BACK}${face(st.cards[i])}</div></button>`;
+                const card = fr.firstElementChild;
+                if (dr) {
+                    const r = fr.getBoundingClientRect();
+                    card.style.setProperty('--dx', (dr.left + dr.width / 2 - r.left - r.width / 2) + 'px');
+                    card.style.setProperty('--dy', (dr.top + dr.height / 2 - r.top - r.height / 2) + 'px');
+                }
+                card.classList.add('deal');
+                const top = deck && deck.lastElementChild; if (top) top.remove();
+                await api.sleep(230);
+                if (!ok()) return;
+            }
+            if (deck) { deck.classList.add('gone'); }
+            await api.sleep(320);
+            if (deck && ok()) deck.innerHTML = '';
         }
-        const capHtml = c => `<b>${esc(c.card.name)}</b><span class="tr-ori ${c.rev ? 'r' : ''}">${c.rev ? '逆位' : '正位'}</span>`;
 
         async function flip(i) {
+            if (st.phase !== 'flip') return;
             const c = st.cards[i];
             if (!c || c.open) return;
             c.open = true;
             const b = el.querySelector(`[data-flip="${i}"]`);
-            if (b) b.classList.add('open');
+            if (b) { b.classList.remove('deal'); b.classList.add('open'); }
             const cap = el.querySelector(`[data-cap="${i}"]`);
-            setTimeout(() => { if (api.alive() && cap) cap.innerHTML = capHtml(c); }, 350);
+            setTimeout(() => { if (ok() && cap) cap.innerHTML = `<b>${esc(c.card.name)}</b>${ori(c)}`; }, 380);
             if (st.cards.every(x => x.open)) {
-                const acts = el.querySelector('[data-acts]');
-                if (acts) acts.innerHTML = '';
-                await api.sleep(650);
-                if (!api.alive()) return;
+                st.phase = 'reveal';
+                const bar = el.querySelector('[data-bar]'); if (bar) bar.innerHTML = '';
+                const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
+                el.querySelector('[data-table]')?.classList.remove('ready');
+                await api.sleep(900);
+                if (!ok()) return;
                 read();
+            } else if (st.cards.length > 1) {
+                const left = st.cards.filter(x => !x.open).length;
+                const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = `还有 ${left} 张`;
             }
         }
 
@@ -169,47 +244,70 @@ GA.reg({
         }
 
         async function read() {
+            const t0 = el.querySelector('[data-table]');
+            fullH = t0 ? t0.clientHeight : 0;
+            st.phase = 'read';
+            const wrap = el.querySelector('.tr-wrap');
+            if (wrap) { wrap.classList.remove('ph-reveal', 'ph-flip'); wrap.classList.add('ph-read'); }
+            bindFit();
             const box = el.querySelector('[data-read]');
             if (!box) return;
-            box.innerHTML = `<div class="ga-card tr-mean">${st.cards.map(c => `<div class="tr-mrow">
-  <div class="tr-mh"><b>${esc(c.pos)} · ${esc(c.card.name)}</b><span class="tr-ori ${c.rev ? 'r' : ''}">${c.rev ? '逆位' : '正位'}</span></div>
-  <div class="tr-kw">${esc(c.card.kw)}</div>
-  <p>${esc(c.rev ? c.card.rev : c.card.up)}</p>
-</div>`).join('')}</div>
-<div class="ga-card tr-read"><div class="tr-rh">${api.avatar('ta')}<b>${esc(C)} 的解读</b></div><div class="tr-rt" data-rt><span class="ga-dots"><i></i><i></i><i></i></span></div></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-act="again">再抽一次</button></div>`;
+            box.innerHTML = `<div class="tr-rcard">
+  ${st.q ? `<div class="tr-rq">「${esc(st.q)}」</div>` : ''}
+  <div class="tr-rows">${st.cards.map(c => `<div class="tr-mrow"><i class="tr-th${c.rev ? ' rev' : ''}">${svg(c.card.g)}</i><div class="tr-mb">
+    <div class="tr-mh"><em>${esc(c.pos)}</em><b>${esc(c.card.name)}</b>${ori(c)}</div>
+    <div class="tr-kw">${esc(c.card.kw)}</div>
+    <p>${esc(c.rev ? c.card.rev : c.card.up)}</p>
+  </div></div>`).join('')}</div>
+  <div class="tr-say"><div class="tr-sh">${svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')}<b>${esc(C)} 的解读</b></div><div class="tr-rt" data-rt><span class="ga-dots"><i></i><i></i><i></i></span></div></div>
+  <button type="button" class="ga-btn tr-go" data-act="again">再抽一次</button>
+</div>`;
+            setTimeout(() => { if (ok()) box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
             api.think();
             const desc = st.cards.map(c => `${c.pos}：${c.card.name}（${c.rev ? '逆位' : '正位'}，${c.card.kw}；牌义：${c.rev ? c.card.rev : c.card.up}）`).join('\n');
             const task = `${U}请你帮忙看塔罗。${st.q ? `问题是：「${st.q}」。` : '没有具体问题，想看看最近的运势。'}\n用的是「${SPREADS[st.sp].n}」牌阵，抽到：\n${desc}\n` +
                 `请用你自己的口吻和性格给${U}解牌：${st.cards.length > 1 ? '按顺序每张牌说一两句，再把三张串起来' : '说说这张牌对这个问题意味着什么'}，最后给一句贴心的建议。总共 150 字以内，纯文字，不要标题、列表符号和 markdown。`;
             let t = await api.ai(task, { maxTokens: 600 });
-            if (!api.alive()) return;
+            if (!ok()) return;
             t = (t || '').replace(/[*#>`]/g, '').trim();
             if (!t) t = fallbackReading();
             st.reading = t;
             const rt = el.querySelector('[data-rt]');
-            if (rt) rt.textContent = t;
+            if (rt) { rt.textContent = t; rt.classList.add('in'); }
             api.say(api.rnd(['解好了，你看看。', '这就是牌想告诉你的。', '我说的你要记住哦。']));
             const h = api.store.get('hist', []);
             h.unshift({ q: st.q, cards: st.cards.map(c => c.card.name + (c.rev ? '(逆)' : '')).join(' · '), t: Date.now() });
             api.store.set('hist', h.slice(0, 20));
             api.store.set('count', api.store.get('count', 0) + 1);
+            infos();
+        }
+
+        function again() {
+            st.cards = []; st.phase = 'idle'; st.reading = ''; fullH = 0;
+            render();
+            const b = el.closest('.ga-body'); if (b) b.scrollTop = 0;
+            api.say(api.rnd(['再来一次？洗牌吧。', '换个问题也可以。', '牌重新准备好了。']));
         }
 
         el.addEventListener('click', e => {
             const sp = e.target.closest('[data-sp]');
-            if (sp) { st.sp = sp.dataset.sp; el.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === sp)); return; }
+            if (sp) {
+                if (st.phase !== 'idle' || sp.dataset.sp === st.sp) return;
+                const qi = el.querySelector('[data-q]'); st.q = qi ? qi.value.trim() : st.q;
+                st.sp = sp.dataset.sp; api.store.set('sp', st.sp); render(); return;
+            }
             const f = e.target.closest('[data-flip]');
             if (f) { flip(+f.dataset.flip); return; }
             const a = e.target.closest('[data-act]')?.dataset.act;
             if (a === 'shuffle') doShuffle();
-            else if (a === 'all') st.cards.forEach((c, i) => { if (!c.open) setTimeout(() => api.alive() && flip(i), i * 220); });
-            else if (a === 'again') { st.cards = []; setup(); }
+            else if (a === 'all') st.cards.forEach((c, i) => { if (!c.open) setTimeout(() => ok() && flip(i), i * 260); });
+            else if (a === 'again') again();
         });
         el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-q]')) doShuffle(); });
 
-        setup();
-        return () => { busy = false; };
+        render();
+        api.say(api.rnd(OPEN_LINES));
+        return () => { dead = true; if (ro) ro.disconnect(); };
     },
 });
 })();

@@ -54,44 +54,117 @@ const JIE = {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const lvOf = i => LV[STICKS[i][0]];
 
+const CN = n => { const d = '零一二三四五六七八九'; if (n < 10) return d[n]; if (n < 20) return '十' + (n % 10 ? d[n % 10] : ''); return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : ''); };
+const SHAKE_NEED = 1400; // 拖动摇签需要的「力气」（像素累计）
+
 GA.reg({
     id: 'fortune',
     name: '占卜抽签',
     desc: '摇签筒，请 TA 解签',
     icon: '<path d="M6.5 10h11l-1.3 10.2a1.5 1.5 0 0 1-1.5 1.3H9.3a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10L8 3.5M11.5 10V2.5M14 10l1.5-6"/>',
     order: 31,
+    meSeat: false,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const C = api.char.name, U = api.user.name, cid = api.char.id || C;
-        let topic = '综合', busy = false;
+        el.style.setProperty('--ga-tint', api.tint || '#ede5dc'); // 外壳切全屏会清掉根上的变量，这里自己挂一份
+        let topic = '综合', busy = false, dead = false, ro = null, energy = 0, drag = null, showHist = false;
+        const ok = () => api.alive() && !dead;
 
         const days = () => api.store.get('days', {});
         const todayRec = () => { const r = days()[cid]; return r && r.d === today() ? r : null; };
         const saveRec = r => { const all = days(); all[cid] = r; api.store.set('days', all); };
         const hist = () => api.store.get('hist', []).filter(x => x.cid === cid);
 
-        const tube = () => `<div class="ft-tube" data-tube>
-  <div class="ft-sticks">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i style="left:${14 + i * 11}%;height:${88 + (i * 17) % 22}%;transform:rotate(${(i - 3) * 3}deg)"></i>`).join('')}<i class="ft-pop" data-pop><b></b></i></div>
-  <div class="ft-cup"><span>签</span></div>
+        function seat(drawn) {
+            api.sub('ta', drawn ? '今天已解签' : '帮你解签');
+            const n = hist().length;
+            api.info('ta', n ? `求过 ${n} 次` : '');
+        }
+
+        const STK = [[18, 9, -9], [28, 2, -5], [39, 8, -2], [50, 0, 1], [61, 7, 4], [72, 3, 8], [33, 16, -6], [56, 15, 5], [45, 21, 0]];
+        const tubeHtml = () => `<div class="ft-tube" data-tube>
+  <div class="ft-sticks">${STK.map(([l, t, r], i) => `<i style="left:${l}%;top:${t}%;--r:${r}deg;--d:${(i * 0.07).toFixed(2)}s"></i>`).join('')}</div>
+  <div class="ft-cup"><i class="ft-rim"></i><i class="ft-band"></i><span class="ft-lab">灵签</span><i class="ft-band b2"></i></div>
 </div>`;
 
+        /* ---------- 摇签页 ---------- */
         function home() {
             const r = todayRec();
             if (r) { result(r, false); return; }
+            energy = 0;
             el.innerHTML = `<div class="ft-wrap">
-  <div class="ft-stage">${tube()}</div>
-  <div class="ft-lab">想问哪方面</div>
-  <div class="ft-topics">${TOPICS.map(t => `<button type="button" data-tp="${t}" class="${t === topic ? 'on' : ''}">${t}</button>`).join('')}</div>
-  <button type="button" class="ga-btn ft-go" data-act="shake">摇签筒</button>
-  <div class="ga-sub ft-note">每天可以请 ${esc(C)} 解一次签</div>
-  ${histHtml()}
+  <div class="ft-topics" role="tablist"><div class="ft-tin"><span class="ft-tq">问</span>${TOPICS.map(t => `<button type="button" data-tp="${t}" class="${t === topic ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+  <div class="ft-stage" data-stage>
+    <div class="ft-floor"></div>
+    <div class="ft-shadow" data-shadow></div>
+    ${tubeHtml()}
+    <div class="ft-fly" data-fly hidden><i><b></b></i></div>
+    <div class="ft-meter"><i data-meter></i></div>
+    <div class="ft-tip" data-tip>按住签筒左右摇</div>
+  </div>
+  <div class="ft-bar"><button type="button" class="ga-btn ft-go" data-act="shake">摇 签</button></div>
 </div>`;
+            bindFit();
+            seat(false);
             api.say(api.rnd(['心里想着要问的事，然后摇一摇。', '来，我陪你求一支。', '别紧张，好签坏签我都在。']));
         }
-        function histHtml(skipToday) {
-            const h = hist().filter(x => !(skipToday && x.d === today())).slice(0, 7);
-            if (!h.length) return '';
-            return `<div class="ft-hist"><div class="ft-lab">往日签文</div>${h.map(x => { const s = STICKS[x.i] || STICKS[0]; const l = LV[s[0]]; return `<div class="ft-hrow"><span class="ft-dot ${l[2]}">${esc(l[0].replace('签', ''))}</span><div><b>第 ${x.i + 1} 签 · ${esc(s[1])}</b><span>${esc(x.topic)} · ${esc(x.d.slice(5))}</span></div></div>`; }).join('')}</div>`;
+
+        function fit() {
+            const sg = el.querySelector('[data-stage]');
+            if (!sg) return;
+            const W = sg.clientWidth, H = sg.clientHeight;
+            const th = Math.max(140, Math.min((H - 42) * 0.84, W * 1.1, 440));
+            sg.style.setProperty('--th', Math.round(th) + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            const sg = el.querySelector('[data-stage]');
+            if (!sg) return;
+            fit();
+            if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(sg); }
+        }
+
+        function setEnergy(v) {
+            energy = Math.min(SHAKE_NEED, v);
+            const m = el.querySelector('[data-meter]');
+            if (m) m.style.width = (energy / SHAKE_NEED * 100) + '%';
+        }
+
+        /* 拖动签筒：跟手倾斜，摇够了掉签 */
+        function onDown(e) {
+            if (busy || todayRec()) return;
+            const tb = e.target.closest('[data-stage]');
+            if (!tb || e.target.closest('button')) return;
+            e.preventDefault();
+            drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId };
+            try { tb.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            const tube = el.querySelector('[data-tube]');
+            if (tube) tube.classList.add('hold');
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '用力摇……';
+        }
+        function onMove(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            const tube = el.querySelector('[data-tube]');
+            if (!tube) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            const mv = Math.abs(e.clientX - drag.lx) + Math.abs(e.clientY - drag.ly);
+            drag.lx = e.clientX; drag.ly = e.clientY;
+            tube.style.transform = `translate(${api.clamp(dx * 0.35, -30, 30)}px,${api.clamp(dy * 0.25, -16, 16)}px) rotate(${api.clamp(dx * 0.22, -20, 20)}deg)`;
+            if (mv > 2) {
+                tube.classList.add('jig');
+                clearTimeout(drag.t); drag.t = setTimeout(() => tube.classList.remove('jig'), 140);
+            }
+            setEnergy(energy + mv);
+            if (energy >= SHAKE_NEED) { endDrag(); draw(); }
+        }
+        function endDrag() {
+            if (!drag) return;
+            clearTimeout(drag.t); drag = null;
+            const tube = el.querySelector('[data-tube]');
+            if (tube) { tube.classList.remove('hold', 'jig'); tube.style.transform = ''; }
+            const tip = el.querySelector('[data-tip]');
+            if (tip && !busy) tip.textContent = energy > 0 ? '再摇一会儿' : '按住签筒左右摇';
         }
 
         function pick() {
@@ -101,22 +174,47 @@ GA.reg({
             return api.rnd(pool)[1];
         }
 
-        async function shake() {
+        async function autoShake() {
             if (busy || todayRec()) return;
             busy = true;
-            const btn = el.querySelector('[data-act=shake]');
-            if (btn) btn.disabled = true;
-            const tb = el.querySelector('[data-tube]');
-            if (tb) tb.classList.add('shk');
+            const tube = el.querySelector('[data-tube]');
+            const btn = el.querySelector('[data-act=shake]'); if (btn) btn.disabled = true;
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '哗啦哗啦……';
+            if (tube) tube.classList.add('shk', 'jig');
+            const t0 = Date.now(), from = energy;
+            while (Date.now() - t0 < 1500) {
+                setEnergy(from + (SHAKE_NEED - from) * ((Date.now() - t0) / 1500));
+                await api.sleep(50);
+                if (!ok()) return;
+            }
+            if (tube) tube.classList.remove('shk', 'jig');
+            busy = false;
+            draw();
+        }
+
+        async function draw() {
+            if (busy || todayRec()) return;
+            busy = true;
+            setEnergy(SHAKE_NEED);
+            const btn = el.querySelector('[data-act=shake]'); if (btn) btn.disabled = true;
+            el.querySelectorAll('[data-tp]').forEach(b => { b.disabled = true; });
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
             api.say('……');
-            await api.sleep(1400);
-            if (!api.alive()) return;
             const i = pick();
-            if (tb) tb.classList.remove('shk');
-            const pp = el.querySelector('[data-pop]');
-            if (pp) { pp.querySelector('b').textContent = i + 1; pp.classList.add('out'); }
+            const tube = el.querySelector('[data-tube]');
+            if (tube) { tube.style.transform = ''; tube.classList.add('tilt'); }
+            await api.sleep(260);
+            if (!ok()) return;
+            el.querySelector('[data-stage]')?.classList.add('drawn');
+            const fly = el.querySelector('[data-fly]');
+            if (fly) { fly.hidden = false; fly.querySelector('b').textContent = CN(i + 1); void fly.offsetWidth; fly.classList.add('go'); }
+            await api.sleep(1150);
+            if (!ok()) return;
+            if (tube) tube.classList.remove('tilt');
+            if (fly) fly.classList.add('show');
+            api.say(`第${CN(i + 1)}签。`);
             await api.sleep(900);
-            if (!api.alive()) return;
+            if (!ok()) return;
             const rec = { d: today(), i, topic, jie: '', t: Date.now() };
             saveRec(rec);
             const h = api.store.get('hist', []);
@@ -126,22 +224,44 @@ GA.reg({
             result(rec, true);
         }
 
+        /* ---------- 签文 ---------- */
+        function slipHtml(r, fresh) {
+            const s = STICKS[r.i] || STICKS[0], l = LV[s[0]];
+            const lines = s[2].split('，');
+            return `<div class="ft-slip ${l[2]}${fresh ? ' in' : ''}">
+  <div class="ft-sl-hd"><span class="ft-stamp">${esc(l[0].replace('签', ''))}</span></div>
+  <div class="ft-sl-body">
+    <div class="ft-col no">第${esc(CN(r.i + 1))}签</div>
+    <div class="ft-col nm">${esc(s[1])}</div>
+    ${lines.map(x => `<div class="ft-col pm">${esc(x)}</div>`).join('')}
+    <div class="ft-col tp">问${esc(r.topic)}</div>
+  </div>
+</div>`;
+        }
         function result(r, fresh) {
             const s = STICKS[r.i] || STICKS[0], l = LV[s[0]];
-            el.innerHTML = `<div class="ft-wrap">
-  <div class="ga-card ft-card ${l[2]}${fresh ? ' in' : ''}">
-    <div class="ft-top"><span>第 ${r.i + 1} 签</span><span class="ft-lv">${esc(l[0])}</span></div>
-    <div class="ft-name">${esc(s[1])}</div>
-    <div class="ft-poem">${s[2].split('，').map(x => `<span>${esc(x)}</span>`).join('')}</div>
-    <div class="ft-plain"><em>白话</em>${esc(s[3])}</div>
-    <div class="ft-tp">所问 · ${esc(r.topic)}</div>
+            if (ro) { ro.disconnect(); ro = null; }
+            el.innerHTML = `<div class="ft-wrap res">
+  <div class="ft-rstage">
+    <div class="ft-rs-slip">${slipHtml(r, fresh)}</div>
+    <div class="ft-rs-txt">
+      <div class="ft-lvbig ${l[2]}"><b>${esc(l[0])}</b><span>第 ${r.i + 1} 签 · ${esc(s[1])}</span></div>
+      <div class="ft-plain"><em>白话</em><p>${esc(s[3])}</p></div>
+      <div class="ft-jie"><div class="ft-jh">${svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')}<b>${esc(C)} 解签</b></div><div class="ft-jt" data-jie>${r.jie ? esc(r.jie) : '<span class="ga-dots"><i></i><i></i><i></i></span>'}</div></div>
+    </div>
   </div>
-  <div class="ga-card ft-jie"><div class="ft-jh">${api.avatar('ta')}<b>${esc(C)} 解签</b></div><div class="ft-jt" data-jie>${r.jie ? esc(r.jie) : '<span class="ga-dots"><i></i><i></i><i></i></span>'}</div></div>
-  <div class="ga-sub ft-note">今天已经求过签了，明天再来</div>
-  ${histHtml(true)}
+  <div class="ft-done">${svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}<span>今天的签已经求过了，明天再来</span></div>
+  ${histHtml()}
 </div>`;
+            seat(true);
             if (!r.jie) loadJie(r);
             else api.say(api.rnd(['今天的签在这里，忘了就回来看看。', '签我已经解过啦，再看一遍？', '明天再来，我还在这儿。']));
+        }
+        function histHtml() {
+            const h = hist().filter(x => x.d !== today()).slice(0, 10);
+            if (!h.length) return '';
+            return `<div class="ft-hist${showHist ? ' open' : ''}"><button type="button" class="ft-hbtn" data-act="hist">往日签文 · ${h.length}${svg('<path d="M7 10l5 5 5-5"/>')}</button>
+  <div class="ft-hl">${h.map(x => { const s = STICKS[x.i] || STICKS[0]; const l = LV[s[0]]; return `<div class="ft-hrow"><span class="ft-dot ${l[2]}">${esc(l[0].replace('签', ''))}</span><b>第 ${x.i + 1} 签 · ${esc(s[1])}</b><em>${esc(x.topic)} · ${esc(String(x.d).slice(5))}</em></div>`; }).join('')}</div></div>`;
         }
 
         async function loadJie(r) {
@@ -150,26 +270,32 @@ GA.reg({
             const task = `${U}在签筒前求了一支签，问的是「${r.topic}」：第${r.i + 1}签「${s[1]}」，${l[0]}。签诗：${s[2]}。白话：${s[3]}\n` +
                 `请你用自己的身份和说话方式给${U}解签：先用一两句结合「${r.topic}」说说签意，再说点贴心的话或叮嘱。80 到 130 字，纯文字，不要 markdown，不要动作描写。`;
             let t = await api.ai(task, { maxTokens: 500 });
-            if (!api.alive()) return;
+            if (!ok()) return;
             t = (t || '').replace(/[*#>`]/g, '').trim();
             if (!t) t = `${s[3]}${r.topic === '综合' ? '' : `问${r.topic}的话，`}${api.rnd(JIE[l[2]])}`;
             r.jie = t;
             const cur = todayRec();
             if (cur && cur.t === r.t) saveRec(r);
             const n = el.querySelector('[data-jie]');
-            if (n) n.textContent = t;
+            if (n) { n.textContent = t; n.classList.add('in'); }
             api.say(l[2] === 'low' ? api.rnd(['别往心里去，签而已。', '有我在呢。']) : api.rnd(['好签就要好好收着。', '今天会是不错的一天。', '记住我说的话哦。']));
         }
 
         el.addEventListener('click', e => {
             const tp = e.target.closest('[data-tp]');
-            if (tp) { topic = tp.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === tp)); return; }
+            if (tp) { if (busy) return; topic = tp.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === tp)); return; }
             const a = e.target.closest('[data-act]')?.dataset.act;
-            if (a === 'shake') shake();
+            if (a === 'shake') autoShake();
+            else if (a === 'hist') { showHist = !showHist; el.querySelector('.ft-hist')?.classList.toggle('open', showHist); }
         });
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+        el.addEventListener('lostpointercapture', endDrag);
 
         home();
-        return () => { busy = false; };
+        return () => { dead = true; busy = false; if (ro) ro.disconnect(); };
     },
 });
 })();

@@ -158,7 +158,30 @@ const IC = {
     eraser: '<path d="M8.5 19.5h11"/><path d="M4.6 14.6l9-9a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8l-8.3 8.3a2.6 2.6 0 0 1-1.8.8H7.6L4.6 17.4a2 2 0 0 1 0-2.8z"/><path d="M9 10.2l4.8 4.8"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     clear: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    chat: '<path d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+    shuffle: '<path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.6 0 2.7-1.6 3.6-3.5M13 10.5C13.9 8.6 15 7 16.5 7H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
 };
+const COLORS = ['#1d1d1f', '#c0574a', '#4f7cac', '#5f9a6e', '#d2a54a'];
+/* 开始页舞台：一个画板、一支笔 */
+const STAGE = `<svg viewBox="0 0 240 150" class="dw-art" aria-hidden="true">
+  <path d="M84 132l-12 16M156 132l12 16M120 132v14" stroke="#c4b391" stroke-width="5" stroke-linecap="round"/>
+  <rect x="50" y="14" width="140" height="118" rx="8" fill="#fff" stroke="#ddd6c9" stroke-width="2"/>
+  <rect x="112" y="6" width="16" height="10" rx="3" fill="#c4b391"/>
+  <g class="dw-doodle" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="160" cy="40" r="11" stroke="#d2a54a" stroke-width="3"/>
+    <path d="M160 22v-5M160 63v-5M178 40h5M137 40h5M173 27l3-3M144 56l3-3M173 53l3 3M144 24l3 3" stroke="#d2a54a" stroke-width="2.4"/>
+    <path d="M74 112V78l26-22 26 22v34z" stroke="#1d1d1f" stroke-width="3"/>
+    <path d="M93 112V92h14v20" stroke="#1d1d1f" stroke-width="3"/>
+    <path d="M136 112c0-14 8-22 8-34" stroke="#5f9a6e" stroke-width="3"/><circle cx="144" cy="72" r="9" stroke="#5f9a6e" stroke-width="3"/>
+    <path d="M62 120h118" stroke="#4f7cac" stroke-width="3"/>
+  </g>
+  <g class="dw-pen" transform="translate(196 62) rotate(35)"><rect x="-5" y="-30" width="10" height="44" rx="2.5" fill="#d2b06b"/><rect x="-5" y="-30" width="10" height="7" rx="2" fill="#c0574a"/><path d="M-5 14l5 10 5-10z" fill="#f1dfb6"/><path d="M-1.6 21l1.6 3 1.6-3z" fill="#1d1d1f"/></g>
+  <g><circle cx="22" cy="54" r="7" fill="#c0574a"/><circle cx="22" cy="76" r="7" fill="#4f7cac"/><circle cx="22" cy="98" r="7" fill="#5f9a6e"/></g>
+</svg>`;
 
 GA.reg({
     id: 'draw', name: '你画我猜', desc: '你画 TA 猜，或 TA 描述你猜', icon: ICON, order: 22,
@@ -170,63 +193,68 @@ GA.reg({
         if (!Array.isArray(st.seen)) st.seen = [];
         const saveSt = () => api.store.set('st', st);
         let quiet = false;
-        let mode = api.store.get('mode', 'draw');
         let G = null;          // 当前一局
         let offs = [];         // 画板的事件解绑
 
         const unbind = () => { offs.forEach(f => f()); offs = []; };
-        const scrollEnd = () => { const body = el.closest('.ga-body'); if (body) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); };
         const pick = n => {
             let pool = WORDS.filter(x => !st.seen.includes(x.w));
             if (pool.length < n) { st.seen = []; pool = WORDS.slice(); }
             return api.shuffle(pool).slice(0, n);
         };
         const markSeen = w => { st.seen.push(w); if (st.seen.length > 90) st.seen = st.seen.slice(-90); saveSt(); };
+        const fit = on => el.classList.toggle('dw-fit', on);
+        const seatsIdle = () => { api.turn(null); api.sub('ta', ''); api.info('ta', ''); api.info('me', ''); api.sub('me', `总分 ${st.score}`); };
 
-        /* ---------- 首页 ---------- */
+        /* ---------- 开始页 ---------- */
         function home() {
-            unbind(); G = null;
-            el.innerHTML = `<div class="dw-wrap">
-  <div class="dw-seg"><button type="button" data-dw="mode" data-m="draw" class="${mode === 'draw' ? 'on' : ''}">你画 TA 猜</button><button type="button" data-dw="mode" data-m="guess" class="${mode === 'guess' ? 'on' : ''}">TA 出题你猜</button></div>
-  <div data-pane></div>
+            unbind(); G = null; fit(true); seatsIdle();
+            el.innerHTML = `<div class="dw-menu">
+  <div class="dw-stage">${STAGE}</div>
+  <div class="dw-mcs">
+    <button type="button" class="dw-mc dark" data-dw="pickw"><i>${svg(IC.pen)}</i><b>你画 TA 猜</b><span>TA 猜中 ${st.drawWin} / ${st.drawPlay}</span></button>
+    <button type="button" class="dw-mc" data-dw="gstart"><i>${svg(IC.chat)}</i><b>TA 出题你猜</b><span>总分 ${st.score}</span></button>
+  </div>
+  <div class="dw-rule"><span>画画不许写字，猜词越早分越高</span><button type="button" data-dw="rules">规则</button></div>
+  <div class="dw-rules" data-rules hidden><p><b>你画 TA 猜</b>：挑一个词画出来，画好后给 ${esc(ch)} 最多 3 个提示词，TA 一次次猜，你说对不对。</p><p><b>TA 出题你猜</b>：${esc(ch)} 想一个词，一条条给描述，第 1 条就猜中得 5 分，每多一条少 1 分。</p></div>
 </div>`;
-            pane();
+            api.say(api.rnd(['画画还是猜词？', '今天谁画谁猜？', '我准备好了，来吧。']));
         }
-        function pane() {
-            const p = el.querySelector('[data-pane]');
-            if (mode === 'draw') {
-                const ws = pick(3);
-                p.innerHTML = `<div class="ga-card dw-intro"><b>选一个词画给 ${esc(ch)}</b><p>画完以后给 TA 提示词（最多 3 个，不能写答案），TA 会一步步猜，你来说对不对。</p></div>
-<div class="dw-words">${ws.map(x => `<button type="button" data-dw="word" data-w="${esc(x.w)}"><b>${esc(x.w)}</b><span>${esc(x.k[0])}</span></button>`).join('')}</div>
-<div class="dw-row"><button type="button" class="ga-btn ghost" data-dw="shuffle">换一批</button></div>
-<div class="dw-stat"><span class="ga-pill">TA 猜中 ${st.drawWin} / ${st.drawPlay}</span></div>`;
-                api.say(api.rnd(['画什么好呢？挑一个吧。', '我准备好猜了。']));
-            } else {
-                p.innerHTML = `<div class="ga-card dw-intro"><b>${esc(ch)} 想一个词，你来猜</b><p>TA 会一条条给描述，越早猜中分越高（第 1 条就猜中得 5 分）。猜错一次就多给一条。</p></div>
-<div class="dw-row"><button type="button" class="ga-btn" data-dw="gstart">开始</button></div>
-<div class="dw-stat"><span class="ga-pill">猜中 ${st.guessWin} / ${st.guessPlay}</span><span class="ga-pill">总分 ${st.score}</span></div>`;
-                api.say(api.rnd(['我出题，你敢接吗？', '我想的词可不好猜。']));
-            }
+        /* 选词 */
+        function pickWord() {
+            unbind(); G = null; fit(true); seatsIdle();
+            const ws = pick(3);
+            el.innerHTML = `<div class="dw-pick">
+  <div class="dw-ph"><button type="button" class="dw-back" data-dw="home">${svg(IC.back)}<span>玩法</span></button><b>选一个词画给 ${esc(ch)}</b></div>
+  <div class="dw-words">${ws.map((x, i) => `<button type="button" data-dw="word" data-w="${esc(x.w)}" style="--r:${(i - 1) * 3}deg"><small>${esc(x.k[0])}</small><b>${esc(x.w)}</b><em>${x.w.length} 字</em></button>`).join('')}</div>
+  <button type="button" class="ga-btn ghost dw-shuf" data-dw="shuffle">${svg(IC.shuffle)}<span>换一批</span></button>
+</div>`;
+            api.say(api.rnd(['画什么好呢？挑一个吧。', '挑个难的也行，我能猜到。']));
         }
 
         /* ================= ① 你画 TA 猜 ================= */
         function drawStart(w) {
             const word = WORDS.find(x => x.w === w) || { w, k: [], c: [] };
-            G = { m: 'draw', word, strokes: [], tool: 'pen', hints: [], wrong: [], tries: 0, over: false, busy: false, png: '' };
-            el.innerHTML = `<div class="dw-wrap">
-  <div class="dw-top"><span class="ga-sub">你要画</span><b>${esc(word.w)}</b><span class="dw-gap"></span><span class="ga-sub" data-tip>不要写字哦</span></div>
-  <div class="dw-board" data-board><canvas data-cv></canvas></div>
-  <div class="dw-tools" data-tools>
-    <button type="button" class="dw-tb on" data-dw="tool" data-t="pen" aria-label="笔">${svg(IC.pen)}</button>
-    <button type="button" class="dw-tb" data-dw="tool" data-t="eraser" aria-label="橡皮">${svg(IC.eraser)}</button>
-    <button type="button" class="dw-tb" data-dw="undo" aria-label="撤销">${svg(IC.undo)}</button>
-    <button type="button" class="dw-tb" data-dw="clear" aria-label="清空">${svg(IC.clear)}</button>
-    <span class="dw-gap"></span>
-    <button type="button" class="ga-btn dw-done" data-dw="done">画好了</button>
+            G = { m: 'draw', word, strokes: [], tool: 'pen', color: COLORS[0], hints: [], wrong: [], tries: 0, over: false, busy: false, png: '' };
+            fit(true);
+            el.innerHTML = `<div class="dw-play">
+  <div class="dw-top"><span class="dw-secret">${svg(IC.eye)}你要画<b>${esc(word.w)}</b></span><span class="dw-gap"></span><span class="dw-tip" data-tip>不许写字哦</span></div>
+  <div class="dw-board" data-board><canvas data-cv></canvas>
+    <div class="dw-chips" data-chips></div>
+    <div class="dw-tools" data-tools>
+      <button type="button" class="dw-tb on" data-dw="tool" data-t="pen" aria-label="笔">${svg(IC.pen)}</button>
+      <button type="button" class="dw-tb" data-dw="tool" data-t="eraser" aria-label="橡皮">${svg(IC.eraser)}</button>
+      <span class="dw-sep"></span>
+      ${COLORS.map((c, i) => `<button type="button" class="dw-col${i ? '' : ' on'}" data-dw="color" data-c="${c}" style="--c:${c}" aria-label="颜色"></button>`).join('')}
+      <span class="dw-sep"></span>
+      <button type="button" class="dw-tb" data-dw="undo" aria-label="撤销">${svg(IC.undo)}</button>
+      <button type="button" class="dw-tb" data-dw="clear" aria-label="清空">${svg(IC.clear)}</button>
+    </div>
+    <div class="dw-guess" data-guess hidden></div>
   </div>
-  <div class="ga-log dw-log" data-log></div>
-  <div class="dw-bar" data-bar hidden></div>
+  <div class="dw-bar" data-bar><button type="button" class="ga-btn dw-done" data-dw="done">画好了，让 ${esc(ch)} 猜</button></div>
 </div>`;
+            api.turn('me'); api.sub('ta', '等你画完'); api.info('me', '画画中'); api.sub('me', '');
             api.say(api.rnd(L.drawStart));
             setupCanvas();
         }
@@ -235,128 +263,119 @@ GA.reg({
             const cv = el.querySelector('[data-cv]');
             const box = el.querySelector('[data-board]');
             const ctx = cv.getContext('2d');
+            // 笔画坐标存在开局时的画板比例里（宽 = 1），改尺寸时整张等比缩放居中，不变形也不裁掉
             const size = () => {
                 const r = box.getBoundingClientRect();
                 const d = Math.min(2, window.devicePixelRatio || 1);
                 const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+                if (!G.aspect) G.aspect = h / w;
                 if (cv.width === Math.round(w * d) && cv.height === Math.round(h * d)) return;
                 cv.width = Math.round(w * d); cv.height = Math.round(h * d);
                 redraw();
             };
-            // 笔画用 0~1 坐标存，换尺寸也能重画
+            const view = () => { const W = cv.width, H = cv.height, k = Math.min(W, H / (G.aspect || 1)); return { k, ox: (W - k) / 2, oy: (H - k * (G.aspect || 1)) / 2 }; };
+            const lw = (s, k) => s.e ? 0.07 * k : Math.max(2.5, 0.011 * k);
+            const stroke = (s, from) => {
+                const { k, ox, oy } = view();
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                ctx.strokeStyle = s.e ? '#fff' : (s.c || '#1d1d1f');
+                ctx.lineWidth = lw(s, k);
+                ctx.beginPath();
+                const P = s.p, i0 = Math.max(0, from || 0);
+                ctx.moveTo(ox + P[i0][0] * k, oy + P[i0][1] * k);
+                for (let i = i0 + 1; i < P.length; i++) ctx.lineTo(ox + P[i][0] * k, oy + P[i][1] * k);
+                if (P.length - i0 === 1) ctx.lineTo(ox + P[i0][0] * k + 0.1, oy + P[i0][1] * k + 0.1);
+                ctx.stroke();
+            };
             const redraw = () => {
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-                for (const s of G.strokes) paint(s);
-            };
-            const paint = s => {
-                const W = cv.width, H = cv.height, base = Math.min(W, H);
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                ctx.strokeStyle = s.e ? '#fff' : '#1d1d1f';
-                ctx.lineWidth = s.e ? 0.06 * base : Math.max(2.5, 0.0075 * base);
-                ctx.beginPath();
-                s.p.forEach(([x, y], i) => { if (i) ctx.lineTo(x * W, y * H); else ctx.moveTo(x * W, y * H); });
-                if (s.p.length === 1) ctx.lineTo(s.p[0][0] * W + 0.1, s.p[0][1] * H + 0.1);
-                ctx.stroke();
+                for (const s of G.strokes) stroke(s, 0);
             };
             G.redraw = redraw;
             G.cv = cv;
+            G.view = view;
             let cur = null;
-            const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+            const pt = e => {
+                const r = cv.getBoundingClientRect(), sc = cv.width / r.width, { k, ox, oy } = view();
+                return [((e.clientX - r.left) * sc - ox) / k, ((e.clientY - r.top) * sc - oy) / k];
+            };
             const down = e => {
                 if (!G || G.m !== 'draw' || G.locked) return;
                 e.preventDefault();
                 try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-                cur = { e: G.tool === 'eraser', p: [pt(e)] };
+                cur = { e: G.tool === 'eraser', c: G.color, p: [pt(e)] };
                 G.strokes.push(cur);
-                paint(cur);
+                stroke(cur, 0);
+                el.querySelector('[data-tools]')?.classList.add('dim');
             };
             const move = e => {
                 if (!cur) return;
                 e.preventDefault();
                 const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-                for (const ev of (evs.length ? evs : [e])) cur.p.push(pt(ev));
-                const n = cur.p.length;
-                const W = cv.width, H = cv.height, base = Math.min(W, H);
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                ctx.strokeStyle = cur.e ? '#fff' : '#1d1d1f';
-                ctx.lineWidth = cur.e ? 0.06 * base : Math.max(2.5, 0.0075 * base);
-                ctx.beginPath();
-                const from = cur.p[Math.max(0, n - evs.length - 1)];
-                ctx.moveTo(from[0] * W, from[1] * H);
-                for (let i = Math.max(0, n - evs.length); i < n; i++) ctx.lineTo(cur.p[i][0] * W, cur.p[i][1] * H);
-                ctx.stroke();
+                const list = evs.length ? evs : [e];
+                const n0 = cur.p.length;
+                for (const ev of list) cur.p.push(pt(ev));
+                stroke(cur, n0 - 1);
             };
-            const up = () => { cur = null; };
+            const up = () => { cur = null; el.querySelector('[data-tools]')?.classList.remove('dim'); };
             cv.addEventListener('pointerdown', down);
             cv.addEventListener('pointermove', move);
             cv.addEventListener('pointerup', up);
             cv.addEventListener('pointercancel', up);
-            // 画板尽量大，但整块（标题 + 画板 + 工具）要放得进窗口
-            const body = el.closest('.ga-body');
-            const fit = () => {
-                if (!box.isConnected) return;
-                if (box.classList.contains('small')) { box.style.width = box.style.height = ''; return; }
-                const wrap = el.querySelector('.dw-wrap'), top = el.querySelector('.dw-top'), tools = el.querySelector('[data-tools]');
-                const avail = (body ? body.clientHeight : 600) - 28 - (top ? top.offsetHeight : 24) - (tools ? tools.offsetHeight : 40) - 26;
-                const sz = Math.round(Math.max(180, Math.min(wrap ? wrap.clientWidth : 300, 440, avail)));
-                box.style.width = sz + 'px'; box.style.height = sz + 'px';
-            };
-            G.fit = fit;
             const ro = new ResizeObserver(() => size());
             ro.observe(box);
-            const ro2 = new ResizeObserver(() => fit());
-            if (body) ro2.observe(body);
-            ro2.observe(el);
-            offs.push(() => ro2.disconnect());
-            fit();
             offs.push(() => ro.disconnect());
             size();
         }
 
         function toPNG() {
-            // 缩成 192px 的小图（dataURL）
+            // 裁出画了东西的那一块、缩成 200px 的正方形小图（dataURL），给结算卡用
+            const src = G.cv, W = src.width, H = src.height, { k, ox, oy } = G.view();
+            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (const s of G.strokes) if (!s.e) for (const [x, y] of s.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+            if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
+            const cx = ox + (x0 + x1) / 2 * k, cy = oy + (y0 + y1) / 2 * k;
+            const sz = Math.min(W, H, Math.max((x1 - x0) * k, (y1 - y0) * k) * 1.2 + 0.08 * k);
+            const sx = Math.max(0, Math.min(W - sz, cx - sz / 2)), sy = Math.max(0, Math.min(H - sz, cy - sz / 2));
             const s = document.createElement('canvas');
-            const W = 192, src = G.cv;
-            const h = Math.round(W * src.height / src.width);
-            s.width = W; s.height = h;
+            s.width = s.height = 200;
             const c = s.getContext('2d');
-            c.fillStyle = '#fff'; c.fillRect(0, 0, W, h);
-            c.drawImage(src, 0, 0, W, h);
+            c.fillStyle = '#fff'; c.fillRect(0, 0, 200, 200);
+            c.drawImage(src, sx, sy, sz, sz, 0, 0, 200, 200);
             try { return s.toDataURL('image/png'); } catch (e) { return ''; }
         }
-
+        function chips() {
+            const box = el.querySelector('[data-chips]'); if (!box || !G) return;
+            box.innerHTML = G.hints.map(h => `<span class="dw-chip">${esc(h)}</span>`).join('') + G.wrong.map(w => `<span class="dw-chip x">${esc(w)}</span>`).join('');
+        }
         function drawDone() {
             if (!G.strokes.some(s => !s.e && s.p.length)) { api.toast('先画点什么吧'); return; }
             G.locked = true;
             G.png = toPNG();
-            G.small = true;
             el.querySelector('[data-tools]').hidden = true;
-            el.querySelector('[data-board]').classList.add('small');
-            G.fit();
+            el.querySelector('[data-board]').classList.add('locked');
             el.querySelector('[data-tip]').textContent = '画好了';
-            log('sys', `给 ${ch} 一个提示词吧（最多 3 个，不能直接写答案）`);
             showHintBar();
             api.say(api.rnd(['嗯……这画的是啥？给个提示嘛。', '让我仔细看看……给点提示？']));
         }
-        function log(kind, text, html) {
-            const box = el.querySelector('[data-log]');
-            if (!box) return null;
-            const n = api.el(`<div class="ga-msg ${kind}">${html ? text : esc(text)}</div>`);
-            box.appendChild(n); scrollEnd();
-            return n;
-        }
+        const infoDraw = () => { api.info('me', `提示 ${G.hints.length}/3`); api.sub('ta', G.tries ? `猜了 ${G.tries} 次` : '在看你的画'); };
         function showHintBar() {
             const bar = el.querySelector('[data-bar]');
-            bar.hidden = false;
-            bar.innerHTML = `<div class="ga-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="第 ${G.hints.length + 1} 个提示词，比如：${esc(G.word.k[1] || '颜色')}"><button type="button" class="ga-btn" data-dw="hint">提示</button></div>
-<div class="dw-acts"><span class="ga-sub">还能给 ${3 - G.hints.length} 个</span><span class="dw-gap"></span><button type="button" class="dw-link" data-dw="giveup">揭晓答案</button></div>`;
+            api.turn('me'); infoDraw();
+            el.querySelector('[data-guess]').hidden = true;
+            bar.innerHTML = `<div class="dw-dots">${[0, 1, 2].map(i => `<i class="${i < G.hints.length ? 'used' : ''}"></i>`).join('')}<span>第 ${G.hints.length + 1} 个提示词，不能写答案</span><button type="button" class="dw-link" data-dw="giveup">${svg(IC.eye)}揭晓</button></div>
+<div class="dw-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="比如：${esc(G.word.k[1] || '颜色')}"><button type="button" class="ga-btn" data-dw="hint">提示</button></div>`;
             const inp = bar.querySelector('[data-q]');
             inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendHint(); } });
         }
-        function showJudgeBar() {
-            const bar = el.querySelector('[data-bar]');
-            bar.innerHTML = `<div class="dw-judge"><span>${esc(ch)} 猜得对吗？</span><button type="button" class="ga-btn" data-dw="yes">对</button><button type="button" class="ga-btn ghost" data-dw="no">不对</button></div>`;
+        function showJudge(g, say) {
+            const gb = el.querySelector('[data-guess]');
+            gb.hidden = false;
+            gb.innerHTML = `<small>${esc(ch)} 猜</small><b>${esc(g)}</b>${say ? `<span>${esc(say)}</span>` : ''}`;
+            gb.classList.remove('pop'); void gb.offsetWidth; gb.classList.add('pop');
+            el.querySelector('[data-bar]').innerHTML = `<div class="dw-judge"><button type="button" class="ga-btn ghost" data-dw="no">不对</button><button type="button" class="ga-btn" data-dw="yes">猜对了！</button></div>`;
+            api.turn('me');
         }
         async function sendHint() {
             if (G.busy || G.over) return;
@@ -365,34 +384,27 @@ GA.reg({
             if (!h) { inp.focus(); return; }
             if (norm(h).includes(norm(G.word.w)) || (G.word.w.length >= 2 && [...G.word.w].filter(c => h.includes(c)).length >= Math.min(2, G.word.w.length))) { api.toast('提示里不能有答案的字'); return; }
             inp.value = '';
-            G.hints.push(h);
-            log('me', '提示：' + h);
+            G.hints.push(h); chips(); infoDraw();
             G.busy = true;
-            el.querySelector('[data-bar]').innerHTML = '';
-            api.think();
-            const row = log('ta', '<span class="ga-dots"><i></i><i></i><i></i></span>', true);
+            el.querySelector('[data-bar]').innerHTML = `<div class="dw-wait"><span class="ga-dots"><i></i><i></i><i></i></span>${esc(ch)} 在猜</div>`;
+            const gb = el.querySelector('[data-guess]');
+            gb.hidden = false; gb.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>';
+            api.think(); api.turn('ta');
             const o = await api.aiJSON(`你们在玩「你画我猜」。你看不清对方的画，只能根据对方陆续给的提示词猜一个常见的词（物品、动物、食物、自然、职业等）。\n对方给的提示词：${G.hints.map(x => '「' + x + '」').join('、')}。${G.wrong.length ? '你已经猜错过：' + G.wrong.join('、') + '，不要再猜这些。' : ''}\n猜一个词，再用你的口吻说一句（20字以内）。\n输出 JSON：{"guess":"词","say":"..."}`, null, { maxTokens: 140, quiet });
-            if (!api.alive() || !G) return;
+            if (!api.alive() || !G || G.m !== 'draw') return;
             G.busy = false;
             let g = o && typeof o.guess === 'string' ? o.guess.trim().replace(/[「」"]/g, '').slice(0, 10) : '';
             let say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 50) : '';
             if (!g || G.wrong.includes(g)) { if (o == null) quiet = true; g = localGuess(G.hints, G.wrong, G.word.w); say = ''; }
             if (!say) say = api.rnd([`是「${g}」吗？`, `我猜……「${g}」！`, `这个……「${g}」？`]);
-            G.tries++; G.last = g;
-            row.innerHTML = `<span class="dw-guess">${esc(g)}</span><span>${esc(say)}</span>`;
+            G.tries++; G.last = g; infoDraw();
             api.say(say);
-            showJudgeBar();
-            scrollEnd();
+            showJudge(g, '');
         }
-        async function judge(ok) {
+        function judge(ok) {
             if (G.busy || G.over) return;
-            if (ok) {
-                log('sys', `猜中了！用了 ${G.hints.length} 个提示`);
-                endDraw(true);
-                return;
-            }
-            G.wrong.push(G.last);
-            log('sys', '不对');
+            if (ok) { endDraw(true); return; }
+            G.wrong.push(G.last); chips();
             if (G.hints.length >= 3) { endDraw(false); return; }
             api.say(api.rnd(['啊？不是吗……再给个提示！', '可恶，再来。', '那你再提示一下嘛。']));
             showHintBar();
@@ -401,29 +413,34 @@ GA.reg({
             G.over = true;
             st.drawPlay++; if (win) st.drawWin++;
             markSeen(G.word.w); saveSt();
-            const bar = el.querySelector('[data-bar]');
-            bar.hidden = false;
-            bar.innerHTML = `<div class="dw-end">${G.png ? `<img src="${G.png}" alt="">` : ''}<div><b>${win ? esc(ch) + ' 猜中了' : '没猜中'}</b><span class="ga-sub">答案：${esc(G.word.w)}</span></div></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-dw="again">再画一题</button><button type="button" class="ga-btn ghost" data-dw="home">换个玩法</button></div>`;
-            scrollEnd();
+            api.turn(null); api.info('me', '');
+            el.querySelector('[data-bar]').innerHTML = '';
+            const word = G.word.w, hints = G.hints.length, png = G.png;
+            api.result({
+                win, title: win ? '被猜中啦！' : '没猜中',
+                sub: win ? `${ch} 猜了 ${G.tries} 次 · 用了 ${hints} 个提示` : `${ch} 猜了 ${G.tries} 次都没猜到`,
+                html: `<div class="ga-g-draw dw-rs">${png ? `<img src="${png}" alt="">` : ''}<div><small>答案</small><b>${esc(word)}</b></div></div>`,
+                again: pickWord, againText: '再画一题',
+            });
             api.think();
-            const t = await api.ai(win ? `你们在玩你画我猜，对方画了「${G.word.w}」，你猜中了。开心地说一句，20字以内。` : `你们在玩你画我猜，对方画的是「${G.word.w}」，你给了 3 次都没猜中。用你的口吻说一句（可以撒娇或吐槽画得太抽象），20字以内。`, { maxTokens: 80, quiet: true });
+            const t = await api.ai(win ? `你们在玩你画我猜，对方画了「${word}」，你猜中了。开心地说一句，20字以内。` : `你们在玩你画我猜，对方画的是「${word}」，你没猜中。用你的口吻说一句（可以撒娇或吐槽画得太抽象），20字以内。`, { maxTokens: 80, quiet: true });
             if (!api.alive()) return;
             api.say(t || api.rnd(win ? L.guessRight : L.guessLost));
         }
 
         /* ================= ② TA 出题你猜 ================= */
+        const pts = () => Math.max(1, 6 - G.shown);
         async function guessStart() {
-            unbind();
+            unbind(); fit(true);
             const word = pick(1)[0];
-            G = { m: 'guess', word, clues: [], shown: 0, tries: 0, over: false, busy: true };
-            el.innerHTML = `<div class="dw-wrap">
-  <div class="dw-top"><span class="ga-sub">${esc(ch)} 想了一个</span><b>${word.w.length} 个字</b><span class="ga-sub">的词</span><span class="dw-gap"></span><span class="ga-sub" data-pts></span></div>
-  <div class="ga-log dw-log" data-log></div>
+            G = { m: 'guess', word, clues: [], shown: 0, tries: 0, wrong: [], over: false, busy: true };
+            el.innerHTML = `<div class="dw-play dw-gplay">
+  <div class="dw-wordcard"><div class="dw-blank">${[...word.w].map(() => '<i></i>').join('')}</div><span>${esc(ch)} 想了一个 ${word.w.length} 字的词</span><em data-pts></em></div>
+  <div class="dw-clues" data-clues><div class="dw-loading"><span class="ga-dots"><i></i><i></i><i></i></span>${esc(ch)} 在想题</div></div>
+  <div class="dw-chips static" data-wrong></div>
   <div class="dw-bar" data-bar></div>
 </div>`;
-            api.think();
-            const row = log('ta', '<span class="ga-dots"><i></i><i></i><i></i></span>', true);
+            api.think(); api.turn('ta'); api.sub('ta', '出题人'); api.info('me', '');
             const o = await api.aiJSON(`你们在玩「你画我猜」的猜词环节。你心里想的词是「${word.w}」（对方不知道）。请给出 4 条描述提示，从很模糊到比较明显，每条 20 字以内，用你的口吻，绝对不能出现「${word.w}」这个词或其中的字。\n输出 JSON：{"clues":["...","...","...","..."]}`, null, { maxTokens: 300, quiet });
             if (!api.alive() || !G || G.m !== 'guess') return;
             let clues = o && Array.isArray(o.clues) ? o.clues.map(x => String(x || '').trim().slice(0, 40)).filter(x => x && ![...word.w].some(c => x.includes(c))) : [];
@@ -431,25 +448,30 @@ GA.reg({
             G.clues = clues.slice(0, 4);
             if (G.clues.length < 4) G.clues.push(`最后一条：第一个字是「${word.w[0]}」`);
             G.busy = false;
-            row.remove();
             api.say(api.rnd(L.clueStart));
+            el.querySelector('[data-clues]').innerHTML = G.clues.map((c, i) => `<div class="dw-clue back" data-i="${i}"><span>${i + 1}</span><p></p></div>`).join('');
             nextClue();
             const bar = el.querySelector('[data-bar]');
-            bar.innerHTML = `<div class="ga-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="你猜是……"><button type="button" class="ga-btn" data-dw="gsend">猜</button></div>
-<div class="dw-acts"><span class="ga-sub" data-left></span><span class="dw-gap"></span><button type="button" class="dw-link" data-dw="more">再给条提示</button><button type="button" class="dw-link" data-dw="gquit">不猜了</button></div>`;
+            bar.innerHTML = `<div class="dw-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="你猜是……"><button type="button" class="ga-btn" data-dw="gsend">猜</button></div>
+<div class="dw-acts"><button type="button" class="dw-act" data-dw="more">${svg(IC.plus)}再给条提示</button><button type="button" class="dw-act ghost" data-dw="gquit">${svg(IC.flag)}不猜了</button></div>`;
             bar.querySelector('[data-q]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendGuess(); } });
+            api.turn('me');
             updLeft();
         }
-        const pts = () => Math.max(1, 6 - G.shown);
         function updLeft() {
-            const l = el.querySelector('[data-left]'); if (l) l.textContent = `提示 ${G.shown}/${G.clues.length}`;
-            const p = el.querySelector('[data-pts]'); if (p) p.textContent = `猜中得 ${pts()} 分`;
+            const p = el.querySelector('[data-pts]'); if (p) p.textContent = G.over ? '' : `猜中 +${pts()}`;
+            api.info('me', G.over ? '' : `可得 ${pts()} 分`);
+            api.sub('ta', `提示 ${G.shown}/${G.clues.length}`);
             const m = el.querySelector('[data-dw=more]'); if (m) m.disabled = G.shown >= G.clues.length;
         }
         function nextClue() {
             if (G.shown >= G.clues.length) return false;
-            const c = G.clues[G.shown++];
-            log('ta', `<small class="dw-n">提示 ${G.shown}</small>${esc(c)}`, true);
+            const i = G.shown++;
+            const c = el.querySelector(`.dw-clue[data-i="${i}"]`);
+            if (c) { c.classList.remove('back'); c.classList.add('flip'); c.querySelector('p').textContent = G.clues[i]; }
+            el.querySelectorAll('.dw-clue').forEach(x => x.classList.toggle('cur', x === c));
+            const box = el.querySelector('[data-clues]');
+            if (c && box) requestAnimationFrame(() => { box.scrollTop = Math.max(0, c.offsetTop + c.offsetHeight - box.clientHeight + 4); });
             updLeft();
             return true;
         }
@@ -460,8 +482,9 @@ GA.reg({
             if (!g) { inp.focus(); return; }
             inp.value = '';
             G.tries++;
-            log('me', g);
             if (same(g, G.word.w)) { endGuess(true); return; }
+            G.wrong.push(g);
+            el.querySelector('[data-wrong]').innerHTML = G.wrong.map(w => `<span class="dw-chip x">${esc(w)}</span>`).join('');
             if (G.shown >= G.clues.length) { endGuess(false); return; }
             api.say(api.rnd(L.wrong));
             nextClue();
@@ -472,15 +495,20 @@ GA.reg({
             const p = win ? pts() : 0;
             st.guessPlay++; if (win) { st.guessWin++; st.score += p; }
             markSeen(G.word.w); saveSt();
-            const bar = el.querySelector('[data-bar]');
-            bar.innerHTML = `<div class="dw-end"><div><b>${win ? '猜中了 · +' + p + ' 分' : '没猜中'}</b><span class="ga-sub">答案：${esc(G.word.w)} · 总分 ${st.score}</span></div></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-dw="gstart">再来一题</button><button type="button" class="ga-btn ghost" data-dw="home">换个玩法</button></div>`;
-            const pe = el.querySelector('[data-pts]'); if (pe) pe.textContent = '';
-            scrollEnd();
+            api.turn(null); updLeft(); api.sub('me', `总分 ${st.score}`);
+            el.querySelectorAll('.dw-blank i').forEach((x, i) => { x.textContent = G.word.w[i]; x.classList.add('on'); });
+            el.querySelector('[data-bar]').innerHTML = '';
+            const word = G.word.w, shown = G.shown;
+            api.result({
+                win, title: win ? `猜中了 +${p}` : '没猜中',
+                sub: win ? `看了 ${shown} 条提示 · 总分 ${st.score}` : `总分 ${st.score}`,
+                html: `<div class="ga-g-draw dw-rs"><div class="dw-rs-w">${[...word].map(c => `<i>${esc(c)}</i>`).join('')}</div></div>`,
+                again: guessStart, againText: '再来一题',
+            });
             api.think();
-            const t = await api.ai(win ? `你们在玩猜词，你想的词是「${G.word.w}」，对方看了 ${G.shown} 条提示就猜中了。用你的口吻夸一句或假装不服气，20字以内。` : `你们在玩猜词，你想的词是「${G.word.w}」，对方没猜中。用你的口吻公布答案并说一句，20字以内。`, { maxTokens: 80, quiet: true });
+            const t = await api.ai(win ? `你们在玩猜词，你想的词是「${word}」，对方看了 ${shown} 条提示就猜中了。用你的口吻夸一句或假装不服气，20字以内。` : `你们在玩猜词，你想的词是「${word}」，对方没猜中。用你的口吻公布答案并说一句，20字以内。`, { maxTokens: 80, quiet: true });
             if (!api.alive()) return;
-            api.say(t || api.rnd(win ? L.youWin : L.youLose).replace('{w}', G.word.w));
+            api.say(t || api.rnd(win ? L.youWin : L.youLose).replace('{w}', word));
         }
 
         /* ---------- 事件 ---------- */
@@ -488,21 +516,21 @@ GA.reg({
             const b = e.target.closest('[data-dw]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.dw;
-            if (a === 'mode') { mode = b.dataset.m; api.store.set('mode', mode); el.querySelectorAll('[data-dw=mode]').forEach(x => x.classList.toggle('on', x === b)); pane(); }
-            else if (a === 'shuffle') pane();
+            if (a === 'pickw' || a === 'shuffle') pickWord();
+            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
             else if (a === 'word') drawStart(b.dataset.w);
             else if (a === 'gstart') guessStart();
             else if (a === 'home') home();
             else if (!G) return;
             else if (a === 'tool') { G.tool = b.dataset.t; el.querySelectorAll('[data-dw=tool]').forEach(x => x.classList.toggle('on', x === b)); }
+            else if (a === 'color') { G.color = b.dataset.c; G.tool = 'pen'; el.querySelectorAll('[data-dw=color]').forEach(x => x.classList.toggle('on', x === b)); el.querySelectorAll('[data-dw=tool]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); }
             else if (a === 'undo') { G.strokes.pop(); G.redraw(); }
             else if (a === 'clear') { G.strokes = []; G.redraw(); }
             else if (a === 'done') drawDone();
             else if (a === 'hint') sendHint();
             else if (a === 'yes') judge(true);
             else if (a === 'no') judge(false);
-            else if (a === 'giveup') { if (!G.busy && !G.over) { log('sys', '你揭晓了答案'); endDraw(false); } }
-            else if (a === 'again') { mode = 'draw'; home(); }
+            else if (a === 'giveup') { if (!G.busy && !G.over) endDraw(false); }
             else if (a === 'gsend') sendGuess();
             else if (a === 'more') { if (!G.over && !G.busy && nextClue()) api.say(api.rnd(['好吧，再给你一条。', '这都猜不到？'])); }
             else if (a === 'gquit') { if (!G.over && !G.busy) endGuess(false); }

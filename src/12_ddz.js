@@ -1,4 +1,5 @@
 // 游戏厅 · 二人斗地主：54 张，每人 17 张，剩下 20 张里抽 3 张底牌给地主，其余不发。完整牌型、提示、本地出牌 AI、倍数战绩。
+// v1.1：牌桌布局（对方牌背在上、出牌区在中、手牌扇形在下），名牌/地主标记交给外壳座位，结局用 api.result。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -210,7 +211,10 @@ function bidStrength(hand) {
     return s;
 }
 
-/* ================= 界面 ================= */
+/* ================= 界面（v1.1 牌桌） ================= */
+const CROWN = '<svg viewBox="0 0 20 16" class="dd-crown"><path d="M2 14V5l4.5 4L10 2l3.5 7L18 5v9z" fill="currentColor"/></svg>';
+const badge = (lord, me) => `<span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;${lord ? 'background:#1d1d1f;color:#e7c46e' : 'background:#f0eee8;color:#6e6e73'}">${lord ? '<svg viewBox="0 0 20 16" style="width:13px;height:11px;display:block"><path d="M2 14V5l4.5 4L10 2l3.5 7L18 5v9z" fill="#e7c46e"/></svg>地主' : '农民'}</span>`;
+
 GA.reg({
     id: 'ddz',
     name: '斗地主',
@@ -219,78 +223,97 @@ GA.reg({
     order: 12,
     _t: { analyze, beats, gen, aiLead, aiFollow, bestPlan, rankOf },
     mount(el, api) {
-        const ta = api.char.name, me = api.user.name, esc = api.esc;
+        const ta = api.char.name, me = api.user.name;
         let G = null, timers = [], firstBid = Math.random() < .5 ? 'u' : 't';
-        let sel = new Set(), hintList = null, hintIx = 0;
+        let sel = new Set(), hintList = null, hintIx = 0, dealAnim = false;
         const rec = () => api.store.get('rec', { w: 0, l: 0, score: 0 });
 
         el.innerHTML = `
-<div class="dz-opp">
-  <div class="dz-who">${api.avatar('ta', 'dz-av')}<div class="dz-wt"><b>${esc(ta)}</b><span data-orole></span></div></div>
-  <div class="dz-mid">
-    <div class="dz-bottom" data-bottom></div>
-    <div class="dz-info" data-info></div>
+<div class="dd-table" data-tb>
+  <div class="dd-top">
+    <div class="dd-oback" data-oback></div>
   </div>
-  <div class="dz-back" data-oback></div>
+  <div class="dd-corner">
+    <div class="dd-bot" data-bottom></div>
+    <span class="dd-mul" data-mul></span>
+  </div>
+  <button type="button" class="dd-rule" data-a="rule">规则</button>
+  <div class="dd-tip" data-tip hidden>两人各 17 张，叫分高的当地主，拿 3 张底牌先出。<br>牌型和普通斗地主一样；对方不要，你就重新出。<br>炸弹、王炸、春天都会翻倍。</div>
+  <div class="dd-mid">
+    <div class="dd-zone t" data-oplay></div>
+    <div class="dd-center" data-center></div>
+    <div class="dd-zone u" data-uplay></div>
+  </div>
 </div>
-<div class="dz-table">
-  <div class="dz-play" data-oplay></div>
-  <div class="dz-play" data-uplay></div>
-</div>
-<div class="dz-bar">
-  <span class="dz-st" data-st></span>
-  <div class="dz-btns" data-btns></div>
-</div>
-<div class="dz-hand" data-hand></div>
-<div class="dz-foot"><span class="ga-sub" data-rec></span><span class="ga-sub" data-urole></span></div>`;
+<div class="dd-ctl" data-btns></div>
+<div class="dd-hand" data-hand></div>`;
         const $ = s => el.querySelector(s);
         const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
-        const setSt = t => { $('[data-st]').textContent = t; };
         const talk = async (task, fb) => {
             api.think();
             const t = await api.ai(task, { maxTokens: 90 });
             if (!api.alive()) return;
             api.say(t || api.rnd(fb));
         };
-        const showRec = () => { const r = rec(); $('[data-rec]').textContent = `战绩 ${r.w} 胜 ${r.l} 负 · 积分 ${r.score > 0 ? '+' : ''}${r.score}`; };
 
-        const cardHtml = (id, cls = '') => {
+        const cardHtml = (id, cls = '', style = '') => {
             const r = rankOf(id), s = suitOf(id);
-            if (r >= 16) return `<div class="dz-cd joker ${r === 17 ? 'big' : ''} ${cls}" data-id="${id}"><b>${r === 17 ? '大' : '小'}</b><i>王</i></div>`;
-            return `<div class="dz-cd ${s === 1 || s === 3 ? 'red' : ''} ${cls}" data-id="${id}"><b${r === 10 ? ' class="ten"' : ''}>${rankLabel(r)}</b><i>${SUITS[s]}</i></div>`;
+            if (r >= 16) return `<div class="dd-cd joker ${r === 17 ? 'red' : ''} ${cls}" data-id="${id}" style="${style}"><b>${r === 17 ? '大' : '小'}</b><i>王</i>${CROWN}</div>`;
+            return `<div class="dd-cd ${s === 1 || s === 3 ? 'red' : ''} ${cls}" data-id="${id}" style="${style}"><b${r === 10 ? ' class="ten"' : ''}>${rankLabel(r)}</b><i>${SUITS[s]}</i><s>${SUITS[s]}</s></div>`;
         };
-        const playHtml = (cards, txt) => cards && cards.length ? `<div class="dz-row">${sortHand(cards).map(id => cardHtml(id, 'sm')).join('')}</div>` : `<span class="dz-pass">${txt || ''}</span>`;
+        const backHtml = (cls = '', style = '') => `<div class="dd-cd back ${cls}" style="${style}"></div>`;
+        const playHtml = (cards, txt, side, fly) => cards && cards.length
+            ? `<div class="dd-row ${fly ? 'fly-' + side : ''}">${sortHand(cards).map(id => cardHtml(id, 'sm')).join('')}</div>${fly && cards.length >= 2 ? `<span class="dd-type">${TYPE_NAME[analyze(cards)?.t] || ''}</span>` : ''}`
+            : txt ? `<span class="dd-say ${fly ? 'pop' : ''}">${txt}</span>` : '';
 
-        /* ---------- 手牌 ---------- */
+        /* ---------- 手牌：扇形 / 叠两排 ---------- */
         function layoutHand() {
             const box = $('[data-hand]');
-            box.classList.toggle('lg', box.clientWidth > 560);
-            const cards = [...box.querySelectorAll('.dz-cd')];
+            const cards = [...box.querySelectorAll('.dd-cd')];
             const n = cards.length;
-            const cw = box.clientWidth, W = n ? cards[0].offsetWidth || 46 : 46;
-            // 太挤时分两排，保证每张牌的点数都露得出来
-            const two = n > 10 && (cw - W) / (n - 1) < 17;
+            const H0 = el.parentElement ? el.parentElement.clientHeight : 400, W0 = el.clientWidth;
+            const sz = H0 < 340 ? 'sm' : (W0 > 560 && H0 > 540) ? 'lg' : (H0 > 600 || W0 > 480) ? 'md' : '';
+            for (const k of ['sm', 'md', 'lg']) el.classList.toggle('dd-' + k, sz === k);
+            const pad = 8, cw = box.clientWidth - pad * 2;
+            if (!n) { box.style.height = '0px'; return; }
+            const W = cards[0].offsetWidth || 46, H = cards[0].offsetHeight || 64;
+            const minStep = W * .36;
+            const two = n > 10 && (cw - W) / (n - 1) < minStep;
             box.classList.toggle('two', two);
             const rows = two ? [cards.slice(0, Math.ceil(n / 2)), cards.slice(Math.ceil(n / 2))] : [cards];
+            const rowOff = Math.round(H * .5);
             rows.forEach((row, ri) => {
                 const m = row.length; if (!m) return;
-                const step = m > 1 ? Math.min(W * .62, (cw - W) / (m - 1)) : 0;
-                const off = Math.max(0, (cw - (W + step * (m - 1))) / 2);
-                row.forEach((c, i) => { c.style.left = (off + i * step) + 'px'; c.style.zIndex = ri * 30 + i + 1; c.dataset.row = ri; });
+                const step = m > 1 ? Math.min(W * .6, (cw - W) / (m - 1)) : 0;
+                const tot = W + step * (m - 1);
+                const off = Math.max(0, (cw - tot) / 2);
+                row.forEach((c, i) => {
+                    const t = m > 1 ? i / (m - 1) - .5 : 0; // -.5..+.5
+                    const rot = two ? 0 : t * Math.min(16, m * 1.1);
+                    const dy = two ? 0 : Math.abs(t) * Math.abs(t) * Math.min(18, m * 1.2);
+                    c.style.left = (pad + off + i * step) + 'px';
+                    c.style.top = (14 + ri * rowOff) + 'px';
+                    c.style.zIndex = ri * 30 + i + 1;
+                    c.style.setProperty('--rot', rot.toFixed(2) + 'deg');
+                    c.style.setProperty('--dy', dy.toFixed(1) + 'px');
+                    if (dealAnim) c.style.animationDelay = (ri * row.length + i) * 28 + 'ms';
+                });
             });
+            box.style.height = (14 + H + (two ? rowOff : 0) + (two ? 4 : Math.min(18, n * 1.2) * .25 + 4)) + 'px';
         }
         function drawHand() {
             const box = $('[data-hand]');
-            box.innerHTML = sortHand(G.hand.u).map(id => cardHtml(id, sel.has(id) ? 'on' : '')).join('');
+            box.innerHTML = sortHand(G.hand.u).map(id => cardHtml(id, (sel.has(id) ? 'on' : '') + (dealAnim ? ' deal' : '') + (G.fresh && G.fresh.has(id) ? ' nw' : ''))).join('');
             layoutHand();
+            dealAnim = false;
         }
         const ro = new ResizeObserver(() => layoutHand());
-        ro.observe($('[data-hand]'));
+        ro.observe($('[data-hand]')); ro.observe(el);
         // 点选 / 滑选
         let drag = null;
         const hand = $('[data-hand]');
-        const cardAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest('.dz-cd'); return c && hand.contains(c) ? c : null; };
-        const toggle = c => { const id = +c.dataset.id; if (sel.has(id)) sel.delete(id); else sel.add(id); c.classList.toggle('on', sel.has(id)); updBtns(); };
+        const cardAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest('.dd-cd'); return c && hand.contains(c) ? c : null; };
+        const toggle = c => { const id = +c.dataset.id; if (G.fresh) { G.fresh = null; hand.querySelectorAll('.nw').forEach(x => x.classList.remove('nw')); } if (sel.has(id)) sel.delete(id); else sel.add(id); c.classList.toggle('on', sel.has(id)); hintList = null; updBtns(); };
         hand.addEventListener('pointerdown', e => {
             if (!G || G.phase === 'over') return;
             const c = cardAt(e.clientX, e.clientY); if (!c) return;
@@ -303,22 +326,43 @@ GA.reg({
             if (c && !drag.has(c)) { drag.add(c); toggle(c); }
         });
         const endDrag = () => { drag = null; };
+        hand.addEventListener('animationend', e => e.target.classList && e.target.classList.remove('deal'));
         hand.addEventListener('pointerup', endDrag); hand.addEventListener('pointercancel', endDrag);
 
         /* ---------- 绘制 ---------- */
-        function drawAll() {
+        let flyT = null, flyU = null; // 刚出的牌才飞入
+        function drawSeats() {
             const lord = G.lord;
-            const role = s => !lord ? '' : lord === s ? '地主' : '农民';
-            $('[data-orole]').textContent = (role('t') ? role('t') + ' · ' : '') + `剩 ${G.hand.t.length} 张`;
-            $('[data-oback]').innerHTML = Array.from({ length: Math.min(G.hand.t.length, 10) }, () => '<i></i>').join('');
-            $('[data-urole]').textContent = role('u') ? `你是${role('u')}` : '';
-            $('[data-oplay]').innerHTML = playHtml(G.shown.t, G.shownTxt.t);
-            $('[data-uplay]').innerHTML = playHtml(G.shown.u, G.shownTxt.u);
-            $('[data-bottom]').innerHTML = G.bottom.map(id => lord || G.phase === 'over' ? cardHtml(id, 'xs') : '<div class="dz-cd xs back"></div>').join('');
-            $('[data-info]').textContent = G.bid ? `${G.bid} 分 · ×${G.mult}` : '叫分中';
-            drawHand();
-            updBtns();
+            api.sub('ta', `剩 ${G.hand.t.length} 张` + (G.turn === 't' && G.phase !== 'over' ? ' · 想想…' : ''));
+            api.info('ta', lord ? badge(lord === 't') : '');
+            api.info('me', lord ? badge(lord === 'u') : '');
+            api.turn(G.phase === 'over' ? null : G.turn === 'u' ? 'me' : 'ta');
         }
+        // 桌面够高时，底牌摆在桌子正中间（否则放右上角）
+        const roomy = () => (el.classList.contains('dd-md') || el.classList.contains('dd-lg')) && $('.dd-mid').clientHeight > 300;
+        function drawTable() {
+            const lord = G.lord;
+            const n = G.hand.t.length;
+            $('[data-oback]').innerHTML = Array.from({ length: n }, (_, i) => backHtml('xs', `--i:${i - (n - 1) / 2}`)).join('');
+            $('[data-oback]').style.setProperty('--n', n);
+            $('[data-oplay]').innerHTML = playHtml(G.shown.t, G.shownTxt.t, 't', flyT);
+            $('[data-uplay]').innerHTML = playHtml(G.shown.u, G.shownTxt.u, 'u', flyU);
+            flyT = flyU = null;
+            const c = $('[data-center]');
+            $('[data-tb]').classList.toggle('roomy', !!roomy());
+            if (G.phase === 'bid') {
+                c.innerHTML = `<div class="dd-pile">${G.bottom.map(() => backHtml('md')).join('')}</div><div class="dd-ct">${G.bid ? `当前 ${G.bid} 分` : '叫分抢地主'}</div>`;
+            } else if (G.reveal) {
+                c.innerHTML = `<div class="dd-pile flip">${G.bottom.map(id => cardHtml(id, 'md')).join('')}</div><div class="dd-ct">${G.lord === 'u' ? '底牌归你' : `底牌归 ${api.esc(ta)}`}</div>`;
+            } else if (lord && roomy()) {
+                c.innerHTML = `<div class="dd-pile pale">${G.bottom.map(id => cardHtml(id, 'md')).join('')}</div><div class="dd-ct">底牌 · ${G.bid} 分 ×${G.mult}</div>`;
+            } else c.innerHTML = '';
+            const inCorner = lord && !G.reveal && !roomy();
+            $('[data-bottom]').innerHTML = inCorner ? G.bottom.map(id => cardHtml(id, 'xs')).join('') : '';
+            $('[data-mul]').textContent = inCorner ? `${G.bid} 分 ×${G.mult}` : '';
+            $('[data-mul]').hidden = !inCorner;
+        }
+        function drawAll() { drawSeats(); drawTable(); drawHand(); updBtns(); }
         function btn(a, t, cls = '') { return `<button type="button" class="ga-btn ${cls}" data-a="${a}">${t}</button>`; }
         function updBtns() {
             const b = $('[data-btns]');
@@ -326,76 +370,86 @@ GA.reg({
             if (G.phase === 'bid' && G.turn === 'u') {
                 const cur = G.bid || 0;
                 const opts = [btn('bid0', '不叫', 'ghost')];
-                for (let k = cur + 1; k <= 3; k++) opts.push(btn('bid' + k, k + ' 分', k === 3 ? '' : 'ghost'));
+                for (let k = cur + 1; k <= 3; k++) opts.push(btn('bid' + k, k + ' 分', k === 3 ? 'dd-gold' : 'ghost'));
                 b.innerHTML = opts.join('');
-            } else if (G.phase === 'play' && G.turn === 'u') {
+            } else if (G.phase === 'play' && G.turn === 'u' && !G.reveal) {
                 if (!b.querySelector('[data-a=play]')) b.innerHTML = btn('pass', '不出', 'ghost') + btn('hint', '提示', 'ghost') + btn('play', '出牌');
                 b.querySelector('[data-a=pass]').disabled = !G.last;
                 const an = analyze([...sel]);
                 b.querySelector('[data-a=play]').disabled = !an || !beats(an, G.last && G.last.an);
             } else if (G.phase === 'over') {
-                if (!b.querySelector('[data-a=new]')) b.innerHTML = btn('new', '再来一局');
-            } else b.innerHTML = '';
+                b.innerHTML = btn('new', '再来一局');
+            } else b.innerHTML = `<div class="dd-wait">${G.phase === 'bid' ? `${api.esc(ta)} 在叫分` : G.reveal ? '翻底牌' : `${api.esc(ta)} 出牌中`}<span class="ga-dots"><i></i><i></i><i></i></span></div>`;
         }
+        const meSub = t => api.sub('me', t || '');
 
         /* ---------- 流程 ---------- */
         function newGame() {
             timers.forEach(clearTimeout); timers = [];
+            api.closeResult && api.closeResult();
             const deck = api.shuffle(Array.from({ length: 54 }, (_, i) => i));
             G = {
                 hand: { u: deck.slice(0, 17), t: deck.slice(17, 34) }, bottom: deck.slice(34, 37),
-                phase: 'bid', turn: firstBid, bid: 0, bidder: null, bids: 0, lord: null, mult: 1,
+                phase: 'bid', turn: firstBid, bid: 0, bidder: null, bids: 0, lord: null, mult: 1, reveal: false,
                 last: null, lastBy: null, shown: { u: null, t: null }, shownTxt: { u: '', t: '' }, plays: { u: 0, t: 0 }, said: {},
             };
             firstBid = firstBid === 'u' ? 't' : 'u';
-            sel = new Set(); hintList = null;
-            showRec(); drawAll();
+            sel = new Set(); hintList = null; dealAnim = true;
+            $('[data-tip]').hidden = true;
+            drawAll();
             bidTurn();
         }
         function bidTurn() {
-            if (G.turn === 'u') { setSt('你来叫分'); updBtns(); return; }
-            setSt(`${ta} 叫分中…`); updBtns();
+            if (G.turn === 'u') { meSub('看看手牌，叫几分？'); drawSeats(); updBtns(); return; }
+            meSub(''); drawSeats(); updBtns();
             later(() => {
                 const s = bidStrength(G.hand.t);
                 let want = s >= 13 ? 3 : s >= 9 ? 2 : s >= 6 ? 1 : 0;
                 if (want <= G.bid) want = 0;
                 doBid('t', want);
-            }, 700);
+            }, 800);
         }
         function doBid(side, k) {
             G.shownTxt[side] = k ? `叫 ${k} 分` : '不叫';
+            if (side === 't') flyT = 1; else flyU = 1;
             G.bids++;
             if (k) { G.bid = k; G.bidder = side; }
             drawAll();
             if (k === 3 || G.bids >= 2) {
-                if (!G.bidder) { setSt('都不叫，重新发牌'); later(newGame, 1100); return; }
+                if (!G.bidder) { meSub('都不叫，重新发牌'); later(newGame, 1200); return; }
                 return later(() => startPlay(G.bidder), 600);
             }
             G.turn = side === 'u' ? 't' : 'u';
             bidTurn();
         }
         function startPlay(lord) {
-            G.lord = lord; G.phase = 'play'; G.turn = lord;
-            G.hand[lord] = G.hand[lord].concat(G.bottom);
+            G.lord = lord; G.phase = 'play'; G.turn = lord; G.reveal = true;
             G.shownTxt = { u: '', t: '' };
+            meSub('');
             drawAll();
             const lt = lord === 'u' ? `${me}当了地主` : '你当了地主';
             talk(`二人斗地主开始了，${lt}，底分${G.bid}分。说一句开局的话，20字内。`,
                 lord === 't' ? ['地主是我，乖乖认输吧。', '这把我叫的，你可别手软。'] : ['你是地主？那我可要好好斗一斗。', '底牌给你了，看你怎么打。']);
-            turnStart();
+            later(() => {
+                G.reveal = false;
+                G.hand[lord] = G.hand[lord].concat(G.bottom);
+                G.fresh = lord === 'u' ? new Set(G.bottom) : null;
+                drawAll();
+                turnStart();
+            }, 1300);
         }
         function turnStart() {
             if (G.phase !== 'play') return;
             hintList = null; hintIx = 0;
             if (G.turn === 'u') {
-                setSt(G.last ? `要管上 ${TYPE_NAME[G.last.an.t]}，或不出` : '你出牌');
+                meSub(G.last ? `管上 ${TYPE_NAME[G.last.an.t]}，或者不出` : '轮到你出牌');
                 G.shown.u = null; G.shownTxt.u = '';
                 drawAll();
             } else {
-                setSt(`${ta} 想想…`);
+                meSub('');
                 G.shown.t = null; G.shownTxt.t = '';
                 drawAll();
-                later(taPlay, 650 + Math.random() * 500);
+                later(taPlay, 700 + Math.random() * 500);
             }
         }
         function taPlay() {
@@ -406,6 +460,7 @@ GA.reg({
         }
         function doPass(side) {
             G.shownTxt[side] = '不出'; G.shown[side] = null;
+            if (side === 't') flyT = 1; else flyU = 1;
             G.last = null; G.lastBy = null; // 二人局：一方不出，另一方重新出
             G.turn = side === 'u' ? 't' : 'u';
             sel = new Set();
@@ -415,14 +470,15 @@ GA.reg({
             const an = analyze(cs);
             G.hand[side] = minus(G.hand[side], cs);
             G.shown[side] = cs; G.shownTxt[side] = '';
+            if (side === 't') flyT = 1; else flyU = 1;
             G.last = { an, cards: cs }; G.lastBy = side; G.plays[side]++;
             if (isBomb(an)) {
                 G.mult *= 2;
+                const tb = $('[data-tb]'); tb.classList.remove('boom'); void tb.offsetWidth; tb.classList.add('boom');
                 api.say(side === 't' ? api.rnd(['炸！', '尝尝这个。', '不好意思，炸了。']) : api.rnd(['……你居然有炸弹。', '好狠。', '行，你厉害。']));
             }
-            if (side === 'u') sel = new Set();
-            drawAll();
-            if (!G.hand[side].length) return end(side);
+            if (side === 'u') { sel = new Set(); G.fresh = null; }
+            if (!G.hand[side].length) { drawAll(); return end(side); }
             const n = G.hand[side].length;
             if (side === 't' && n <= 2 && !G.said.t) {
                 G.said.t = 1;
@@ -445,12 +501,20 @@ GA.reg({
             const r = rec();
             if (win === 'u') { r.w++; r.score += pts; } else { r.l++; r.score -= pts; }
             api.store.set('rec', r);
-            G.shown[loser] = null; G.shownTxt[loser] = `剩 ${G.hand[loser].length} 张`;
-            drawAll(); showRec();
-            if (loser === 't') $('[data-oplay]').innerHTML = playHtml(G.hand.t);
-            setSt((win === 'u' ? `你赢了 +${pts}` : `${ta} 赢了 −${pts}`) + (spring ? ' · 春天' : ''));
+            G.shown[loser] = loser === 't' ? G.hand.t.slice() : null;
+            G.shownTxt[loser] = loser === 'u' ? `剩 ${G.hand.u.length} 张` : '';
+            meSub('');
+            drawAll();
             if (win === 'u') talk(`二人斗地主${me}赢了你${spring ? '，还打了个春天' : ''}。说一句不服或认输的话，25字内。`, ['这把牌不好……再来！', '好吧，你赢了，下把我不会手软。']);
             else talk(`二人斗地主你赢了${me}${spring ? '，还打了个春天' : ''}。说一句得意的话，25字内。`, ['承让～再来一把？', '这把我赢啦，服不服？']);
+            const role = lord === 'u' ? '地主' : '农民';
+            later(() => api.result({
+                win: win === 'u',
+                title: (win === 'u' ? `${role}赢了` : `${role}输了`) + (spring ? ' · 春天' : ''),
+                sub: `底分 ${G.bid} × ${G.mult} 倍 = ${win === 'u' ? '+' : '−'}${pts} 分`,
+                html: `<div style="display:flex;justify-content:center;gap:18px;color:#8a8a8e;font-size:13px"><span>累计积分 <b style="color:#1d1d1f">${r.score > 0 ? '+' : ''}${r.score}</b></span><span>${r.w} 胜 ${r.l} 负</span></div>`,
+                again: newGame,
+            }), 1000);
         }
 
         function hint() {
@@ -468,15 +532,19 @@ GA.reg({
             }
             if (!hintList.length) { api.toast('没有能管上的牌'); return; }
             sel = new Set(hintList[hintIx % hintList.length]); hintIx++;
+            const keep = hintList, k = hintIx;
             drawHand(); updBtns();
+            hintList = keep; hintIx = k;
         }
 
         el.addEventListener('click', e => {
             const a = e.target.closest('[data-a]')?.dataset.a;
+            if (a === 'rule') { $('[data-tip]').hidden = !$('[data-tip]').hidden; return; }
+            if (!e.target.closest('[data-tip]')) $('[data-tip]').hidden = true;
             if (!a || !G) return;
             if (a.startsWith('bid') && G.phase === 'bid' && G.turn === 'u') doBid('u', +a.slice(3));
             else if (a === 'new') newGame();
-            else if (G.phase === 'play' && G.turn === 'u') {
+            else if (G.phase === 'play' && G.turn === 'u' && !G.reveal) {
                 if (a === 'hint') hint();
                 else if (a === 'pass' && G.last) doPass('u');
                 else if (a === 'play') {
@@ -488,7 +556,7 @@ GA.reg({
             }
         });
 
-        el._t = () => G && { phase: G.phase, turn: G.turn, hand: G.hand, last: G.last && G.last.cards, lord: G.lord, bid: G.bid, mult: G.mult };
+        el._t = () => G && { phase: G.reveal ? 'reveal' : G.phase, turn: G.turn, hand: G.hand, last: G.last && G.last.cards, lord: G.lord, bid: G.bid, mult: G.mult };
         newGame();
         return () => { timers.forEach(clearTimeout); timers = []; ro.disconnect(); };
     },

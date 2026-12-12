@@ -202,7 +202,9 @@ function applyMode() {
     const s = S(), w = s.win;
     root.classList.toggle('full', w.mode === 'full');
     root.classList.toggle('mini', w.mode === 'mini');
+    const _tint = root.style.getPropertyValue('--ga-tint');
     root.style.cssText = '';
+    if (_tint) root.style.setProperty('--ga-tint', _tint);
     if (w.mode === 'mini') {
         const vw = window.innerWidth, vh = window.innerHeight;
         root.style.setProperty('left', clamp(w.bx ?? vw - 70, 4, vw - 56) + 'px', 'important');

@@ -205,7 +205,9 @@ function applyMode() {
     const s = S(), w = s.win;
     root.classList.toggle('full', w.mode === 'full');
     root.classList.toggle('mini', w.mode === 'mini');
+    const _tint = root.style.getPropertyValue('--ga-tint');
     root.style.cssText = '';
+    if (_tint) root.style.setProperty('--ga-tint', _tint);
     if (w.mode === 'mini') {
         const vw = window.innerWidth, vh = window.innerHeight;
         root.style.setProperty('left', clamp(w.bx ?? vw - 70, 4, vw - 56) + 'px', 'important');
@@ -553,6 +555,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 /* ===== 10_gomoku.js ===== */
 // 游戏厅 · 五子棋：15×15，你执黑先手，角色执白（本地评分 AI），可悔棋一次。
+// v1.1：名牌交给外壳座位；木色棋盘按舞台取最大正方形；结局用 api.result。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -594,7 +597,6 @@ function shapeOf(s) {
     }
     return '';
 }
-// 在 (r,c) 落 me 子能形成的棋型
 function shapes(b, r, c, me) {
     const cnt = { '5': 0, '4L': 0, '4S': 0, '3L': 0, '3S': 0, '2L': 0, '2S': 0 };
     for (const [dr, dc] of DIRS) { const t = shapeOf(lineStr(b, r, c, dr, dc, me)); if (t) cnt[t]++; }
@@ -644,7 +646,6 @@ function five(b, r, c) {
     }
     return null;
 }
-// 当前盘面某方是否已有「快赢」的威胁（下一手能成五 / 活四）
 function threat(b, me) {
     let lvl = 0;
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -656,6 +657,12 @@ function threat(b, me) {
     return lvl;
 }
 
+/* 小棋子（座位信息位用） */
+const chip = (k, t) => `<span style="display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 5px;border-radius:999px;background:#f3f1ec;font-size:12px;color:#55555a;white-space:nowrap"><svg viewBox="0 0 20 20" style="width:16px;height:16px;display:block"><circle cx="10" cy="10" r="7.5" fill="${k ? '#26262a' : '#f8f7f3'}" stroke="${k ? '#111' : '#8d8578'}" stroke-width="1"/><circle cx="7.4" cy="7.2" r="2" fill="#fff" opacity="${k ? .22 : .9}"/></svg>${t}</span>`;
+/* 棋罐（舞台空余时的点缀） */
+const bowl = k => `<svg viewBox="0 0 64 64" class="wq-bowl"><circle cx="32" cy="34" r="27" fill="#c9ab76"/><circle cx="32" cy="32" r="27" fill="#dcc08b" stroke="#b8975e" stroke-width="1.2"/><circle cx="32" cy="32" r="20" fill="#c9ab76"/>${
+    [[25, 27], [37, 26], [31, 36], [21, 37], [41, 36], [31, 25]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${k ? '#26262a' : '#f8f7f3'}" stroke="${k ? '#111' : '#8d8578'}" stroke-width=".8"/><circle cx="${x - 2}" cy="${y - 2}" r="1.6" fill="#fff" opacity="${k ? .22 : .9}"/>`).join('')}</svg>`;
+
 GA.reg({
     id: 'gomoku',
     name: '五子棋',
@@ -664,26 +671,39 @@ GA.reg({
     order: 10,
     _t: { aiMove, five, threat },
     mount(el, api) {
-        const ta = api.char.name, me = api.user.name;
+        const me = api.user.name;
         let b, hist, over, busy, undoLeft, said, timers = [];
         const st = () => api.store.get('rec', { w: 0, l: 0, d: 0 });
 
         el.innerHTML = `
-<div class="gm-top">
-  <span class="ga-pill"><i class="gm-dot k"></i>你</span>
-  <span class="gm-st" data-st></span>
-  <span class="ga-pill"><i class="gm-dot w"></i><span class="gm-nm">${api.esc(ta)}</span></span>
+<div class="wq-table" data-tb>
+  <div class="wq-bw ta" data-bw>${bowl(0)}</div>
+  <svg class="wq-bd" viewBox="0 0 16 16" data-bd></svg>
+  <div class="wq-bw me" data-bw>${bowl(1)}</div>
 </div>
-<div class="gm-stage"><svg class="gm-bd" viewBox="0 0 16 16" data-bd></svg></div>
-<div class="gm-rec ga-sub" data-rec></div>
-<div class="ga-actions gm-act">
+<div class="wq-act">
   <button type="button" class="ga-btn ghost" data-a="undo">悔棋</button>
   <button type="button" class="ga-btn ghost" data-a="give">认输</button>
-  <button type="button" class="ga-btn" data-a="new">再来一局</button>
 </div>`;
-        const bd = el.querySelector('[data-bd]');
         const $ = s => el.querySelector(s);
-        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms); timers.push(t); };
+        const bd = $('[data-bd]'), tb = $('[data-tb]');
+        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
+
+        /* 棋盘尺寸：舞台里能放下的最大正方形；空余够大时两侧摆棋罐 */
+        const fit = () => {
+            const W = tb.clientWidth, H = tb.clientHeight;
+            if (!W || !H) return;
+            const pad = 8, tall = H >= W;
+            const lng = tall ? H : W, sht = tall ? W : H;
+            let s = Math.min(sht, lng) - pad * 2;
+            const bw = Math.max(0, Math.min(64, (lng - s - pad * 2) / 2 - 6));
+            const showB = bw >= 40;
+            tb.classList.toggle('col', tall);
+            tb.querySelectorAll('[data-bw]').forEach(x => { x.hidden = !showB; x.style.width = x.style.height = bw + 'px'; });
+            s = Math.max(120, Math.floor(s));
+            bd.style.width = bd.style.height = s + 'px';
+        };
+        const ro = new ResizeObserver(fit); ro.observe(tb);
 
         const talk = async (task, fb) => {
             api.think();
@@ -691,54 +711,87 @@ GA.reg({
             if (!api.alive()) return;
             api.say(t || api.rnd(fb));
         };
-        const setSt = t => { $('[data-st]').textContent = t; };
-        const showRec = () => { const r = st(); $('[data-rec]').textContent = `战绩 ${r.w} 胜 · ${r.l} 负${r.d ? ' · ' + r.d + ' 和' : ''}`; };
+        const recTxt = () => { const r = st(); return `${r.w} 胜 ${r.l} 负${r.d ? ' ' + r.d + ' 和' : ''}`; };
+        const seats = () => {
+            api.info('me', chip(1, '执黑'));
+            api.info('ta', chip(0, '执白'));
+        };
+        const turnTo = w => {
+            api.turn(w);
+            api.sub('ta', w === 'ta' ? '思考中…' : '');
+            api.sub('me', w === 'me' ? '轮到你落子' : '');
+        };
         const btns = () => {
             $('[data-a=undo]').disabled = over || busy || undoLeft <= 0 || hist.length < 2;
             $('[data-a=undo]').textContent = undoLeft > 0 ? '悔棋' : '已悔棋';
             $('[data-a=give]').disabled = over || hist.length < 2;
-            $('[data-a=new]').classList.toggle('ghost', !over);
         };
 
         // 底板：一次画好
-        let grid = '<rect x=".25" y=".25" width="15.5" height="15.5" rx=".55" class="gm-bg"/>';
-        for (let i = 1; i <= N; i++) grid += `<path d="M1 ${i}H15M${i} 1V15" class="gm-ln"/>`;
-        for (const [y, x] of [[4, 4], [4, 12], [8, 8], [12, 4], [12, 12]]) grid += `<circle cx="${x}" cy="${y}" r=".12" class="gm-star"/>`;
+        let grid = '<rect x="0" y="0" width="16" height="16" class="wq-bg"/>';
+        let ln = '';
+        for (let i = 1; i <= N; i++) ln += `M1 ${i}H15M${i} 1V15`;
+        grid += `<path d="${ln}" class="wq-ln"/><rect x="1" y="1" width="14" height="14" class="wq-frame"/>`;
+        for (const [y, x] of [[4, 4], [4, 12], [8, 8], [12, 4], [12, 12]]) grid += `<circle cx="${x}" cy="${y}" r=".11" class="wq-star"/>`;
+        grid += '<g data-st></g><g data-mk></g>';
+        bd.innerHTML = grid;
+        const stonesG = bd.querySelector('[data-st]'), markG = bd.querySelector('[data-mk]');
+
+        const stone = (r, c, v, cls = '') => `<g class="wq-s ${v === 1 ? 'k' : 'w'} ${cls}"><circle cx="${c + 1.04}" cy="${r + 1.07}" r=".44" class="wq-sh"/><circle cx="${c + 1}" cy="${r + 1}" r=".44" class="wq-b"/><circle cx="${c + .85}" cy="${r + .84}" r=".12" class="wq-hi"/></g>`;
         const draw = (win) => {
-            let s = grid;
+            let s = '';
+            const last = hist[hist.length - 1];
             for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
                 const v = b[r][c]; if (!v) continue;
-                s += `<circle cx="${c + 1}" cy="${r + 1}" r=".43" class="gm-s ${v === 1 ? 'k' : 'w'}"/>`;
+                const isLast = last && last[0] === r && last[1] === c;
+                s += stone(r, c, v, isLast && !win ? 'new' : '');
             }
-            const last = hist[hist.length - 1];
-            if (last && !win) s += `<circle cx="${last[1] + 1}" cy="${last[0] + 1}" r=".11" class="gm-last ${b[last[0]][last[1]] === 1 ? 'k' : 'w'}"/>`;
-            if (win) for (const [r, c] of win) s += `<circle cx="${c + 1}" cy="${r + 1}" r=".16" class="gm-win ${b[r][c] === 1 ? 'k' : 'w'}"/>`;
-            bd.innerHTML = s;
+            stonesG.innerHTML = s;
+            let m = '';
+            if (last && !win) {
+                const [r, c] = last;
+                m += `<rect x="${c + 1 - .09}" y="${r + 1 - .09}" width=".18" height=".18" rx=".03" class="wq-last"/>`;
+            }
+            if (win) {
+                const pts = win.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+                const a = pts[0], z = pts[pts.length - 1];
+                m += `<line x1="${a[1] + 1}" y1="${a[0] + 1}" x2="${z[1] + 1}" y2="${z[0] + 1}" class="wq-win"/>`;
+            }
+            markG.innerHTML = m;
         };
 
         function newGame() {
+            timers.forEach(clearTimeout); timers = [];
+            api.closeResult && api.closeResult();
             b = Array.from({ length: N }, () => Array(N).fill(0));
             hist = []; over = false; busy = false; undoLeft = 1; said = {};
-            draw(); showRec(); setSt('你先手'); btns();
+            draw(); seats(); turnTo('me'); btns(); fit();
             talk(`新的一局五子棋开始了，${me}执黑先下，你执白。说一句开局的话，20字内。`,
                 ['你先吧，我可不会让着你。', '来，黑棋先走。', '这次我要认真了。', '慢慢下，我等你。']);
         }
         function end(who, line) {
-            over = true;
+            over = true; busy = false;
             draw(line);
             const r = st();
             if (who === 1) r.w++; else if (who === 2) r.l++; else r.d++;
-            api.store.set('rec', r); showRec();
-            setSt(who === 1 ? '你赢了' : who === 2 ? `${ta} 赢了` : '和棋');
+            api.store.set('rec', r);
+            api.turn(null); api.sub('ta', ''); api.sub('me', '');
             btns();
             if (who === 1) talk(`${me}连成五子赢了你这局五子棋。说一句认输/不服的话，25字内。`, ['这局算你厉害，再来！', '哼，下次可不会让你。', '好吧，你赢了。']);
-            else if (who === 2) talk(`你连成五子赢了${me}。说一句得意或安慰的话，25字内。`, ['我赢啦，要不要再来一局？', '五子连珠，承让承让。', '这次是我技高一筹。']);
+            else if (who === 2) talk(line ? `你连成五子赢了${me}。说一句得意或安慰的话，25字内。` : `${me}认输了，这局五子棋你赢了。说一句话，25字内。`, ['我赢啦，要不要再来一局？', '五子连珠，承让承让。', '这次是我技高一筹。']);
             else talk('五子棋下成和棋了，说一句话，20字内。', ['平手，看来我们半斤八两。']);
+            const sub = who === 1 ? `第 ${Math.ceil(hist.length / 2)} 手连成五子` : who === 2 ? (line ? '白棋连成五子' : '你认输了') : '棋盘下满了';
+            later(() => api.result({
+                win: who === 1 ? true : who === 2 ? false : null,
+                title: who === 1 ? '五子连珠，你赢了' : who === 2 ? '这局输了' : '和棋',
+                sub: `${sub} · 战绩 ${recTxt()}`,
+                again: newGame,
+            }), line ? 1100 : 300);
         }
         function place(r, c, v) { b[r][c] = v; hist.push([r, c]); }
 
         function taTurn() {
-            busy = true; btns(); setSt(`${ta} 思考中`);
+            busy = true; btns(); turnTo('ta');
             later(() => {
                 if (over) return;
                 const [r, c] = aiMove(b, 2);
@@ -746,7 +799,7 @@ GA.reg({
                 const w = five(b, r, c);
                 if (w) return end(2, w);
                 if (hist.length >= N * N) return end(0);
-                busy = false; draw(); setSt('轮到你'); btns();
+                busy = false; draw(); turnTo('me'); btns();
                 if (!said.ta && threat(b, 2)) {
                     said.ta = 1;
                     talk(`五子棋里你马上就要连成五子赢${me}了，说一句得意/挑衅的话，20字内。`, ['嘿嘿，看到我这一串了吗？', '你要输啦。', '这步你挡得住吗？']);
@@ -754,7 +807,7 @@ GA.reg({
                     said.me = 1;
                     talk(`五子棋里${me}眼看就要连成五子了，你有点慌，说一句话，20字内。`, ['等等，你这里怎么连起来了！', '糟了，我得好好想想……', '你什么时候布的局？']);
                 }
-            }, 350 + Math.random() * 350);
+            }, 380 + Math.random() * 380);
         }
 
         bd.addEventListener('click', e => {
@@ -772,24 +825,24 @@ GA.reg({
         el.addEventListener('click', e => {
             const a = e.target.closest('[data-a]')?.dataset.a;
             if (!a) return;
-            if (a === 'new') { timers.forEach(clearTimeout); timers = []; newGame(); }
-            else if (a === 'give' && !over) { timers.forEach(clearTimeout); timers = []; busy = false; end(2); }
+            if (a === 'give' && !over && hist.length >= 2) { timers.forEach(clearTimeout); timers = []; end(2); }
             else if (a === 'undo' && !over && !busy && undoLeft > 0 && hist.length >= 2) {
                 for (let i = 0; i < 2; i++) { const [r, c] = hist.pop(); b[r][c] = 0; }
-                undoLeft--; draw(); btns(); setSt('已悔一步，轮到你');
+                undoLeft--; draw(); btns(); turnTo('me');
                 api.say(api.rnd(['悔棋？就这一次哦。', '好吧，让你一步。', '下不为例。']));
             }
         });
 
         el._t = () => ({ b, hist, over, busy });
         newGame();
-        return () => { timers.forEach(clearTimeout); };
+        return () => { timers.forEach(clearTimeout); ro.disconnect(); };
     },
 });
 })();
 
 /* ===== 11_ludo.js ===== */
-// 游戏厅 · 飞行棋（双人简化）：每人 2 架，28 格方形跑道，6 起飞、踩人送回家、刚好到终点；踩「真」格玩真心话。
+// 游戏厅 · 飞行棋（双人简化）：每人 2 架，28 格方形跑道，6 起飞（6 点再掷）、踩人送回家、刚好回到起点算到达；踩「真」格玩真心话。
+// v1.1：跑道撑满舞台、骰子滚动、飞机一格一格飞；名牌交给外壳座位；结局用 api.result。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -803,6 +856,9 @@ for (let i = 0; i < 8; i++) CELLS.push([7 - i, 0]);
 for (let i = 1; i < 8; i++) CELLS.push([0, i]);
 for (let i = 1; i < 8; i++) CELLS.push([i, 7]);
 for (let i = 6; i >= 1; i--) CELLS.push([7, i]);
+// 每格朝向（飞机头的方向）
+const DIR = CELLS.map((_, i) => i < 7 ? 0 : i < 14 ? 90 : i < 21 ? 180 : 270);
+const COL = { u: '#5f8f74', t: '#c27b55' };
 
 const FB_Q = [
     '最近一次因为我而开心是什么时候？', '你第一次见我时的印象是什么？', '有没有一件事一直想跟我说却没说？',
@@ -817,6 +873,11 @@ const FB_SELF = [
 ];
 const FB_REPLY = ['嗯，我记住了。', '原来是这样啊……', '你这么说，我有点开心。', '真的假的？那我信你一次。', '好吧，这个回答我收下了。'];
 
+const PLANE = 'M0 -3.3L.75 -1.1L3.3 .55V1.35L.75 .7L.55 2.4L1.45 3.05V3.6L0 3.2L-1.45 3.6V3.05L-.55 2.4L-.75 .7L-3.3 1.35V.55L-.75 -1.1Z';
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+/* 座位信息位：两架飞机，到达的实心 */
+const planesInfo = (side, fin) => `<span style="display:inline-flex;gap:3px;align-items:center">${[0, 1].map(i => `<svg viewBox="-4 -4 8 8" style="width:18px;height:18px;display:block"><path d="${PLANE}" fill="${i < fin ? COL[side] : 'none'}" stroke="${COL[side]}" stroke-width=".55" stroke-linejoin="round"/></svg>`).join('')}</span>`;
+
 GA.reg({
     id: 'ludo',
     name: '飞行棋',
@@ -827,38 +888,27 @@ GA.reg({
     mount(el, api) {
         const ta = api.char.name, me = api.user.name;
         const esc = api.esc;
-        let pos, turn, phase, dice, movable, said, timers = [], truthQ = '';
+        let pos, turn, phase, dice, movable, said, timers = [], truthQ = '', truthDone = null, gen = 0;
         const rec = () => api.store.get('rec', { w: 0, l: 0 });
 
         el.innerHTML = `
-<div class="ld-top">
-  <span class="ga-pill"><i class="ld-dot u"></i>你</span>
-  <span class="ld-st" data-st></span>
-  <span class="ga-pill"><i class="ld-dot t"></i><span class="ld-nm">${esc(ta)}</span></span>
+<div class="fj-table" data-tb>
+  <div class="fj-board" data-board>
+    <svg class="fj-bd" viewBox="0 0 80 80" data-bd></svg>
+    <button type="button" class="fj-die" data-a="roll" aria-label="掷骰子"><span class="fj-dc" data-die></span></button>
+  </div>
+  <button type="button" class="fj-rule" data-a="rule">规则</button>
+  <div class="fj-tip" data-tip hidden>掷到 6 才能起飞，掷 6 再掷一次。<br>落到对方飞机上，把它撞回机库。<br>踩到「真」格说一句真心话。<br>两架飞机都绕一圈回到起点就赢。</div>
+  <div class="fj-truth" data-truth hidden>
+    <div class="fj-tq"><b>真心话</b><span data-q></span></div>
+    <div class="fj-tin"><input type="text" data-ans maxlength="120" placeholder="写下你的回答" autocomplete="off"><button type="button" class="ga-btn" data-a="ans">回答</button></div>
+    <button type="button" class="fj-skip" data-a="skip">跳过这题</button>
+  </div>
 </div>
-<div class="ld-stage"><svg class="ld-bd" viewBox="0 0 80 80" data-bd></svg></div>
-<div class="ld-ctl">
-  <div class="ld-die" data-die></div>
-  <button type="button" class="ga-btn" data-a="roll">掷骰子</button>
-</div>
-<div class="ga-card ld-truth" data-truth hidden>
-  <div class="ld-tq"><b>真心话</b><span data-q></span></div>
-  <div class="ga-in"><input type="text" data-ans maxlength="120" placeholder="写下你的回答" autocomplete="off"><button type="button" class="ga-btn" data-a="ans">回答</button></div>
-  <button type="button" class="ld-skip" data-a="skip">跳过</button>
-</div>
-<div class="ga-log ld-log" data-log></div>
-<div class="ld-foot"><span class="ga-sub" data-rec></span><button type="button" class="ga-btn ghost ld-new" data-a="new">重新开始</button></div>`;
+<div class="fj-act"><button type="button" class="ga-btn" data-a="roll">掷骰子</button></div>`;
         const $ = s => el.querySelector(s);
-        const bd = $('[data-bd]');
+        const bd = $('[data-bd]'), tb = $('[data-tb]'), board = $('[data-board]');
         const wait = ms => new Promise(r => { const t = setTimeout(r, ms * (window.__gaSpeed || 1)); timers.push(t); });
-        const setSt = t => { $('[data-st]').textContent = t; };
-        const showRec = () => { const r = rec(); $('[data-rec]').textContent = `战绩 ${r.w} 胜 · ${r.l} 负`; };
-        const log = (cls, t) => {
-            const box = $('[data-log]');
-            box.appendChild(api.el(`<div class="ga-msg ${cls}">${esc(t)}</div>`));
-            while (box.children.length > 16) box.firstChild.remove();
-            box.scrollTop = box.scrollHeight;
-        };
         const talk = async (task, fb) => {
             api.think();
             const t = await api.ai(task, { maxTokens: 90 });
@@ -867,56 +917,86 @@ GA.reg({
         };
         const absOf = (side, p) => (START[side] + p) % L;
         const other = s => s === 'u' ? 't' : 'u';
+        const seatOf = s => s === 'u' ? 'me' : 'ta';
+        const status = (side, t) => { api.sub(seatOf(side), t || ''); if (side) api.sub(seatOf(other(side)), ''); };
 
-        /* ---------- 画 ---------- */
-        const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-        const drawDie = v => {
-            $('[data-die]').innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${v && PIPS[v].includes(i) ? 'on' : ''}"></i>`).join('');
-            $('[data-die]').classList.toggle('six', v === 6);
+        /* ---------- 尺寸 ---------- */
+        const fit = () => {
+            const P = el.parentElement ? el.parentElement.clientHeight : 400;
+            el.classList.toggle('fj-short', P < 300);
+            const W = tb.clientWidth, H = tb.clientHeight;
+            if (!W || !H) return;
+            const s = Math.max(140, Math.floor(Math.min(W, H) - 16));
+            board.style.width = board.style.height = s + 'px';
+            const d = $('.fj-die'); d.style.setProperty('width', Math.round(s * .2) + 'px', 'important'); d.style.setProperty('height', Math.round(s * .2) + 'px', 'important');
         };
-        let base = '';
+        const ro = new ResizeObserver(fit); ro.observe(tb); ro.observe(el);
+
+        /* ---------- 底板 ---------- */
+        let base = '<rect x="0" y="0" width="80" height="80" rx="5" class="fj-bg"/>';
+        base += '<rect x="11" y="11" width="58" height="58" rx="4" class="fj-in"/>';
         CELLS.forEach(([r, c], i) => {
             const x = c * 10, y = r * 10, tr = TRUTH.includes(i);
             const st = i === START.u ? ' su' : i === START.t ? ' st' : '';
-            base += `<rect x="${x + .7}" y="${y + .7}" width="8.6" height="8.6" rx="2.2" class="ld-c${tr ? ' tr' : ''}${st}"/>`;
-            if (tr) base += `<text x="${x + 5}" y="${y + 5.2}" class="ld-tt">真</text>`;
+            base += `<rect x="${x + .8}" y="${y + .8}" width="8.4" height="8.4" rx="2.2" class="fj-c${tr ? ' tr' : ''}${st}"/>`;
+            if (tr) base += `<text x="${x + 5}" y="${y + 5.3}" class="fj-tt">真</text>`;
         });
-        // 起点箭头
-        base += '<text x="5" y="75.2" class="ld-tt">起</text><text x="75" y="5.2" class="ld-tt">起</text>';
-        // 机库 & 终点
-        base += `<rect x="12" y="52" width="22" height="16" rx="4" class="ld-hg"/><text x="23" y="66.3" class="ld-hl">你的机库</text>`;
-        base += `<rect x="46" y="12" width="22" height="16" rx="4" class="ld-hg"/><text x="57" y="15.6" class="ld-hl">${esc(ta.length > 6 ? ta.slice(0, 6) + '…' : ta)}</text>`;
-        base += `<circle cx="40" cy="40" r="10" class="ld-goal"/><text x="40" y="36.6" class="ld-hl">终点</text>`;
+        base += '<text x="5" y="75.3" class="fj-tt w">起</text><text x="75" y="5.3" class="fj-tt w">起</text>';
+        // 方向小箭头
+        base += '<path d="M3.6 66.5l1.4-1.6 1.4 1.6M13.5 3.6l1.6 1.4-1.6 1.4M76.4 13.5l-1.4 1.6-1.4-1.6M66.5 76.4l-1.6-1.4 1.6-1.4" class="fj-arw"/>';
+        // 机库
+        base += '<rect x="14" y="52" width="23" height="14" rx="3.5" class="fj-hg u"/><text x="25.5" y="50.2" class="fj-hl">机库</text>';
+        base += '<rect x="43" y="14" width="23" height="14" rx="3.5" class="fj-hg t"/><text x="54.5" y="32.6" class="fj-hl">机库</text>';
+        base += '<g data-tk></g>';
+        bd.innerHTML = base;
+        const tkG = bd.querySelector('[data-tk]');
+        // 4 架飞机，常驻节点，用 transform 过渡移动
+        const TK = {};
+        for (const side of ['u', 't']) for (const i of [0, 1]) {
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('class', `fj-tk ${side}`);
+            g.dataset.side = side; g.dataset.i = i;
+            g.innerHTML = `<circle r="6" class="fj-hit"/><circle r="4.9" class="fj-ring"/><g class="fj-hop"><circle cy=".45" r="3.7" class="fj-sh"/><circle r="3.7" class="fj-tb" fill="${COL[side]}"/><path d="${PLANE}" class="fj-pl" transform="scale(.72)"/></g>`;
+            tkG.appendChild(g);
+            TK[side + i] = g;
+        }
 
-        function tokenAt(side, i, x, y, small) {
-            const can = side === 'u' && phase === 'pick' && movable.includes(i);
-            const r = small ? 2.6 : 3.2;
-            return `<g class="ld-tk ${side}${can ? ' can' : ''}" data-tk="${i}" ${can ? 'role="button"' : ''}>
-${can ? `<circle cx="${x}" cy="${y}" r="${r + 1.6}" class="ld-ring"/>` : ''}<circle cx="${x}" cy="${y}" r="${r}" class="ld-tb"/><text x="${x}" y="${y + .05}" class="ld-tn">${i + 1}</text>
-${can ? `<circle cx="${x}" cy="${y}" r="5" class="ld-hit"/>` : ''}</g>`;
+        /* ---------- 画 ---------- */
+        const drawDie = (v, rolling) => {
+            const d = $('[data-die]');
+            d.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${v && PIPS[v].includes(i) ? 'on' : ''}"></i>`).join('');
+            d.classList.toggle('six', v === 6 && !rolling);
+        };
+        function place(side, i, p, hop) {
+            const g = TK[side + i];
+            let x, y, rot = 0, sc = 1;
+            if (p < 0) { x = side === 'u' ? 20 + i * 11 : 49 + i * 11; y = side === 'u' ? 59 : 21; rot = side === 'u' ? 0 : 180; }
+            else if (p >= GOAL) { x = side === 'u' ? 20 + i * 11 : 49 + i * 11; y = side === 'u' ? 59 : 21; rot = 0; g.classList.add('fin'); }
+            else {
+                const a = absOf(side, p), [r, c] = CELLS[a];
+                x = c * 10 + 5; y = r * 10 + 5; rot = DIR[a];
+                // 同格叠放
+                const mates = [];
+                for (const s of ['u', 't']) pos[s].forEach((q, j) => { if (q >= 0 && q < GOAL && absOf(s, q) === a) mates.push(s + j); });
+                if (mates.length > 1) { const k = mates.indexOf(side + i); x += (k - (mates.length - 1) / 2) * 3.4; y += (k - (mates.length - 1) / 2) * 1.6; sc = .82; }
+            }
+            if (p < GOAL) g.classList.remove('fin');
+            g.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
+            g.querySelector('.fj-pl').setAttribute('transform', `rotate(${rot}) scale(.72)`);
+            if (hop) { const h = g.querySelector('.fj-hop'); h.classList.remove('go'); void h.getBoundingClientRect(); h.classList.add('go'); }
         }
         function draw() {
-            let s = base;
-            const fin = { u: 0, t: 0 };
-            const onCell = {};
             for (const side of ['u', 't']) pos[side].forEach((p, i) => {
-                if (p >= GOAL) fin[side]++;
-                else if (p >= 0) (onCell[absOf(side, p)] = onCell[absOf(side, p)] || []).push([side, i]);
+                place(side, i, p);
+                const can = side === 'u' && phase === 'pick' && movable.includes(i);
+                TK[side + i].classList.toggle('can', can);
             });
-            s += `<text x="40" y="43.6" class="ld-fc">${fin.u} : ${fin.t}</text>`;
-            // 机库里的
-            pos.u.forEach((p, i) => { if (p < 0) s += tokenAt('u', i, 18 + i * 10, 59); });
-            pos.t.forEach((p, i) => { if (p < 0) s += tokenAt('t', i, 52 + i * 10, 21); });
-            for (const k in onCell) {
-                const [r, c] = CELLS[k], arr = onCell[k];
-                arr.forEach(([side, i], j) => {
-                    const off = arr.length > 1 ? (j - (arr.length - 1) / 2) * 3.2 : 0;
-                    s += tokenAt(side, i, c * 10 + 5 + off, r * 10 + 5 + off * .5, arr.length > 1);
-                });
-            }
-            bd.innerHTML = s;
-            $('[data-a=roll]').disabled = !(turn === 'u' && phase === 'roll');
-            $('[data-a=new]').disabled = !['roll', 'pick', 'over'].includes(phase);
+            const fin = s => pos[s].filter(p => p >= GOAL).length;
+            api.info('me', planesInfo('u', fin('u')));
+            api.info('ta', planesInfo('t', fin('t')));
+            const myRoll = turn === 'u' && phase === 'roll';
+            el.querySelectorAll('[data-a=roll]').forEach(b => { b.disabled = !myRoll; });
+            $('.fj-die').classList.toggle('ready', myRoll);
         }
 
         /* ---------- 规则 ---------- */
@@ -926,22 +1006,30 @@ ${can ? `<circle cx="${x}" cy="${y}" r="5" class="ld-hit"/>` : ''}</g>`;
             if (p < 0) return d === 6;
             return p + d <= GOAL;
         }
-        // 走一步，返回事件
-        function doMove(side, i, d) {
+        // 一格一格飞过去，最后结算
+        async function doMove(side, i, d) {
             const ev = {};
             const p = pos[side][i];
-            const np = p < 0 ? 0 : p + d;
-            pos[side][i] = np;
-            if (p < 0) ev.takeoff = true;
-            if (np >= GOAL) { ev.finish = true; return ev; }
+            const my = gen;
+            if (p < 0) { pos[side][i] = 0; ev.takeoff = true; place(side, i, 0, true); await wait(260); }
+            else {
+                for (let k = 1; k <= d; k++) {
+                    pos[side][i] = p + k;
+                    place(side, i, p + k, true);
+                    await wait(190);
+                    if (!api.alive() || my !== gen) return null;
+                }
+            }
+            const np = pos[side][i];
+            if (np >= GOAL) { ev.finish = true; draw(); return ev; }
             const a = absOf(side, np), o = other(side);
-            pos[o].forEach((q, j) => { if (q >= 0 && q < GOAL && absOf(o, q) === a) { pos[o][j] = -1; ev.hit = (ev.hit || 0) + 1; } });
+            pos[o].forEach((q, j) => { if (q >= 0 && q < GOAL && absOf(o, q) === a) { pos[o][j] = -1; ev.hit = (ev.hit || 0) + 1; TK[o + j].classList.add('bump'); setTimeout(() => TK[o + j].classList.remove('bump'), 500); } });
             if (!ev.takeoff && TRUTH.includes(a)) ev.truth = true;
+            draw();
             return ev;
         }
         const won = side => pos[side].every(p => p >= GOAL);
 
-        // 角色选哪架
         function aiPick(d, opts) {
             let best = opts[0], bv = -1e9;
             const threatTo = (a) => pos.u.some(q => q >= 0 && q < GOAL && (() => { const qa = absOf('u', q); const dist = (a - qa + L) % L; return dist >= 1 && dist <= 6; })());
@@ -967,16 +1055,19 @@ ${can ? `<circle cx="${x}" cy="${y}" r="5" class="ld-hit"/>` : ''}</g>`;
 
         /* ---------- 流程 ---------- */
         async function rollAnim() {
-            for (let k = 0; k < 6; k++) { drawDie(1 + Math.floor(Math.random() * 6)); await wait(55); if (!api.alive()) return 0; }
+            const die = $('.fj-die');
+            die.classList.remove('roll'); void die.offsetWidth; die.classList.add('roll');
+            for (let k = 0; k < 8; k++) { drawDie(1 + Math.floor(Math.random() * 6), true); await wait(60); if (!api.alive()) return 0; }
             const d = 1 + Math.floor(Math.random() * 6);
             drawDie(d);
+            die.classList.remove('roll');
             return d;
         }
         async function nextTurn(side) {
             if (!api.alive() || phase === 'over') return;
-            turn = side;
-            if (side === 'u') { phase = 'roll'; setSt('轮到你掷骰'); draw(); }
-            else { phase = 'wait'; draw(); setSt(`${ta} 掷骰中`); await wait(550); if (api.alive()) taTurn(); }
+            turn = side; api.turn(seatOf(side));
+            if (side === 'u') { phase = 'roll'; status('u', dice === 6 && turn === 'u' && pos.u.some(p => p >= 0) ? '再掷一次' : '轮到你掷骰'); draw(); }
+            else { phase = 'wait'; draw(); status('t', '掷骰中…'); await wait(500); if (api.alive()) taTurn(); }
         }
         async function userRoll() {
             if (turn !== 'u' || phase !== 'roll') return;
@@ -984,48 +1075,44 @@ ${can ? `<circle cx="${x}" cy="${y}" r="5" class="ld-hit"/>` : ''}</g>`;
             dice = await rollAnim(); if (!dice) return;
             movable = [0, 1].filter(i => canMove('u', i, dice));
             if (!movable.length) {
-                setSt(`掷出 ${dice}，没有能走的`);
+                status('u', `掷出 ${dice}，走不了`);
                 await wait(800);
                 return nextTurn(dice === 6 ? 'u' : 't');
             }
             if (movable.length === 1 || (pos.u[0] === pos.u[1] && movable.length === 2)) return userMove(movable[0]);
-            phase = 'pick'; setSt(`掷出 ${dice}，点一架飞机`); draw();
+            phase = 'pick'; status('u', `掷出 ${dice}，点一架飞机`); draw();
         }
         async function userMove(i) {
-            phase = 'wait';
-            const ev = doMove('u', i, dice);
-            draw();
-            await after('u', ev);
+            phase = 'wait'; draw();
+            status('u', `掷出 ${dice}`);
+            const ev = await doMove('u', i, dice);
+            if (ev) await after('u', ev);
         }
         async function taTurn() {
             if (!api.alive() || phase === 'over') return;
             dice = await rollAnim(); if (!dice) return;
             const opts = [0, 1].filter(i => canMove('t', i, dice));
             if (!opts.length) {
-                setSt(`${ta} 掷出 ${dice}，走不了`);
+                status('t', `掷出 ${dice}，走不了`);
                 await wait(800);
                 return nextTurn(dice === 6 ? 't' : 'u');
             }
-            setSt(`${ta} 掷出 ${dice}`);
-            await wait(450); if (!api.alive()) return;
-            const ev = doMove('t', aiPick(dice, opts), dice);
-            draw();
-            await after('t', ev);
+            status('t', `掷出 ${dice}`);
+            await wait(380); if (!api.alive()) return;
+            const ev = await doMove('t', aiPick(dice, opts), dice);
+            if (ev) await after('t', ev);
         }
         async function after(side, ev) {
             if (!api.alive()) return;
-            const who = side === 'u' ? '你' : ta;
-            if (ev.hit) {
-                log('sys', `${who}把对方的飞机撞回了机库`);
-                api.say(side === 'u' ? api.rnd(['喂！我的飞机！', '你也太狠了吧……', '记住了，等着。']) : api.rnd(['抱歉啦，回家去吧～', '嘿嘿，撞到你了。', '这一下不是故意的……大概。']));
-            } else if (ev.finish) log('sys', `${who}有一架飞机到达终点`);
+            if (ev.hit) api.say(side === 'u' ? api.rnd(['喂！我的飞机！', '你也太狠了吧……', '记住了，等着。']) : api.rnd(['抱歉啦，回家去吧～', '嘿嘿，撞到你了。', '这一下不是故意的……大概。']));
+            else if (ev.finish) status(side, '一架飞机到达');
             if (won(side)) return end(side);
             if (ev.truth) {
                 if (side === 'u') await userTruth(); else await taTruth();
                 if (!api.alive() || phase === 'over') return;
             }
             nearCheck();
-            await wait(side === 't' ? 500 : 150);
+            await wait(side === 't' ? 450 : 150);
             nextTurn(dice === 6 ? side : other(side));
         }
         function nearCheck() {
@@ -1040,13 +1127,12 @@ ${can ? `<circle cx="${x}" cy="${y}" r="5" class="ld-hit"/>` : ''}</g>`;
         }
         function userTruth() {
             return new Promise(async res => {
-                phase = 'truth'; setSt('真心话时间');
+                phase = 'truth'; status('u', '真心话时间');
                 const card = $('[data-truth]');
                 card.hidden = false;
                 $('[data-q]').textContent = '…';
                 $('[data-ans]').value = '';
                 $('[data-a=ans]').disabled = true;
-                try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* ignore */ }
                 api.think();
                 let q = await api.ai(`飞行棋里${me}踩到了「真心话」格。你向${me}提一个真心话问题（符合你们的关系，有点心动或有趣），只输出问题本身，30字内。`, { maxTokens: 80 });
                 if (!api.alive()) return res();
@@ -1059,80 +1145,81 @@ ${can ? `<circle cx="${x}" cy="${y}" r="5" class="ld-hit"/>` : ''}</g>`;
                 try { $('[data-ans]').focus({ preventScroll: true }); } catch (e) { /* ignore */ }
             });
         }
-        let truthDone = null;
         async function answer(skip) {
             if (phase !== 'truth' || !truthDone) return;
             const a = $('[data-ans]').value.trim();
             if (!skip && !a) { api.toast('先写点什么吧'); return; }
             const done = truthDone; truthDone = null;
+            phase = 'wait';
+            $('[data-a=ans]').disabled = true;
             $('[data-truth]').hidden = true;
-            log('ta', truthQ);
-            if (skip) {
-                log('sys', '你跳过了这个问题');
-                api.say(api.rnd(['哼，不说就不说。', '这么不想回答啊……下次可跑不掉。', '好吧，先放过你。']));
-            } else {
-                log('me', a);
-                await talk(`你问${me}真心话「${truthQ}」，${me}回答：「${a}」。用你的口吻回应一句，30字内。`, FB_REPLY);
-            }
-            if (api.alive()) phase = 'wait';
+            if (skip) api.say(api.rnd(['哼，不说就不说。', '这么不想回答啊……下次可跑不掉。', '好吧，先放过你。']));
+            else await talk(`你问${me}真心话「${truthQ}」，${me}回答：「${a}」。用你的口吻回应一句，30字内。`, FB_REPLY);
             done();
         }
         async function taTruth() {
-            setSt(`${ta} 踩到真心话`);
+            status('t', '踩到真心话');
             api.think();
             const fb = api.rnd(FB_SELF);
             const j = await api.aiJSON(`飞行棋里你自己踩到了「真心话」格。给自己出一个关于${me}或你们关系的真心话问题，并坦白回答。格式：{"q":"问题","a":"你的回答（30字内）"}`, fb, { maxTokens: 160 });
             if (!api.alive()) return;
             const q = (j && j.q) || fb.q, a = (j && j.a) || fb.a;
-            log('sys', `${ta} 的真心话：${q}`);
-            log('ta', a);
-            api.say(a);
-            await wait(1200);
+            api.say(`【${q}】${a}`);
+            await wait(1500);
         }
         function end(side) {
-            phase = 'over'; draw();
+            phase = 'over'; draw(); api.turn(null); status(null);
+            api.sub('me', ''); api.sub('ta', '');
             const r = rec();
             if (side === 'u') r.w++; else r.l++;
-            api.store.set('rec', r); showRec();
-            setSt(side === 'u' ? '你赢了' : `${ta} 赢了`);
-            $('[data-a=new]').textContent = '再来一局';
-            $('[data-a=new]').classList.remove('ghost');
+            api.store.set('rec', r);
             if (side === 'u') talk(`飞行棋${me}赢了你。说一句不服气或认输的话，25字内。`, ['好吧，这局你赢了，再来！', '运气真好……下次我一定赢回来。']);
             else talk(`飞行棋你赢了${me}。说一句得意或者安慰的话，25字内。`, ['我先到啦！要不要再来一局？', '承让承让～下次让你先起飞。']);
+            const t = setTimeout(() => {
+                if (!api.alive()) return;
+                api.result({
+                    win: side === 'u',
+                    title: side === 'u' ? '两架都到了，你赢了' : `${ta} 先到终点`,
+                    sub: `战绩 ${r.w} 胜 ${r.l} 负`,
+                    again: newGame,
+                });
+            }, 700); timers.push(t);
         }
         function newGame() {
-            timers.forEach(clearTimeout); timers = [];
+            timers.forEach(clearTimeout); timers = []; gen++;
             pos = { u: [-1, -1], t: [-1, -1] }; turn = 'u'; phase = 'roll'; dice = 0; movable = []; said = {};
-            truthDone = null; $('[data-truth]').hidden = true; $('[data-log]').innerHTML = '';
-            $('[data-a=new]').textContent = '重新开始'; $('[data-a=new]').classList.add('ghost');
-            drawDie(0); draw(); showRec(); setSt('你先掷，6 点起飞');
+            truthDone = null; $('[data-truth]').hidden = true; $('[data-tip]').hidden = true;
+            drawDie(6); draw(); fit();
+            api.turn('me'); status('u', '掷到 6 起飞');
             talk(`飞行棋开局了，规则：掷到6才能起飞，踩到「真」格要说真心话。跟${me}说一句开局的话，20字内。`, ['来吧，踩到真心话可不许耍赖。', '这次我要先到终点。', '掷个 6 给我看看？']);
         }
 
         bd.addEventListener('click', e => {
-            const g = e.target.closest('[data-tk]');
-            if (!g || phase !== 'pick' || !g.classList.contains('u')) return;
-            const i = +g.dataset.tk;
+            const g = e.target.closest('.fj-tk');
+            if (!g || phase !== 'pick' || g.dataset.side !== 'u') return;
+            const i = +g.dataset.i;
             if (movable.includes(i)) userMove(i);
         });
         el.addEventListener('click', e => {
             const a = e.target.closest('[data-a]')?.dataset.a;
             if (a === 'roll') userRoll();
-            else if (a === 'new') newGame();
             else if (a === 'ans') answer(false);
             else if (a === 'skip') answer(true);
+            else if (a === 'rule') $('[data-tip]').hidden = !$('[data-tip]').hidden;
+            else if (!e.target.closest('[data-tip]')) $('[data-tip]').hidden = true;
         });
         $('[data-ans]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) answer(false); });
 
         el._t = () => ({ pos, turn, phase, dice, movable });
         newGame();
-        return () => { timers.forEach(clearTimeout); timers = []; };
+        return () => { timers.forEach(clearTimeout); timers = []; gen++; ro.disconnect(); };
     },
 });
 })();
 
 /* ===== 12_ddz.js ===== */
 // 游戏厅 · 二人斗地主：54 张，每人 17 张，剩下 20 张里抽 3 张底牌给地主，其余不发。完整牌型、提示、本地出牌 AI、倍数战绩。
+// v1.1：牌桌布局（对方牌背在上、出牌区在中、手牌扇形在下），名牌/地主标记交给外壳座位，结局用 api.result。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -1344,7 +1431,10 @@ function bidStrength(hand) {
     return s;
 }
 
-/* ================= 界面 ================= */
+/* ================= 界面（v1.1 牌桌） ================= */
+const CROWN = '<svg viewBox="0 0 20 16" class="dd-crown"><path d="M2 14V5l4.5 4L10 2l3.5 7L18 5v9z" fill="currentColor"/></svg>';
+const badge = (lord, me) => `<span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;${lord ? 'background:#1d1d1f;color:#e7c46e' : 'background:#f0eee8;color:#6e6e73'}">${lord ? '<svg viewBox="0 0 20 16" style="width:13px;height:11px;display:block"><path d="M2 14V5l4.5 4L10 2l3.5 7L18 5v9z" fill="#e7c46e"/></svg>地主' : '农民'}</span>`;
+
 GA.reg({
     id: 'ddz',
     name: '斗地主',
@@ -1353,78 +1443,97 @@ GA.reg({
     order: 12,
     _t: { analyze, beats, gen, aiLead, aiFollow, bestPlan, rankOf },
     mount(el, api) {
-        const ta = api.char.name, me = api.user.name, esc = api.esc;
+        const ta = api.char.name, me = api.user.name;
         let G = null, timers = [], firstBid = Math.random() < .5 ? 'u' : 't';
-        let sel = new Set(), hintList = null, hintIx = 0;
+        let sel = new Set(), hintList = null, hintIx = 0, dealAnim = false;
         const rec = () => api.store.get('rec', { w: 0, l: 0, score: 0 });
 
         el.innerHTML = `
-<div class="dz-opp">
-  <div class="dz-who">${api.avatar('ta', 'dz-av')}<div class="dz-wt"><b>${esc(ta)}</b><span data-orole></span></div></div>
-  <div class="dz-mid">
-    <div class="dz-bottom" data-bottom></div>
-    <div class="dz-info" data-info></div>
+<div class="dd-table" data-tb>
+  <div class="dd-top">
+    <div class="dd-oback" data-oback></div>
   </div>
-  <div class="dz-back" data-oback></div>
+  <div class="dd-corner">
+    <div class="dd-bot" data-bottom></div>
+    <span class="dd-mul" data-mul></span>
+  </div>
+  <button type="button" class="dd-rule" data-a="rule">规则</button>
+  <div class="dd-tip" data-tip hidden>两人各 17 张，叫分高的当地主，拿 3 张底牌先出。<br>牌型和普通斗地主一样；对方不要，你就重新出。<br>炸弹、王炸、春天都会翻倍。</div>
+  <div class="dd-mid">
+    <div class="dd-zone t" data-oplay></div>
+    <div class="dd-center" data-center></div>
+    <div class="dd-zone u" data-uplay></div>
+  </div>
 </div>
-<div class="dz-table">
-  <div class="dz-play" data-oplay></div>
-  <div class="dz-play" data-uplay></div>
-</div>
-<div class="dz-bar">
-  <span class="dz-st" data-st></span>
-  <div class="dz-btns" data-btns></div>
-</div>
-<div class="dz-hand" data-hand></div>
-<div class="dz-foot"><span class="ga-sub" data-rec></span><span class="ga-sub" data-urole></span></div>`;
+<div class="dd-ctl" data-btns></div>
+<div class="dd-hand" data-hand></div>`;
         const $ = s => el.querySelector(s);
         const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
-        const setSt = t => { $('[data-st]').textContent = t; };
         const talk = async (task, fb) => {
             api.think();
             const t = await api.ai(task, { maxTokens: 90 });
             if (!api.alive()) return;
             api.say(t || api.rnd(fb));
         };
-        const showRec = () => { const r = rec(); $('[data-rec]').textContent = `战绩 ${r.w} 胜 ${r.l} 负 · 积分 ${r.score > 0 ? '+' : ''}${r.score}`; };
 
-        const cardHtml = (id, cls = '') => {
+        const cardHtml = (id, cls = '', style = '') => {
             const r = rankOf(id), s = suitOf(id);
-            if (r >= 16) return `<div class="dz-cd joker ${r === 17 ? 'big' : ''} ${cls}" data-id="${id}"><b>${r === 17 ? '大' : '小'}</b><i>王</i></div>`;
-            return `<div class="dz-cd ${s === 1 || s === 3 ? 'red' : ''} ${cls}" data-id="${id}"><b${r === 10 ? ' class="ten"' : ''}>${rankLabel(r)}</b><i>${SUITS[s]}</i></div>`;
+            if (r >= 16) return `<div class="dd-cd joker ${r === 17 ? 'red' : ''} ${cls}" data-id="${id}" style="${style}"><b>${r === 17 ? '大' : '小'}</b><i>王</i>${CROWN}</div>`;
+            return `<div class="dd-cd ${s === 1 || s === 3 ? 'red' : ''} ${cls}" data-id="${id}" style="${style}"><b${r === 10 ? ' class="ten"' : ''}>${rankLabel(r)}</b><i>${SUITS[s]}</i><s>${SUITS[s]}</s></div>`;
         };
-        const playHtml = (cards, txt) => cards && cards.length ? `<div class="dz-row">${sortHand(cards).map(id => cardHtml(id, 'sm')).join('')}</div>` : `<span class="dz-pass">${txt || ''}</span>`;
+        const backHtml = (cls = '', style = '') => `<div class="dd-cd back ${cls}" style="${style}"></div>`;
+        const playHtml = (cards, txt, side, fly) => cards && cards.length
+            ? `<div class="dd-row ${fly ? 'fly-' + side : ''}">${sortHand(cards).map(id => cardHtml(id, 'sm')).join('')}</div>${fly && cards.length >= 2 ? `<span class="dd-type">${TYPE_NAME[analyze(cards)?.t] || ''}</span>` : ''}`
+            : txt ? `<span class="dd-say ${fly ? 'pop' : ''}">${txt}</span>` : '';
 
-        /* ---------- 手牌 ---------- */
+        /* ---------- 手牌：扇形 / 叠两排 ---------- */
         function layoutHand() {
             const box = $('[data-hand]');
-            box.classList.toggle('lg', box.clientWidth > 560);
-            const cards = [...box.querySelectorAll('.dz-cd')];
+            const cards = [...box.querySelectorAll('.dd-cd')];
             const n = cards.length;
-            const cw = box.clientWidth, W = n ? cards[0].offsetWidth || 46 : 46;
-            // 太挤时分两排，保证每张牌的点数都露得出来
-            const two = n > 10 && (cw - W) / (n - 1) < 17;
+            const H0 = el.parentElement ? el.parentElement.clientHeight : 400, W0 = el.clientWidth;
+            const sz = H0 < 340 ? 'sm' : (W0 > 560 && H0 > 540) ? 'lg' : (H0 > 600 || W0 > 480) ? 'md' : '';
+            for (const k of ['sm', 'md', 'lg']) el.classList.toggle('dd-' + k, sz === k);
+            const pad = 8, cw = box.clientWidth - pad * 2;
+            if (!n) { box.style.height = '0px'; return; }
+            const W = cards[0].offsetWidth || 46, H = cards[0].offsetHeight || 64;
+            const minStep = W * .36;
+            const two = n > 10 && (cw - W) / (n - 1) < minStep;
             box.classList.toggle('two', two);
             const rows = two ? [cards.slice(0, Math.ceil(n / 2)), cards.slice(Math.ceil(n / 2))] : [cards];
+            const rowOff = Math.round(H * .5);
             rows.forEach((row, ri) => {
                 const m = row.length; if (!m) return;
-                const step = m > 1 ? Math.min(W * .62, (cw - W) / (m - 1)) : 0;
-                const off = Math.max(0, (cw - (W + step * (m - 1))) / 2);
-                row.forEach((c, i) => { c.style.left = (off + i * step) + 'px'; c.style.zIndex = ri * 30 + i + 1; c.dataset.row = ri; });
+                const step = m > 1 ? Math.min(W * .6, (cw - W) / (m - 1)) : 0;
+                const tot = W + step * (m - 1);
+                const off = Math.max(0, (cw - tot) / 2);
+                row.forEach((c, i) => {
+                    const t = m > 1 ? i / (m - 1) - .5 : 0; // -.5..+.5
+                    const rot = two ? 0 : t * Math.min(16, m * 1.1);
+                    const dy = two ? 0 : Math.abs(t) * Math.abs(t) * Math.min(18, m * 1.2);
+                    c.style.left = (pad + off + i * step) + 'px';
+                    c.style.top = (14 + ri * rowOff) + 'px';
+                    c.style.zIndex = ri * 30 + i + 1;
+                    c.style.setProperty('--rot', rot.toFixed(2) + 'deg');
+                    c.style.setProperty('--dy', dy.toFixed(1) + 'px');
+                    if (dealAnim) c.style.animationDelay = (ri * row.length + i) * 28 + 'ms';
+                });
             });
+            box.style.height = (14 + H + (two ? rowOff : 0) + (two ? 4 : Math.min(18, n * 1.2) * .25 + 4)) + 'px';
         }
         function drawHand() {
             const box = $('[data-hand]');
-            box.innerHTML = sortHand(G.hand.u).map(id => cardHtml(id, sel.has(id) ? 'on' : '')).join('');
+            box.innerHTML = sortHand(G.hand.u).map(id => cardHtml(id, (sel.has(id) ? 'on' : '') + (dealAnim ? ' deal' : '') + (G.fresh && G.fresh.has(id) ? ' nw' : ''))).join('');
             layoutHand();
+            dealAnim = false;
         }
         const ro = new ResizeObserver(() => layoutHand());
-        ro.observe($('[data-hand]'));
+        ro.observe($('[data-hand]')); ro.observe(el);
         // 点选 / 滑选
         let drag = null;
         const hand = $('[data-hand]');
-        const cardAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest('.dz-cd'); return c && hand.contains(c) ? c : null; };
-        const toggle = c => { const id = +c.dataset.id; if (sel.has(id)) sel.delete(id); else sel.add(id); c.classList.toggle('on', sel.has(id)); updBtns(); };
+        const cardAt = (x, y) => { const e = document.elementFromPoint(x, y); const c = e && e.closest('.dd-cd'); return c && hand.contains(c) ? c : null; };
+        const toggle = c => { const id = +c.dataset.id; if (G.fresh) { G.fresh = null; hand.querySelectorAll('.nw').forEach(x => x.classList.remove('nw')); } if (sel.has(id)) sel.delete(id); else sel.add(id); c.classList.toggle('on', sel.has(id)); hintList = null; updBtns(); };
         hand.addEventListener('pointerdown', e => {
             if (!G || G.phase === 'over') return;
             const c = cardAt(e.clientX, e.clientY); if (!c) return;
@@ -1437,22 +1546,43 @@ GA.reg({
             if (c && !drag.has(c)) { drag.add(c); toggle(c); }
         });
         const endDrag = () => { drag = null; };
+        hand.addEventListener('animationend', e => e.target.classList && e.target.classList.remove('deal'));
         hand.addEventListener('pointerup', endDrag); hand.addEventListener('pointercancel', endDrag);
 
         /* ---------- 绘制 ---------- */
-        function drawAll() {
+        let flyT = null, flyU = null; // 刚出的牌才飞入
+        function drawSeats() {
             const lord = G.lord;
-            const role = s => !lord ? '' : lord === s ? '地主' : '农民';
-            $('[data-orole]').textContent = (role('t') ? role('t') + ' · ' : '') + `剩 ${G.hand.t.length} 张`;
-            $('[data-oback]').innerHTML = Array.from({ length: Math.min(G.hand.t.length, 10) }, () => '<i></i>').join('');
-            $('[data-urole]').textContent = role('u') ? `你是${role('u')}` : '';
-            $('[data-oplay]').innerHTML = playHtml(G.shown.t, G.shownTxt.t);
-            $('[data-uplay]').innerHTML = playHtml(G.shown.u, G.shownTxt.u);
-            $('[data-bottom]').innerHTML = G.bottom.map(id => lord || G.phase === 'over' ? cardHtml(id, 'xs') : '<div class="dz-cd xs back"></div>').join('');
-            $('[data-info]').textContent = G.bid ? `${G.bid} 分 · ×${G.mult}` : '叫分中';
-            drawHand();
-            updBtns();
+            api.sub('ta', `剩 ${G.hand.t.length} 张` + (G.turn === 't' && G.phase !== 'over' ? ' · 想想…' : ''));
+            api.info('ta', lord ? badge(lord === 't') : '');
+            api.info('me', lord ? badge(lord === 'u') : '');
+            api.turn(G.phase === 'over' ? null : G.turn === 'u' ? 'me' : 'ta');
         }
+        // 桌面够高时，底牌摆在桌子正中间（否则放右上角）
+        const roomy = () => (el.classList.contains('dd-md') || el.classList.contains('dd-lg')) && $('.dd-mid').clientHeight > 300;
+        function drawTable() {
+            const lord = G.lord;
+            const n = G.hand.t.length;
+            $('[data-oback]').innerHTML = Array.from({ length: n }, (_, i) => backHtml('xs', `--i:${i - (n - 1) / 2}`)).join('');
+            $('[data-oback]').style.setProperty('--n', n);
+            $('[data-oplay]').innerHTML = playHtml(G.shown.t, G.shownTxt.t, 't', flyT);
+            $('[data-uplay]').innerHTML = playHtml(G.shown.u, G.shownTxt.u, 'u', flyU);
+            flyT = flyU = null;
+            const c = $('[data-center]');
+            $('[data-tb]').classList.toggle('roomy', !!roomy());
+            if (G.phase === 'bid') {
+                c.innerHTML = `<div class="dd-pile">${G.bottom.map(() => backHtml('md')).join('')}</div><div class="dd-ct">${G.bid ? `当前 ${G.bid} 分` : '叫分抢地主'}</div>`;
+            } else if (G.reveal) {
+                c.innerHTML = `<div class="dd-pile flip">${G.bottom.map(id => cardHtml(id, 'md')).join('')}</div><div class="dd-ct">${G.lord === 'u' ? '底牌归你' : `底牌归 ${api.esc(ta)}`}</div>`;
+            } else if (lord && roomy()) {
+                c.innerHTML = `<div class="dd-pile pale">${G.bottom.map(id => cardHtml(id, 'md')).join('')}</div><div class="dd-ct">底牌 · ${G.bid} 分 ×${G.mult}</div>`;
+            } else c.innerHTML = '';
+            const inCorner = lord && !G.reveal && !roomy();
+            $('[data-bottom]').innerHTML = inCorner ? G.bottom.map(id => cardHtml(id, 'xs')).join('') : '';
+            $('[data-mul]').textContent = inCorner ? `${G.bid} 分 ×${G.mult}` : '';
+            $('[data-mul]').hidden = !inCorner;
+        }
+        function drawAll() { drawSeats(); drawTable(); drawHand(); updBtns(); }
         function btn(a, t, cls = '') { return `<button type="button" class="ga-btn ${cls}" data-a="${a}">${t}</button>`; }
         function updBtns() {
             const b = $('[data-btns]');
@@ -1460,76 +1590,86 @@ GA.reg({
             if (G.phase === 'bid' && G.turn === 'u') {
                 const cur = G.bid || 0;
                 const opts = [btn('bid0', '不叫', 'ghost')];
-                for (let k = cur + 1; k <= 3; k++) opts.push(btn('bid' + k, k + ' 分', k === 3 ? '' : 'ghost'));
+                for (let k = cur + 1; k <= 3; k++) opts.push(btn('bid' + k, k + ' 分', k === 3 ? 'dd-gold' : 'ghost'));
                 b.innerHTML = opts.join('');
-            } else if (G.phase === 'play' && G.turn === 'u') {
+            } else if (G.phase === 'play' && G.turn === 'u' && !G.reveal) {
                 if (!b.querySelector('[data-a=play]')) b.innerHTML = btn('pass', '不出', 'ghost') + btn('hint', '提示', 'ghost') + btn('play', '出牌');
                 b.querySelector('[data-a=pass]').disabled = !G.last;
                 const an = analyze([...sel]);
                 b.querySelector('[data-a=play]').disabled = !an || !beats(an, G.last && G.last.an);
             } else if (G.phase === 'over') {
-                if (!b.querySelector('[data-a=new]')) b.innerHTML = btn('new', '再来一局');
-            } else b.innerHTML = '';
+                b.innerHTML = btn('new', '再来一局');
+            } else b.innerHTML = `<div class="dd-wait">${G.phase === 'bid' ? `${api.esc(ta)} 在叫分` : G.reveal ? '翻底牌' : `${api.esc(ta)} 出牌中`}<span class="ga-dots"><i></i><i></i><i></i></span></div>`;
         }
+        const meSub = t => api.sub('me', t || '');
 
         /* ---------- 流程 ---------- */
         function newGame() {
             timers.forEach(clearTimeout); timers = [];
+            api.closeResult && api.closeResult();
             const deck = api.shuffle(Array.from({ length: 54 }, (_, i) => i));
             G = {
                 hand: { u: deck.slice(0, 17), t: deck.slice(17, 34) }, bottom: deck.slice(34, 37),
-                phase: 'bid', turn: firstBid, bid: 0, bidder: null, bids: 0, lord: null, mult: 1,
+                phase: 'bid', turn: firstBid, bid: 0, bidder: null, bids: 0, lord: null, mult: 1, reveal: false,
                 last: null, lastBy: null, shown: { u: null, t: null }, shownTxt: { u: '', t: '' }, plays: { u: 0, t: 0 }, said: {},
             };
             firstBid = firstBid === 'u' ? 't' : 'u';
-            sel = new Set(); hintList = null;
-            showRec(); drawAll();
+            sel = new Set(); hintList = null; dealAnim = true;
+            $('[data-tip]').hidden = true;
+            drawAll();
             bidTurn();
         }
         function bidTurn() {
-            if (G.turn === 'u') { setSt('你来叫分'); updBtns(); return; }
-            setSt(`${ta} 叫分中…`); updBtns();
+            if (G.turn === 'u') { meSub('看看手牌，叫几分？'); drawSeats(); updBtns(); return; }
+            meSub(''); drawSeats(); updBtns();
             later(() => {
                 const s = bidStrength(G.hand.t);
                 let want = s >= 13 ? 3 : s >= 9 ? 2 : s >= 6 ? 1 : 0;
                 if (want <= G.bid) want = 0;
                 doBid('t', want);
-            }, 700);
+            }, 800);
         }
         function doBid(side, k) {
             G.shownTxt[side] = k ? `叫 ${k} 分` : '不叫';
+            if (side === 't') flyT = 1; else flyU = 1;
             G.bids++;
             if (k) { G.bid = k; G.bidder = side; }
             drawAll();
             if (k === 3 || G.bids >= 2) {
-                if (!G.bidder) { setSt('都不叫，重新发牌'); later(newGame, 1100); return; }
+                if (!G.bidder) { meSub('都不叫，重新发牌'); later(newGame, 1200); return; }
                 return later(() => startPlay(G.bidder), 600);
             }
             G.turn = side === 'u' ? 't' : 'u';
             bidTurn();
         }
         function startPlay(lord) {
-            G.lord = lord; G.phase = 'play'; G.turn = lord;
-            G.hand[lord] = G.hand[lord].concat(G.bottom);
+            G.lord = lord; G.phase = 'play'; G.turn = lord; G.reveal = true;
             G.shownTxt = { u: '', t: '' };
+            meSub('');
             drawAll();
             const lt = lord === 'u' ? `${me}当了地主` : '你当了地主';
             talk(`二人斗地主开始了，${lt}，底分${G.bid}分。说一句开局的话，20字内。`,
                 lord === 't' ? ['地主是我，乖乖认输吧。', '这把我叫的，你可别手软。'] : ['你是地主？那我可要好好斗一斗。', '底牌给你了，看你怎么打。']);
-            turnStart();
+            later(() => {
+                G.reveal = false;
+                G.hand[lord] = G.hand[lord].concat(G.bottom);
+                G.fresh = lord === 'u' ? new Set(G.bottom) : null;
+                drawAll();
+                turnStart();
+            }, 1300);
         }
         function turnStart() {
             if (G.phase !== 'play') return;
             hintList = null; hintIx = 0;
             if (G.turn === 'u') {
-                setSt(G.last ? `要管上 ${TYPE_NAME[G.last.an.t]}，或不出` : '你出牌');
+                meSub(G.last ? `管上 ${TYPE_NAME[G.last.an.t]}，或者不出` : '轮到你出牌');
                 G.shown.u = null; G.shownTxt.u = '';
                 drawAll();
             } else {
-                setSt(`${ta} 想想…`);
+                meSub('');
                 G.shown.t = null; G.shownTxt.t = '';
                 drawAll();
-                later(taPlay, 650 + Math.random() * 500);
+                later(taPlay, 700 + Math.random() * 500);
             }
         }
         function taPlay() {
@@ -1540,6 +1680,7 @@ GA.reg({
         }
         function doPass(side) {
             G.shownTxt[side] = '不出'; G.shown[side] = null;
+            if (side === 't') flyT = 1; else flyU = 1;
             G.last = null; G.lastBy = null; // 二人局：一方不出，另一方重新出
             G.turn = side === 'u' ? 't' : 'u';
             sel = new Set();
@@ -1549,14 +1690,15 @@ GA.reg({
             const an = analyze(cs);
             G.hand[side] = minus(G.hand[side], cs);
             G.shown[side] = cs; G.shownTxt[side] = '';
+            if (side === 't') flyT = 1; else flyU = 1;
             G.last = { an, cards: cs }; G.lastBy = side; G.plays[side]++;
             if (isBomb(an)) {
                 G.mult *= 2;
+                const tb = $('[data-tb]'); tb.classList.remove('boom'); void tb.offsetWidth; tb.classList.add('boom');
                 api.say(side === 't' ? api.rnd(['炸！', '尝尝这个。', '不好意思，炸了。']) : api.rnd(['……你居然有炸弹。', '好狠。', '行，你厉害。']));
             }
-            if (side === 'u') sel = new Set();
-            drawAll();
-            if (!G.hand[side].length) return end(side);
+            if (side === 'u') { sel = new Set(); G.fresh = null; }
+            if (!G.hand[side].length) { drawAll(); return end(side); }
             const n = G.hand[side].length;
             if (side === 't' && n <= 2 && !G.said.t) {
                 G.said.t = 1;
@@ -1579,12 +1721,20 @@ GA.reg({
             const r = rec();
             if (win === 'u') { r.w++; r.score += pts; } else { r.l++; r.score -= pts; }
             api.store.set('rec', r);
-            G.shown[loser] = null; G.shownTxt[loser] = `剩 ${G.hand[loser].length} 张`;
-            drawAll(); showRec();
-            if (loser === 't') $('[data-oplay]').innerHTML = playHtml(G.hand.t);
-            setSt((win === 'u' ? `你赢了 +${pts}` : `${ta} 赢了 −${pts}`) + (spring ? ' · 春天' : ''));
+            G.shown[loser] = loser === 't' ? G.hand.t.slice() : null;
+            G.shownTxt[loser] = loser === 'u' ? `剩 ${G.hand.u.length} 张` : '';
+            meSub('');
+            drawAll();
             if (win === 'u') talk(`二人斗地主${me}赢了你${spring ? '，还打了个春天' : ''}。说一句不服或认输的话，25字内。`, ['这把牌不好……再来！', '好吧，你赢了，下把我不会手软。']);
             else talk(`二人斗地主你赢了${me}${spring ? '，还打了个春天' : ''}。说一句得意的话，25字内。`, ['承让～再来一把？', '这把我赢啦，服不服？']);
+            const role = lord === 'u' ? '地主' : '农民';
+            later(() => api.result({
+                win: win === 'u',
+                title: (win === 'u' ? `${role}赢了` : `${role}输了`) + (spring ? ' · 春天' : ''),
+                sub: `底分 ${G.bid} × ${G.mult} 倍 = ${win === 'u' ? '+' : '−'}${pts} 分`,
+                html: `<div style="display:flex;justify-content:center;gap:18px;color:#8a8a8e;font-size:13px"><span>累计积分 <b style="color:#1d1d1f">${r.score > 0 ? '+' : ''}${r.score}</b></span><span>${r.w} 胜 ${r.l} 负</span></div>`,
+                again: newGame,
+            }), 1000);
         }
 
         function hint() {
@@ -1602,15 +1752,19 @@ GA.reg({
             }
             if (!hintList.length) { api.toast('没有能管上的牌'); return; }
             sel = new Set(hintList[hintIx % hintList.length]); hintIx++;
+            const keep = hintList, k = hintIx;
             drawHand(); updBtns();
+            hintList = keep; hintIx = k;
         }
 
         el.addEventListener('click', e => {
             const a = e.target.closest('[data-a]')?.dataset.a;
+            if (a === 'rule') { $('[data-tip]').hidden = !$('[data-tip]').hidden; return; }
+            if (!e.target.closest('[data-tip]')) $('[data-tip]').hidden = true;
             if (!a || !G) return;
             if (a.startsWith('bid') && G.phase === 'bid' && G.turn === 'u') doBid('u', +a.slice(3));
             else if (a === 'new') newGame();
-            else if (G.phase === 'play' && G.turn === 'u') {
+            else if (G.phase === 'play' && G.turn === 'u' && !G.reveal) {
                 if (a === 'hint') hint();
                 else if (a === 'pass' && G.last) doPass('u');
                 else if (a === 'play') {
@@ -1622,7 +1776,7 @@ GA.reg({
             }
         });
 
-        el._t = () => G && { phase: G.phase, turn: G.turn, hand: G.hand, last: G.last && G.last.cards, lord: G.lord, bid: G.bid, mult: G.mult };
+        el._t = () => G && { phase: G.reveal ? 'reveal' : G.phase, turn: G.turn, hand: G.hand, last: G.last && G.last.cards, lord: G.lord, bid: G.bid, mult: G.mult };
         newGame();
         return () => { timers.forEach(clearTimeout); timers = []; ro.disconnect(); };
     },
@@ -1631,12 +1785,14 @@ GA.reg({
 
 /* ===== 13_uno.js ===== */
 // 游戏厅 · UNO 一对一：108 张，跳过/反转(=跳过)/+2/变色/+4，喊 UNO（忘喊罚 2 张），角色本地 AI 出牌选色。
+// v1.1：牌桌布局（对方牌背在上、牌堆和弃牌在中、手牌扇形在下），名牌/剩余张数交给外壳座位，结局用 api.result。
 (function () {
 'use strict';
 if (!window.GA) return;
 
 const COLORS = ['r', 'y', 'g', 'b'];
 const CNAME = { r: '红', y: '黄', g: '绿', b: '蓝', w: '黑' };
+const CHEX = { r: '#d0574a', y: '#e2b03a', g: '#4f9a6a', b: '#4a78b0', w: '#2a2a2e' };
 function makeDeck() {
     const d = []; let id = 0;
     for (const c of COLORS) {
@@ -1651,15 +1807,17 @@ function makeDeck() {
 }
 const ICON = {
     skip: '<circle cx="12" cy="12" r="7"/><path d="M7 17L17 7"/>',
-    rev: '<path d="M7 9h9l-3-3M17 15H8l3 3"/>',
-    wild: '',
+    rev: '<path d="M6 9.5h10.5l-3-3M18 14.5H7.5l3 3"/>',
 };
+const QUAD = '<i class="uu-q"><b class="r"></b><b class="b"></b><b class="y"></b><b class="g"></b></i>';
 function face(v) {
-    if (v === 'skip' || v === 'rev') return `<svg viewBox="0 0 24 24" class="un-ic">${ICON[v]}</svg>`;
-    if (v === 'wild') return '<i class="un-q"><b class="r"></b><b class="y"></b><b class="b"></b><b class="g"></b></i>';
-    return `<span class="un-v">${v}</span>`;
+    if (v === 'skip' || v === 'rev') return `<svg viewBox="0 0 24 24" class="uu-ic">${ICON[v]}</svg>`;
+    if (v === 'wild') return QUAD;
+    if (v === '+4') return `${QUAD}<span class="uu-v p4">+4</span>`;
+    return `<span class="uu-v${v === '+2' ? ' p2' : ''}">${v}</span>`;
 }
 const corner = v => v === 'skip' ? '⊘' : v === 'rev' ? '⇄' : v === 'wild' ? '' : v;
+const cname = c => `${c.c === 'w' ? '' : CNAME[c.c]}${c.v === 'skip' ? '跳过' : c.v === 'rev' ? '反转' : c.v === 'wild' ? '变色' : c.v}`;
 
 GA.reg({
     id: 'uno',
@@ -1670,36 +1828,35 @@ GA.reg({
     _t: { makeDeck },
     mount(el, api) {
         const ta = api.char.name, me = api.user.name, esc = api.esc;
-        let S = null, timers = [], firstU = true;
+        let S = null, timers = [], firstU = true, flyFrom = null, dealAnim = false;
+        const tilt = {}; // 弃牌堆里每张牌的随机角度
         const rec = () => api.store.get('rec', { w: 0, l: 0 });
 
         el.innerHTML = `
-<div class="un-opp">
-  <div class="un-who">${api.avatar('ta', 'un-av')}<div class="un-wt"><b>${esc(ta)}</b><span data-on></span></div></div>
-  <div class="un-back" data-ob></div>
+<div class="uu-table" data-tb>
+  <div class="uu-top"><div class="uu-oback" data-ob></div></div>
+  <div class="uu-mid">
+    <button type="button" class="uu-pile" data-a="draw" aria-label="抽牌"><span class="uu-stk"><i></i><i></i><i></i></span><em data-dn></em></button>
+    <div class="uu-disc" data-disc></div>
+  </div>
+  <div class="uu-cur" data-cur></div>
+  <div class="uu-picker" data-picker hidden><div class="uu-pt">选一个颜色</div><div class="uu-pg">${COLORS.map(c => `<button type="button" class="uu-pc ${c}" data-col="${c}">${CNAME[c]}</button>`).join('')}</div></div>
+  <button type="button" class="uu-rule" data-a="rule">规则</button>
+  <div class="uu-tip" data-tip hidden>出一张同颜色或同数字/符号的牌；黑色牌随时能出并改颜色。<br>跳过、反转：对方停一回合。+2 / +4：对方抽牌并停一回合。<br>出到剩一张时要按「UNO!」，忘了罚抽 2 张。先出完的赢。</div>
 </div>
-<div class="un-table">
-  <button type="button" class="un-pile" data-a="draw" aria-label="抽牌"><span data-dn></span></button>
-  <div class="un-top" data-top></div>
-  <div class="un-cur" data-cur></div>
-</div>
-<div class="un-bar">
-  <span class="un-st" data-st></span>
-  <div class="un-btns" data-btns></div>
-</div>
-<div class="un-hand" data-hand></div>
-<div class="un-foot"><span class="ga-sub" data-rec></span><button type="button" class="ga-btn ghost un-new" data-a="new">重新开始</button></div>`;
+<div class="uu-ctl" data-btns></div>
+<div class="uu-hand" data-hand></div>`;
         const $ = s => el.querySelector(s);
         const wait = ms => new Promise(r => { const t = setTimeout(r, ms * (window.__gaSpeed || 1)); timers.push(t); });
-        const setSt = t => { $('[data-st]').textContent = t; };
-        const showRec = () => { const r = rec(); $('[data-rec]').textContent = `战绩 ${r.w} 胜 · ${r.l} 负`; };
+        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
+        const meSub = t => api.sub('me', t || '');
         const talk = async (task, fb) => {
             api.think();
             const t = await api.ai(task, { maxTokens: 90 });
             if (!api.alive()) return;
             api.say(t || api.rnd(fb));
         };
-        const cardHtml = (c, cls = '', attr = '') => `<div class="un-cd ${c.c} ${cls}" ${attr}><em>${corner(c.v)}</em>${face(c.v)}</div>`;
+        const cardHtml = (c, cls = '', attr = '') => `<div class="uu-cd ${c.c} ${cls}" ${attr}><em>${corner(c.v)}</em><span class="uu-ov">${face(c.v)}</span><em class="br">${corner(c.v)}</em></div>`;
 
         /* ---------- 规则 ---------- */
         const top = () => S.disc[S.disc.length - 1];
@@ -1747,42 +1904,101 @@ GA.reg({
             return best;
         }
 
+        /* ---------- 尺寸档位 ---------- */
+        function sizeClass() {
+            const H0 = el.parentElement ? el.parentElement.clientHeight : 400, W0 = el.clientWidth;
+            const sz = H0 < 340 ? 'sm' : (W0 > 560 && H0 > 540) ? 'lg' : (H0 > 600 || W0 > 480) ? 'md' : '';
+            for (const k of ['sm', 'md', 'lg']) el.classList.toggle('uu-' + k, sz === k);
+        }
+        /* ---------- 手牌：扇形 / 叠两排 ---------- */
+        function layoutHand() {
+            sizeClass();
+            const box = $('[data-hand]');
+            const cards = [...box.querySelectorAll('.uu-cd')];
+            const n = cards.length, pad = 8;
+            const cw = box.clientWidth - pad * 2;
+            if (!n) { box.style.height = '0px'; return; }
+            const W = cards[0].offsetWidth || 50, H = cards[0].offsetHeight || 74;
+            const two = n > 8 && (cw - W) / (n - 1) < W * .34;
+            const rows = two ? [cards.slice(0, Math.ceil(n / 2)), cards.slice(Math.ceil(n / 2))] : [cards];
+            const rowOff = Math.round(H * .48);
+            rows.forEach((row, ri) => {
+                const m = row.length; if (!m) return;
+                const step = m > 1 ? Math.min(W * .72, (cw - W) / (m - 1)) : 0;
+                const off = Math.max(0, (cw - (W + step * (m - 1))) / 2);
+                row.forEach((c, i) => {
+                    const t = m > 1 ? i / (m - 1) - .5 : 0;
+                    const rot = two ? 0 : t * Math.min(18, m * 2);
+                    const dy = two ? 0 : t * t * Math.min(20, m * 2);
+                    c.style.left = (pad + off + i * step) + 'px';
+                    c.style.top = (16 + ri * rowOff) + 'px';
+                    c.style.zIndex = ri * 40 + i + 1;
+                    c.style.setProperty('--rot', rot.toFixed(2) + 'deg');
+                    c.style.setProperty('--dy', dy.toFixed(1) + 'px');
+                    if (dealAnim) c.style.animationDelay = (ri * rows[0].length + i) * 45 + 'ms';
+                });
+            });
+            box.style.height = (16 + H + (two ? rowOff : 0) + 8) + 'px';
+        }
+
         /* ---------- 画 ---------- */
         function draw() {
             const my = S.turn === 'u' && (S.phase === 'play' || S.phase === 'drawn');
-            $('[data-on]').textContent = `${S.t.length} 张${S.t.length === 1 ? ' · UNO' : ''}`;
-            $('[data-ob]').innerHTML = Array.from({ length: Math.min(S.t.length, 12) }, () => '<i></i>').join('');
+            // 座位
+            api.sub('ta', `${S.t.length} 张`);
+            api.info('ta', S.t.length === 1 && S.phase !== 'over' ? '<span style="display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:#d0574a;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em">UNO!</span>' : '');
+            api.info('me', S.unoCalled && S.u.length <= 2 && S.phase !== 'over' ? '<span style="display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:#d0574a;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em">UNO!</span>' : '');
+            api.turn(S.phase === 'over' ? null : S.turn === 'u' ? 'me' : 'ta');
+            // 对方牌背
+            const n = S.t.length;
+            $('[data-ob]').innerHTML = Array.from({ length: Math.min(n, 20) }, (_, i) => `<div class="uu-cd back xs" style="--i:${i - (Math.min(n, 20) - 1) / 2}"></div>`).join('');
+            // 牌堆
             $('[data-dn]').textContent = S.deck.length;
-            $('[data-top]').innerHTML = cardHtml(top(), 'big');
-            $('[data-cur]').innerHTML = `<i class="un-dot ${S.color}"></i>${CNAME[S.color]}色`;
-            $('[data-a=draw]').disabled = !(my && S.phase === 'play');
-            $('[data-hand]').innerHTML = S.u.map((c, i) => {
-                const ok = my && (S.phase === 'drawn' ? c === S.drawn : playable(c));
-                return cardHtml(c, (my ? (ok ? 'ok' : 'dim') : '') + (c === S.drawn && S.phase === 'drawn' ? ' new' : ''), `data-i="${i}" role="button"`);
+            $('[data-a=draw].uu-pile').disabled = !(my && S.phase === 'play');
+            $('[data-a=draw].uu-pile').classList.toggle('ready', my && S.phase === 'play' && !S.u.some(playable));
+            // 弃牌：最上面三张叠着
+            const ds = S.disc.slice(-3);
+            $('[data-disc]').innerHTML = `<div class="uu-ring" style="--cc:${CHEX[S.color]}"></div>` + ds.map((c, i) => {
+                if (tilt[c.id] == null) tilt[c.id] = (Math.random() * 24 - 12).toFixed(1);
+                const last = i === ds.length - 1;
+                return cardHtml(c, 'big' + (last && flyFrom ? ' fly-' + flyFrom : ''), `style="--t:${tilt[c.id]}deg;z-index:${i + 1}"`);
             }).join('');
+            flyFrom = null;
+            $('[data-cur]').innerHTML = `<i style="background:${CHEX[S.color]}"></i>${CNAME[S.color]}色`;
+            // 手牌
+            const box = $('[data-hand]');
+            box.innerHTML = S.u.map((c, i) => {
+                const ok = my && (S.phase === 'drawn' ? c === S.drawn : playable(c));
+                return cardHtml(c, (my ? (ok ? 'ok' : 'dim') : '') + (c === S.drawn && S.phase === 'drawn' ? ' new' : '') + (dealAnim ? ' deal' : ''), `data-i="${i}" role="button"`);
+            }).join('');
+            layoutHand(); dealAnim = false;
+            // 按钮
+            $('[data-picker]').hidden = S.phase !== 'color';
             const b = $('[data-btns]');
-            const unoBtn = `<button type="button" class="ga-btn ${S.grace ? 'hot' : 'ghost'}" data-a="uno"${(S.grace || (my && S.u.length === 2 && !S.unoCalled)) ? '' : ' disabled'}>${S.unoCalled ? '已喊 UNO' : '喊 UNO'}</button>`;
-            if (S.phase === 'color') b.innerHTML = COLORS.map(c => `<button type="button" class="un-pick ${c}" data-col="${c}">${CNAME[c]}</button>`).join('');
-            else if (S.phase === 'drawn' && S.turn === 'u') b.innerHTML = `<button type="button" class="ga-btn ghost" data-a="keep">不出</button>${unoBtn}<button type="button" class="ga-btn" data-a="playdrawn">出这张</button>`;
+            const unoOn = S.grace || (my && S.u.length === 2 && !S.unoCalled);
+            const unoBtn = `<button type="button" class="ga-btn uu-uno${S.grace ? ' hot' : ''}" data-a="uno"${unoOn ? '' : ' disabled'}>UNO!</button>`;
+            if (S.phase === 'color') b.innerHTML = '<div class="uu-wait">点上面的颜色</div>';
+            else if (S.phase === 'drawn' && S.turn === 'u') b.innerHTML = `<button type="button" class="ga-btn ghost" data-a="keep">留着</button>${unoBtn}<button type="button" class="ga-btn" data-a="playdrawn">出这张</button>`;
             else if (S.phase === 'over') b.innerHTML = '<button type="button" class="ga-btn" data-a="new">再来一局</button>';
-            else b.innerHTML = `<button type="button" class="ga-btn ghost" data-a="draw"${my && S.phase === 'play' ? '' : ' disabled'}>抽一张</button>${unoBtn}`;
-            $('[data-a=new].un-new').disabled = S.phase !== 'over' && S.turn !== 'u';
-            $('[data-a=new].un-new').hidden = S.phase === 'over';
+            else if (S.grace) b.innerHTML = unoBtn;
+            else if (my) b.innerHTML = `<button type="button" class="ga-btn ghost" data-a="draw">抽一张</button>${unoBtn}`;
+            else b.innerHTML = `<div class="uu-wait">${esc(ta)} 出牌中<span class="ga-dots"><i></i><i></i><i></i></span></div>`;
         }
 
         /* ---------- 流程 ---------- */
         function newGame() {
             timers.forEach(clearTimeout); timers = [];
+            api.closeResult && api.closeResult();
             const deck = api.shuffle(makeDeck());
             S = { deck, disc: [], u: [], t: [], color: 'r', turn: firstU ? 'u' : 't', phase: 'play', drawn: null, unoCalled: false, grace: false, said: {}, pendingWild: null };
             firstU = !firstU;
             for (let i = 0; i < 7; i++) { S.u.push(S.deck.pop()); S.t.push(S.deck.pop()); }
-            // 翻第一张数字牌
             let i = S.deck.length - 1;
             while (!/^\d$/.test(S.deck[i].v)) i--;
             const f = S.deck.splice(i, 1)[0];
             S.disc.push(f); S.color = f.c;
-            showRec();
+            $('[data-tip]').hidden = true;
+            dealAnim = true;
             draw();
             talk(`UNO 一对一开局了，${S.turn === 'u' ? me + '先出' : '你先出'}。说一句开局的话，20字内。`, ['来吧，看谁先喊 UNO。', '这次我可要赢你。', '+4 准备好了吗？']);
             startTurn();
@@ -1792,11 +2008,11 @@ GA.reg({
             S.drawn = null;
             if (S.turn === 'u') {
                 S.phase = 'play';
-                setSt(S.u.some(playable) ? '轮到你：出一张，或抽一张' : '没有能出的，抽一张吧');
+                meSub(S.u.some(playable) ? '出一张亮着的牌' : '没有能出的，抽一张');
                 draw();
             } else {
-                S.phase = 'wait'; setSt(`${ta} 出牌中…`); draw();
-                wait(700 + Math.random() * 400).then(() => { if (api.alive()) taTurn(); });
+                S.phase = 'wait'; meSub(''); draw();
+                wait(750 + Math.random() * 400).then(() => { if (api.alive()) taTurn(); });
             }
         }
         async function taTurn() {
@@ -1804,7 +2020,7 @@ GA.reg({
             let c = aiChoose(S.t);
             if (!c) {
                 const [d] = drawN('t', 1);
-                setSt(`${ta} 抽了一张`); draw();
+                api.sub('ta', `${S.t.length} 张 · 抽了一张`); draw();
                 await wait(600); if (!api.alive()) return;
                 if (d && playable(d)) c = d;
                 else return pass('t');
@@ -1822,14 +2038,13 @@ GA.reg({
             S.disc.push(c);
             S.color = c.c === 'w' ? col : c.c;
             S.drawn = null;
+            flyFrom = side;
             const other = side === 'u' ? 't' : 'u';
-            const who = side === 'u' ? '你' : ta;
-            let msg = `${who}出了 ${c.c === 'w' ? '' : CNAME[c.c]}${c.v === 'skip' ? '跳过' : c.v === 'rev' ? '反转' : c.v === 'wild' ? '变色' : c.v}`;
-            if (c.c === 'w') msg += `，变成${CNAME[col]}色`;
             S.phase = 'wait';
-            setSt(msg); draw();
+            if (side === 'u') meSub(c.c === 'w' ? `变成${CNAME[col]}色` : '');
+            draw();
+            if (side === 't' && c.c === 'w') api.sub('ta', `${S.t.length} 张 · 换成${CNAME[col]}色`);
             if (!h.length) return end(side);
-            // 喊 UNO
             if (h.length === 1) {
                 if (side === 't') {
                     api.say('UNO！');
@@ -1838,7 +2053,7 @@ GA.reg({
                         later(() => talk(`UNO 里你只剩最后一张牌了，马上要赢${me}，得意地说一句，20字内。`, ['最后一张啦，你拦得住吗？', '嘿嘿，我要赢了哦。']), 900);
                     }
                 } else if (!S.unoCalled) {
-                    S.grace = true; setSt('只剩一张了！快喊 UNO'); draw();
+                    S.grace = true; meSub('只剩一张了！快按 UNO'); draw();
                     await wait(1700); if (!api.alive()) return;
                     if (S.grace) {
                         S.grace = false;
@@ -1861,30 +2076,40 @@ GA.reg({
                 next = side;
                 if (side === 't') api.say(api.rnd(c.v === '+4' ? ['+4，接好～', '不好意思，再抽四张吧。'] : ['+2，拿去。', '抽两张吧～']));
                 else api.say(api.rnd(['……你好狠。', '又让我抽牌！', '记住了。']));
+                draw();
             }
-            await wait(side === 'u' ? 250 : 400); if (!api.alive()) return;
+            await wait(side === 'u' ? 300 : 450); if (!api.alive()) return;
             S.turn = next;
             startTurn();
         }
-        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms); timers.push(t); };
         function end(side) {
             S.phase = 'over'; S.grace = false;
             const r = rec();
             if (side === 'u') r.w++; else r.l++;
-            api.store.set('rec', r); showRec();
-            setSt(side === 'u' ? '你赢了！' : `${ta} 赢了`);
+            api.store.set('rec', r);
+            meSub(''); api.sub('ta', `${S.t.length} 张`);
             draw();
             if (side === 'u') talk(`UNO 一对一${me}先出完牌赢了你。说一句不服或认输的话，25字内。`, ['好吧，你赢了，再来一把！', '可恶……下次我一定赢。']);
             else talk(`UNO 一对一你先出完牌赢了${me}。说一句得意或安慰的话，25字内。`, ['我赢啦～再来一局？', '承让承让，下把让你先出。']);
+            later(() => api.result({
+                win: side === 'u',
+                title: side === 'u' ? '出完了，你赢了' : `${ta} 先出完了`,
+                sub: side === 'u' ? `${ta} 手里还剩 ${S.t.length} 张` : `你手里还剩 ${S.u.length} 张`,
+                html: `<div style="text-align:center;color:#8a8a8e;font-size:13px">战绩 ${r.w} 胜 ${r.l} 负</div>`,
+                again: newGame,
+            }), 900);
         }
         function userPlay(c) {
-            if (c.c === 'w') { S.pendingWild = c; S.phase = 'color'; setSt('选一个颜色'); draw(); return; }
+            if (c.c === 'w') { S.pendingWild = c; S.phase = 'color'; meSub('选一个颜色'); draw(); return; }
             playCard('u', c);
         }
 
         /* ---------- 交互 ---------- */
         el.addEventListener('click', e => {
             if (!S) return;
+            const a0 = e.target.closest('[data-a]')?.dataset.a;
+            if (a0 === 'rule') { $('[data-tip]').hidden = !$('[data-tip]').hidden; return; }
+            if (!e.target.closest('[data-tip]')) $('[data-tip]').hidden = true;
             const col = e.target.closest('[data-col]');
             if (col && S.phase === 'color') { const c = S.pendingWild; S.pendingWild = null; playCard('u', c, col.dataset.col); return; }
             const cd = e.target.closest('[data-i]');
@@ -1893,27 +2118,31 @@ GA.reg({
                 if (!c) return;
                 if (S.phase === 'play' && playable(c)) userPlay(c);
                 else if (S.phase === 'drawn' && c === S.drawn) userPlay(c);
-                else if (S.phase === 'play') api.toast(`要出${CNAME[S.color]}色，或者 ${corner(top().v) || '变色牌'}`);
+                else if (S.phase === 'play') api.toast(`要出${CNAME[S.color]}色${top().c === 'w' ? '' : '，或者 ' + corner(top().v)}`);
                 return;
             }
-            const a = e.target.closest('[data-a]')?.dataset.a;
+            const a = a0;
             if (!a) return;
-            if (a === 'new') { if (S.phase === 'over' || S.turn === 'u') newGame(); }
+            if (a === 'new') { if (S.phase === 'over') newGame(); }
             else if (a === 'uno') {
-                if (S.grace) { S.grace = false; S.unoCalled = true; api.say(api.rnd(['哼，被你喊到了。', '反应挺快嘛。'])); draw(); }
+                if (S.grace) { S.grace = false; S.unoCalled = true; meSub(''); api.say(api.rnd(['哼，被你喊到了。', '反应挺快嘛。'])); draw(); }
                 else if (S.turn === 'u' && S.u.length === 2) { S.unoCalled = true; api.toast('UNO！'); draw(); }
             } else if (a === 'draw' && S.turn === 'u' && S.phase === 'play') {
                 const [d] = drawN('u', 1);
-                if (d && playable(d)) { S.drawn = d; S.phase = 'drawn'; setSt('抽到一张能出的：出，还是留着？'); draw(); }
-                else { setSt('抽了一张，出不了'); draw(); S.phase = 'wait'; wait(600).then(() => { if (api.alive()) pass('u'); }); }
+                if (d && playable(d)) { S.drawn = d; S.phase = 'drawn'; meSub('抽到一张能出的'); draw(); }
+                else { meSub('抽了一张，出不了'); S.phase = 'wait'; draw(); wait(650).then(() => { if (api.alive()) pass('u'); }); }
             } else if (a === 'playdrawn' && S.phase === 'drawn' && S.drawn) userPlay(S.drawn);
             else if (a === 'keep' && S.phase === 'drawn') pass('u');
         });
+        const hand = $('[data-hand]');
+        hand.addEventListener('animationend', e => e.target.classList && e.target.classList.remove('deal'));
+        const ro = new ResizeObserver(() => layoutHand());
+        ro.observe(hand); ro.observe(el);
 
-        el._t = () => S && { phase: S.phase, turn: S.turn, u: S.u.map(c => c.c + c.v), t: S.t.length, color: S.color, top: top().c + top().v, grace: S.grace, deck: S.deck.length, total: S.deck.length + S.disc.length + S.u.length + S.t.length + (S.pendingWild ? 0 : 0) };
+        el._t = () => S && { phase: S.phase, turn: S.turn, u: S.u.map(c => c.c + c.v), t: S.t.length, color: S.color, top: top().c + top().v, grace: S.grace, deck: S.deck.length, total: S.deck.length + S.disc.length + S.u.length + S.t.length };
         el._rig = f => { f(S); draw(); };
         newGame();
-        return () => { timers.forEach(clearTimeout); timers = []; };
+        return () => { timers.forEach(clearTimeout); timers = []; ro.disconnect(); };
     },
 });
 })();
@@ -2010,11 +2239,34 @@ function keyList(k) {
 }
 
 const ICON = '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 20.5h8"/><path d="M9 7.5c0-1.2 1.2-1.6 1.2-2.8M13.2 7.5c0-1.2 1.2-1.6 1.2-2.8"/>';
+const IC = {
+    spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 1 4 18z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+    bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+};
+/* 开始页舞台：一碗冒热气的汤 */
+const STAGE = `<svg viewBox="0 0 240 150" class="sp-art" aria-hidden="true">
+  <ellipse cx="120" cy="132" rx="78" ry="8" fill="#d3dbd9"/>
+  <path d="M174 70l34-30" stroke="#b9a27a" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="210" cy="38" rx="9" ry="6" fill="#c9b48c" transform="rotate(-40 210 38)"/>
+  <path d="M52 78h136a68 52 0 0 1-136 0z" fill="#fff" stroke="#c6d0cd" stroke-width="2"/>
+  <path d="M70 112h100" stroke="#e3e8e6" stroke-width="2"/>
+  <ellipse cx="120" cy="78" rx="68" ry="12" fill="#9fb5b0"/>
+  <ellipse cx="120" cy="80" rx="58" ry="8" fill="#8fa8a2"/>
+  <g class="sp-turtle"><ellipse cx="146" cy="78" rx="10" ry="4.5" fill="#6f8f86"/><circle cx="158" cy="76.5" r="3" fill="#6f8f86"/></g>
+  <circle cx="98" cy="79" r="2" fill="#c8d6d2"/><circle cx="110" cy="83" r="1.4" fill="#c8d6d2"/>
+  <g class="sp-steam" stroke="#a9b6b3" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M96 58c-7-8 7-12 0-22s6-12 0-20"/><path d="M120 54c-7-8 7-12 0-22s6-12 0-20"/><path d="M144 58c-7-8 7-12 0-22s6-12 0-20"/>
+  </g>
+  <g class="sp-qm"><circle cx="186" cy="20" r="13" fill="#2b2b2e"/><text x="186" y="25.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">?</text></g>
+</svg>`;
 
 GA.reg({
     id: 'soup', name: '海龟汤', desc: 'TA 出题，你问是不是', icon: ICON, order: 20,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const ch = api.char.name;
         let st = api.store.get('st', null);
         if (!st || typeof st !== 'object') st = { play: 0, win: 0, peek: 0, done: [] };
@@ -2022,28 +2274,35 @@ GA.reg({
         const saveSt = () => api.store.set('st', st);
         let quiet = false; // AI 失败过一次后，后面的兜底不再反复弹提示
         let g = null;      // 当前这碗汤 { s, log, asked, over, guessMode, busy }
-        let peekArm = 0, peekTimer = 0;
+        let last = 'bank'; // 上一碗是怎么来的，「再来一碗」沿用
+        let peekArm = 0, peekTimer = 0, making = false;
+        const solved = () => SOUPS.filter(s => st.done.includes(s.id)).length;
 
         const aiJ = async (task, max) => {
             const r = await api.aiJSON(task, null, { maxTokens: max, quiet });
             if (r == null) quiet = true;
             return r;
         };
+        const seats = () => {
+            api.sub('ta', g ? '出题人' : '');
+            api.sub('me', g ? '' : `猜中 ${st.win} 碗`);
+            api.info('me', g ? `已问 ${g.asked}` : '');
+        };
 
         /* ---------- 开始页 ---------- */
         function home() {
-            g = null;
-            el.innerHTML = `<div class="sp-wrap">
-  <div class="ga-card sp-intro">
-    <b>${esc(ch)} 出题，你来问</b>
-    <p>只能问能用「是 / 不是」回答的问题。${esc(ch)} 只会答 <em>是</em> <em>不是</em> <em>无关</em> <em>接近了</em>。觉得想通了就「猜汤底」。</p>
+            g = null; making = false;
+            el.classList.add('sp-fit');
+            api.turn(null); seats();
+            el.innerHTML = `<div class="sp-menu">
+  <div class="sp-stage">${STAGE}<span class="sp-chip">已解开 ${solved()} / ${SOUPS.length}</span></div>
+  <div class="sp-mcs">
+    <button type="button" class="sp-mc dark" data-sp="ai"><i>${svg(IC.spark)}</i><b>现熬一碗</b><span>现编一道新题</span></button>
+    <button type="button" class="sp-mc" data-sp="bank"><i>${svg(IC.book)}</i><b>题库来一碗</b><span>${SOUPS.length} 道经典题</span></button>
   </div>
-  <div class="sp-stat"><span class="ga-pill">喝过 ${st.play}</span><span class="ga-pill">猜中 ${st.win}</span><span class="ga-pill">看了汤底 ${st.peek}</span></div>
-  <div class="sp-go">
-    <button type="button" class="ga-btn" data-sp="ai">让 ${esc(ch)} 现编一碗</button>
-    <button type="button" class="ga-btn ghost" data-sp="bank">从题库来一碗</button>
-  </div>
-  <div class="ga-sub sp-note">题库共 ${SOUPS.length} 碗，已解开 ${SOUPS.filter(s => st.done.includes(s.id)).length} 碗。</div>
+  <div class="sp-rule"><span>只能问「是 / 不是」的问题</span><button type="button" data-sp="rules">规则</button></div>
+  <div class="sp-rules" data-rules hidden><p>${esc(ch)} 出一碗汤（一个离奇的小故事），你来提问，TA 只会回答 <em>是</em><em>不是</em><em>无关</em><em>接近了</em>。想通了就点「猜汤底」说出真相，实在不行可以「看汤底」。</p></div>
+  <div class="sp-rec">喝过 ${st.play} 碗 · 猜中 ${st.win} · 看汤底 ${st.peek}</div>
 </div>`;
             api.say(api.rnd(L.open));
         }
@@ -2053,12 +2312,16 @@ GA.reg({
             return api.rnd(left.length ? left : SOUPS);
         }
 
-        async function makeAI(btn) {
-            btn.disabled = true; btn.textContent = `${ch} 正在想题…`;
-            api.think();
+        async function makeAI() {
+            if (making) return;
+            making = true; last = 'ai';
+            const btn = el.querySelector('[data-sp=ai]');
+            if (btn) { el.querySelectorAll('.sp-mc').forEach(b => { b.disabled = true; }); btn.classList.add('busy'); btn.querySelector('b').textContent = '熬汤中'; btn.querySelector('span').innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>'; }
+            api.think(); api.turn('ta');
             const o = await aiJ(`你要给对方出一道原创的「海龟汤」推理题：汤面是一个离奇但温和的小故事，汤底是合理又出人意料的真相。不要血腥、不要死亡和暴力，可以温馨、好笑或有点小悬疑。再列出猜中真相必须说到的 2~4 个关键点，每个关键点给几个同义词。
 输出 JSON：{"t":"题目名，2~6字","q":"汤面，70字以内，以问句结尾","a":"汤底，100字以内","k":[["关键点","同义词","同义词"]]}`, 700);
             if (!api.alive()) return;
+            making = false;
             let s = null;
             if (o && typeof o.q === 'string' && typeof o.a === 'string' && o.q.trim().length > 6 && o.a.trim().length > 4) {
                 const k = keyList(o.k);
@@ -2074,44 +2337,61 @@ GA.reg({
         function play(s) {
             g = { s, log: [], asked: 0, over: '', guessMode: false, busy: false };
             st.play++; saveSt();
-            el.innerHTML = `<div class="sp-wrap sp-playing">
-  <div class="ga-card sp-face"><small>汤面 · ${esc(s.t)}${s.ai ? ' · 现编' : ''}</small><p>${esc(s.q)}</p></div>
-  <div class="ga-log sp-log" data-log></div>
-  <div class="sp-end" data-end hidden></div>
+            el.classList.remove('sp-fit');
+            el.innerHTML = `<div class="sp-play">
+  <div class="sp-tkw"><div class="sp-tk" data-tk>
+    <div class="sp-tk-h"><span class="sp-tag">汤面</span><b>${esc(s.t)}</b>${s.ai ? '<em>现编</em>' : ''}<span class="sp-gap"></span><span class="sp-fold" data-foldtxt></span></div>
+    <p>${esc(s.q)}</p>
+  </div></div>
+  <div class="sp-log" data-log><div class="sp-tipline">${esc(ch)} 只答：<b>是</b> · <b>不是</b> · <b>无关</b> · <b>接近了</b></div></div>
   <div class="sp-bar" data-bar>
-    <div class="sp-mode" data-modetip hidden><span>猜汤底：把你想到的真相写出来</span><button type="button" data-sp="cancel">取消</button></div>
-    <div class="ga-in"><input type="text" maxlength="80" enterkeyhint="send" autocomplete="off" data-q placeholder="问一个是不是的问题"><button type="button" class="ga-btn" data-sp="send">问</button></div>
-    <div class="sp-acts"><span class="ga-sub" data-cnt>问了 0 个</span><span class="sp-gap"></span><button type="button" class="sp-link" data-sp="guess">猜汤底</button><button type="button" class="sp-link" data-sp="peek">看汤底</button></div>
+    <div class="sp-mode" data-modetip hidden><span>${svg(IC.bulb)}猜汤底：把你想到的真相写出来</span><button type="button" data-sp="cancel">取消</button></div>
+    <div class="sp-in"><input type="text" maxlength="80" enterkeyhint="send" autocomplete="off" data-q placeholder="问一个是不是的问题"><button type="button" class="ga-btn sp-send" data-sp="send" aria-label="发送">问</button></div>
+    <div class="sp-acts"><button type="button" class="sp-act" data-sp="guess">${svg(IC.bulb)}猜汤底</button><button type="button" class="sp-act ghost" data-sp="peek">${svg(IC.eye)}<span>看汤底</span></button></div>
   </div>
 </div>`;
-            addLog('sys', '只能问是不是的问题，猜到了就点「猜汤底」');
+            fold(false);
+            seats(); api.turn('me');
             api.say(s.ai ? api.rnd(['这碗是我刚熬的，猜猜看？', '新鲜出锅，问吧。']) : api.rnd(L.open));
             const inp = el.querySelector('[data-q]');
             inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
         }
+        function fold(on) {
+            const tk = el.querySelector('[data-tk]'); if (!tk) return;
+            tk.classList.toggle('fold', on);
+            const t = el.querySelector('[data-foldtxt]'); if (t) t.textContent = g && g.log.length ? (on ? '展开' : '收起') : '';
+        }
 
-        function addLog(kind, html, raw) {
+        function addRow(html) {
             const box = el.querySelector('[data-log]');
             if (!box) return null;
-            const n = api.el(`<div class="ga-msg ${kind}">${raw ? html : esc(html)}</div>`);
+            const n = api.el(html);
             box.appendChild(n);
             scrollEnd();
             return n;
+        }
+        const qRow = q => addRow(`<div class="sp-q"><div class="sp-qb">${esc(q)}</div></div>`);
+        const aRow = () => addRow(`<div class="sp-a"><span class="sp-stamp wait"><span class="ga-dots"><i></i><i></i><i></i></span></span><span class="sp-say"></span></div>`);
+        function fillA(row, label, cls, say) {
+            row.querySelector('.sp-stamp').className = 'sp-stamp ' + cls;
+            row.querySelector('.sp-stamp').textContent = label;
+            row.querySelector('.sp-say').textContent = say || '';
         }
         function scrollEnd() {
             const body = el.closest('.ga-body');
             if (body) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
         }
-        function busyRow() { return addLog('ta', '<span class="ga-dots"><i></i><i></i><i></i></span>', true); }
         function setBusy(b) {
             if (!g) return;
             g.busy = b;
+            api.turn(b ? 'ta' : 'me');
             el.querySelectorAll('[data-bar] button, [data-bar] input').forEach(x => { x.disabled = b; });
         }
         function setGuessMode(on) {
             g.guessMode = on;
             const inp = el.querySelector('[data-q]');
             el.querySelector('[data-modetip]').hidden = !on;
+            el.querySelector('[data-bar]').classList.toggle('guess', on);
             inp.placeholder = on ? '真相是……' : '问一个是不是的问题';
             el.querySelector('[data-sp=send]').textContent = on ? '猜' : '问';
             el.querySelector('[data-sp=guess]').hidden = on;
@@ -2125,39 +2405,41 @@ GA.reg({
             if (!t) { inp.focus(); return; }
             inp.value = '';
             if (g.guessMode) guess(t); else ask(t);
+            fold(true);
         }
 
         async function ask(q) {
             const s = g.s;
             g.asked++;
-            el.querySelector('[data-cnt]').textContent = `问了 ${g.asked} 个`;
-            addLog('me', q);
+            seats();
+            qRow(q);
             setBusy(true); api.think();
-            const row = busyRow();
+            const row = aRow();
             const recent = g.log.slice(-6).map(x => `问：${x.q} 答：${x.a}`).join('\n');
             const o = await aiJ(`你在主持「海龟汤」。\n汤面：${s.q}\n汤底（绝对不能透露）：${s.a}\n${recent ? '之前的问答：\n' + recent + '\n' : ''}对方现在问：「${q}」\n请根据汤底如实判断，a 只能是「是」「不是」「无关」「接近了」之一（问到了关键点附近但不完全对时用「接近了」；问题不是是非题也答「无关」）。再用你的口吻补一句很短的话（15字以内，可以逗对方，但不能泄露汤底）。\n输出 JSON：{"a":"是","say":"..."}`, 160);
             if (!api.alive() || !g) return;
             let a = o && normA(o.a), say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 40) : '';
             if (!a) { a = localAsk(s, q); say = api.rnd(L[a]); }
             g.log.push({ q, a });
-            row.innerHTML = `<b class="sp-a a${ANS.indexOf(a)}">${a}</b>${say ? `<span>${esc(say)}</span>` : ''}`;
+            fillA(row, a, 'a' + ANS.indexOf(a), say);
             api.say(a + (say ? '。' + say.replace(/^[，。,\s]+/, '') : ''));
-            setBusy(false); scrollEnd();
+            setBusy(false); fold(true); scrollEnd();
             el.querySelector('[data-q]')?.focus();
         }
 
         async function guess(t) {
             const s = g.s;
-            addLog('me', '我猜：' + t);
+            qRow('我猜：' + t).classList.add('guess');
             setBusy(true); api.think();
-            const row = busyRow();
+            const row = aRow();
             const o = await aiJ(`「海龟汤」\n汤面：${s.q}\n汤底：${s.a}\n对方猜的真相：「${t}」\n判断对方是否说中了汤底的核心（关键点基本说到就算对，不要求字字相同）。没说中但有一部分对时 close 为 true。say 用你的口吻评价一句（25字以内）；没说中时可以暗示还差哪一块，但绝不能直接说出答案。\n输出 JSON：{"ok":false,"close":false,"say":"..."}`, 200);
             if (!api.alive() || !g) return;
             let ok, close, say;
             if (o && typeof o.ok === 'boolean') { ok = o.ok; close = !!o.close; say = String(o.say || '').trim().slice(0, 60); }
             else { const r = localGuess(s, t); ok = r.ok; close = r.close; say = ''; }
             if (!say) say = api.rnd(ok ? L.win : close ? L.close : L.miss);
-            row.innerHTML = `<b class="sp-a ${ok ? 'a0' : close ? 'a3' : 'a1'}">${ok ? '猜中了' : close ? '接近了' : '不对'}</b><span>${esc(say)}</span>`;
+            g.log.push({ q: '猜：' + t, a: ok ? '猜中' : close ? '接近' : '不对' });
+            fillA(row, ok ? '猜中' : close ? '接近' : '不对', ok ? 'a0 big' : close ? 'a3 big' : 'a1 big', say);
             api.say(say);
             setBusy(false);
             if (ok) { finish('win'); return; }
@@ -2169,9 +2451,9 @@ GA.reg({
             if (!g || g.over || g.busy) return;
             const b = el.querySelector('[data-sp=peek]');
             if (!peekArm) {
-                peekArm = 1; b.textContent = '确定看？'; b.classList.add('arm');
+                peekArm = 1; b.querySelector('span').textContent = '确定看？'; b.classList.add('arm');
                 clearTimeout(peekTimer);
-                peekTimer = setTimeout(() => { peekArm = 0; if (b.isConnected) { b.textContent = '看汤底'; b.classList.remove('arm'); } }, 3000);
+                peekTimer = setTimeout(() => { peekArm = 0; if (b.isConnected) { b.querySelector('span').textContent = '看汤底'; b.classList.remove('arm'); } }, 3000);
                 return;
             }
             peekArm = 0; clearTimeout(peekTimer);
@@ -2188,27 +2470,34 @@ GA.reg({
             if (kind === 'win') { st.win++; if (!s.ai && !st.done.includes(s.id)) st.done.push(s.id); }
             else st.peek++;
             saveSt();
+            api.turn(null);
             el.querySelector('[data-bar]').hidden = true;
-            const end = el.querySelector('[data-end]');
-            end.hidden = false;
-            end.innerHTML = `<div class="ga-card sp-bottom"><small>汤底</small><p>${esc(s.a)}</p></div>
-<div class="sp-res"><b>${kind === 'win' ? '你猜中了' : '这碗汤揭晓了'}</b><span class="ga-sub">一共问了 ${g.asked} 个问题</span></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-sp="again">再来一碗</button></div>`;
-            scrollEnd();
+            fold(false);
+            addRow(`<div class="sp-bottom"><span class="sp-tag dark">汤底</span><p>${esc(s.a)}</p></div>`);
+            api.result({
+                win: kind === 'win' ? true : false,
+                title: kind === 'win' ? '猜中了！' : '汤底揭晓',
+                sub: `${kind === 'win' ? '' : '这碗没喝明白 · '}一共问了 ${g.asked} 个问题`,
+                html: `<div class="ga-g-soup sp-rs"><span class="sp-tag dark">汤底 · ${esc(s.t)}</span><p>${esc(s.a)}</p></div>`,
+                again: () => { if (last === 'ai') { home(); makeAI(); } else { last = 'bank'; play(bankSoup()); } },
+                againText: '再来一碗',
+            });
         }
 
         /* ---------- 事件 ---------- */
         const onClick = e => {
+            const tk = e.target.closest('[data-tk]');
+            if (tk && g && g.log.length && el.contains(tk)) { fold(!tk.classList.contains('fold')); return; }
             const b = e.target.closest('[data-sp]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.sp;
-            if (a === 'ai') makeAI(b);
-            else if (a === 'bank') play(bankSoup());
+            if (a === 'ai') makeAI();
+            else if (a === 'bank') { last = 'bank'; play(bankSoup()); }
+            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
             else if (a === 'send') submit();
             else if (a === 'guess') { if (g && !g.over && !g.busy) setGuessMode(true); }
             else if (a === 'cancel') { if (g && !g.busy) setGuessMode(false); }
             else if (a === 'peek') peek();
-            else if (a === 'again') home();
         };
         el.addEventListener('click', onClick);
         home();
@@ -2330,38 +2619,127 @@ function sanitize(o) {
 
 const ICON = '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3.5 21h17"/><circle cx="14.5" cy="12.5" r=".9"/>';
 
+/* 物件 / 道具的小图标（按名字里的关键字挑，挑不到就用放大镜） */
+const OBJ = [
+    [/钟|表/, '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
+    [/相册|日记|本子|笔记|信封|书信/, '<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11h4"/>'],
+    [/相框|照片|画像|海报|挂画|油画/, '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 16l5-5 4 4 2.5-2.5 5.5 5"/><circle cx="15.5" cy="9.5" r="1.3"/>'],
+    [/毯|垫/, '<rect x="5" y="4" width="14" height="16" rx="1"/><path d="M5 2.5v1.5M9 2.5v1.5M13 2.5v1.5M17 2.5v1.5M5 20v1.5M9 20v1.5M13 20v1.5M17 20v1.5M8.5 12l3.5-4 3.5 4-3.5 4z"/>'],
+    [/灯|蜡烛/, '<path d="M8 3.5h8l3 7H5z"/><path d="M12 10.5V19M8 20.5h8"/>'],
+    [/抽屉|桌/, '<rect x="3.5" y="6" width="17" height="5" rx="1"/><path d="M5 11v8.5M19 11v8.5M8 11v4h8v-4M11 13h2"/>'],
+    [/书架|书/, '<path d="M4 20.5h16M5 4h3v16.5H5zM9.5 6h3v14.5h-3zM14 5.5l2.8-.8 3.4 15-2.8.8z"/>'],
+    [/保险|铁盒|密码箱|宝箱/, '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8v1M12 14.2v1M8.8 12h1M14.2 12h1M6.5 19v1.5M17.5 19v1.5"/>'],
+    [/箱|盒|袋|包裹/, '<path d="M3.5 8l8.5-4 8.5 4v9l-8.5 4-8.5-4z"/><path d="M3.5 8l8.5 4 8.5-4M12 12v9"/>'],
+    [/角落|黑暗|阴影|暗处|床底/, '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'],
+    [/收银|机器|电脑|终端/, '<rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M6.5 11V6.5h7V11M9 3.5h5M8 14.5h1M11.5 14.5h1M15 14.5h1M8 17h8"/>'],
+    [/冰柜|冰箱/, '<rect x="5.5" y="3" width="13" height="18" rx="2"/><path d="M5.5 10h13M8.5 6v2M8.5 13v3"/>'],
+    [/柜|橱/, '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M12 3.5v17M9.5 11v2M14.5 11v2"/>'],
+    [/椅|凳|沙发/, '<path d="M4 11h16M5 11V7.5h14V11M5.5 11l-1 7M18.5 11l1 7M4.5 15h15"/>'],
+    [/床/, '<path d="M3.5 18.5V7M3.5 14h17v4.5M20.5 14v-2.5a2.5 2.5 0 0 0-2.5-2.5h-7v5M6.5 11.5h2.5"/>'],
+    [/花|玫瑰|菊|风信子|草|植|树|盆栽/, '<circle cx="12" cy="7.6" r="2"/><circle cx="12" cy="4.2" r="1.7"/><circle cx="15.2" cy="7" r="1.7"/><circle cx="8.8" cy="7" r="1.7"/><circle cx="13.9" cy="10.6" r="1.7"/><circle cx="10.1" cy="10.6" r="1.7"/><path d="M12 12.5v8M12 17c-1.6-.2-3-1.2-3.5-2.8M12 16c1.6-.2 3-1.2 3.5-2.8"/>'],
+    [/喷壶|水壶/, '<path d="M6 9.5h9v9a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 6 18.5z"/><path d="M15 12l5-4M6 11.5H4.5a1.5 1.5 0 0 0 0 3H6M8 9.5V7.5h5v2"/>'],
+    [/茶|杯|咖啡|碗/, '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.5M9 3.5c0 1.5 1.5 1.5 1.5 3M12.5 3.5c0 1.5 1.5 1.5 1.5 3"/>'],
+    [/瓶|罐/, '<path d="M9 3.5h6M10 3.5v3c-2.5 1.5-4 3.8-4 6.8A6 6 0 0 0 12 20.5a6 6 0 0 0 6-7.2c0-3-1.5-5.3-4-6.8v-3"/>'],
+    [/望远镜/, '<path d="M4 13.5l12-6 1.8 3.6-12 6z"/><path d="M16 7.5l2.6-1.3 1.8 3.6-2.6 1.3M11 14.5l-3 6M11 14.5l3 6"/>'],
+    [/镜/, '<ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M12 17.5v3M9 20.5h6M9.5 7.5l2-2"/>'],
+    [/日历|月历/, '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14h2v2H9z"/>'],
+    [/窗/, '<rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M12 3.5v17M5 12h14"/>'],
+    [/画架/, '<path d="M12 3v2M5 5h14v10H5zM8 15l-2.5 6M16 15l2.5 6M12 15v4"/>'],
+    [/黑板|白板|板/, '<rect x="3.5" y="4.5" width="17" height="12" rx="1"/><path d="M8 20.5l2-4M16 20.5l-2-4M7 9h6M7 12h9"/>'],
+    [/琴|钢琴/, '<rect x="3.5" y="7" width="17" height="10" rx="1"/><path d="M7.5 7v6M11 7v6M14.5 7v6M18 7v6"/>'],
+    [/电话|手机/, '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>'],
+];
+const ITEM = [
+    [/钥匙|钥/, '<circle cx="7.5" cy="12" r="3.5"/><path d="M11 12h9.5M17.5 12v3M20 12v2.5"/>'],
+    [/手电|电筒/, '<path d="M7 3.5h10l-2 5v11.5h-6V8.5z"/><path d="M12 12.5v2"/>'],
+    [/遥控/, '<rect x="8" y="3" width="8" height="18" rx="2.5"/><circle cx="12" cy="8" r="1.6"/><path d="M10.5 13h3M10.5 16h3"/>'],
+    [/手套/, '<path d="M8 21v-4l-2.6-4.4a1.4 1.4 0 0 1 2.5-1.4L9 13V5.3a1.3 1.3 0 0 1 2.6 0V10V4.3a1.3 1.3 0 0 1 2.6 0V10V5.3a1.3 1.3 0 0 1 2.6 0V14c0 2.6-.9 4.5-2 5.5V21z"/>'],
+    [/纸|条|信|卡|地图|照片/, '<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M14 3.5V7.5h4M9 12h6M9 15.5h6"/>'],
+    [/刀|剪/, '<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8.3 15.7L18 4M15.7 15.7L6 4"/>'],
+    [/电池/, '<rect x="4" y="8" width="15" height="8" rx="1.5"/><path d="M19 10.5h1.5v3H19M8 12h4M10 10v4"/>'],
+];
+const ICO = {
+    look: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+    box: '<path d="M3.5 8l8.5-4 8.5 4v9l-8.5 4-8.5-4z"/><path d="M3.5 8l8.5 4 8.5-4M12 12v9"/>',
+    bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/>',
+    back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    list: '<path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    del: '<path d="M9 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
+    kbd: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/>',
+    gift: '<rect x="4" y="9" width="16" height="11.5" rx="1.5"/><path d="M3 9h18M12 9v11.5M12 9c-1.5-4-6-4-5-1.5.5 1.2 3 1.5 5 1.5zM12 9c1.5-4 6-4 5-1.5-.5 1.2-3 1.5-5 1.5z"/>',
+};
+const pickIco = (list, name, def) => (list.find(([re]) => re.test(name || '')) || [0, def])[1];
+const ROOM_ICO = { study: OBJ[6][1], store: OBJ[10][1], green: OBJ[15][1], cabin: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>' };
+
+/* 开始页舞台：一面墙、一扇锁着的门、一把钥匙 */
+const STAGE = `<svg viewBox="0 0 240 150" class="rm-art" aria-hidden="true">
+  <rect x="0" y="120" width="240" height="30" fill="#ddd6ca"/>
+  <path d="M0 120h240" stroke="#cfc6b6" stroke-width="2"/>
+  <rect x="86" y="22" width="68" height="100" rx="4" fill="#fff" stroke="#d6cec0" stroke-width="2"/>
+  <rect x="94" y="30" width="52" height="92" rx="2" fill="#bfae94"/>
+  <rect x="100" y="38" width="40" height="34" rx="2" fill="none" stroke="#ad9a7e" stroke-width="2"/>
+  <rect x="100" y="80" width="40" height="34" rx="2" fill="none" stroke="#ad9a7e" stroke-width="2"/>
+  <circle cx="136" cy="78" r="3.6" fill="#2b2b2e"/>
+  <rect x="152" y="66" width="16" height="22" rx="3" fill="#2b2b2e"/>
+  <g fill="#fff"><circle cx="157" cy="72" r="1.3"/><circle cx="163" cy="72" r="1.3"/><circle cx="157" cy="77" r="1.3"/><circle cx="163" cy="77" r="1.3"/><circle cx="157" cy="82" r="1.3"/><circle cx="163" cy="82" r="1.3"/></g>
+  <g class="rm-clock"><circle cx="44" cy="44" r="15" fill="#fff" stroke="#cfc6b6" stroke-width="2"/><path d="M44 35v9l6 4" stroke="#2b2b2e" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+  <rect x="24" y="76" width="34" height="26" rx="2" fill="#fff" stroke="#cfc6b6" stroke-width="2"/><path d="M27 99l9-9 7 6 5-4 8 7" stroke="#b8ad9a" stroke-width="2" fill="none"/>
+  <rect x="182" y="40" width="38" height="80" rx="2" fill="#fff" stroke="#d6cec0" stroke-width="2"/><path d="M182 66h38M182 92h38" stroke="#d6cec0" stroke-width="2"/>
+  <rect x="188" y="48" width="6" height="18" fill="#a8b9b2"/><rect x="196" y="52" width="5" height="14" fill="#c9a27e"/><rect x="203" y="46" width="7" height="20" fill="#9aa7c4"/>
+  <rect x="190" y="76" width="16" height="16" rx="2" fill="#e6dccb"/>
+  <g class="rm-key"><circle cx="70" cy="132" r="6" fill="none" stroke="#b08a4e" stroke-width="3.4"/><path d="M76 132h18M89 132v5M93 132v4" stroke="#b08a4e" stroke-width="3.4" stroke-linecap="round"/></g>
+</svg>`;
+function doorSvg(code, open) {
+    return `<svg viewBox="0 0 60 92" class="rm-dsvg${open ? ' open' : ''}" aria-hidden="true">
+  <rect x="3" y="3" width="54" height="86" rx="3" fill="#fff" stroke="#d6cec0" stroke-width="2"/>
+  <rect x="9" y="9" width="42" height="80" fill="#fff4d6"/>
+  <g class="rm-leaf"><rect x="9" y="9" width="42" height="80" rx="1.5" fill="#bfae94"/>
+  <rect x="14" y="15" width="32" height="28" rx="1.5" fill="none" stroke="#ad9a7e" stroke-width="1.6"/><rect x="14" y="49" width="32" height="34" rx="1.5" fill="none" stroke="#ad9a7e" stroke-width="1.6"/>
+  <circle cx="44" cy="47" r="2.6" fill="#2b2b2e"/>
+  ${code ? '<rect x="36" y="53" width="11" height="15" rx="2" fill="#2b2b2e"/><g fill="#fff"><circle cx="39.5" cy="57" r=".9"/><circle cx="43.5" cy="57" r=".9"/><circle cx="39.5" cy="60.5" r=".9"/><circle cx="43.5" cy="60.5" r=".9"/><circle cx="39.5" cy="64" r=".9"/><circle cx="43.5" cy="64" r=".9"/></g>'
+        : '<circle cx="44" cy="56" r="3.4" fill="#2b2b2e"/><path d="M44 57v5" stroke="#2b2b2e" stroke-width="2.4" stroke-linecap="round"/>'}</g>
+</svg>`;
+}
+
 GA.reg({
     id: 'room', name: '密室逃脱', desc: '一起找线索逃出去', icon: ICON, order: 21,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const ch = api.char.name;
         let st = api.store.get('st', null);
         if (!st || typeof st !== 'object') st = { play: 0, win: 0, hints: 0, done: [] };
         if (!Array.isArray(st.done)) st.done = [];
         const saveSt = () => api.store.set('st', st);
-        let quiet = false;
+        let quiet = false, making = false;
         let R = null; // 当前对局
-        let quitArm = 0, quitTimer = 0;
+        let quitArm = 0, quitTimer = 0, winTimer = 0;
 
         /* ---------- 开始页 ---------- */
         function home() {
-            R = null;
-            el.innerHTML = `<div class="rm-wrap">
-  <div class="ga-card rm-intro"><b>和 ${esc(ch)} 被困在一个房间里</b>
-    <p>点房间里的东西调查，找到道具和线索，解开门锁逃出去。也可以直接打字行动，比如「翻翻抽屉」「输入密码 123」。卡住了就点「提示」。</p></div>
-  <div class="rm-stat"><span class="ga-pill">进过 ${st.play}</span><span class="ga-pill">逃出 ${st.win}</span><span class="ga-pill">用过提示 ${st.hints}</span></div>
-  <div class="rm-go">
-    <button type="button" class="ga-btn" data-rm="ai">让 ${esc(ch)} 设计一个密室</button>
-    <button type="button" class="ga-btn ghost" data-rm="bank">随机一个内置密室</button>
-  </div>
-  <div class="rm-list">${ROOMS.map(r => `<button type="button" class="rm-li" data-rm="pick" data-id="${r.id}"><b>${esc(r.n)}</b><span>${st.done.includes(r.id) ? '已逃出' : ''}</span></button>`).join('')}</div>
+            R = null; making = false;
+            el.classList.add('rm-fit');
+            api.turn(null); api.sub('ta', ''); api.info('me', ''); api.sub('me', `逃出 ${st.win} 次`);
+            el.innerHTML = `<div class="rm-menu">
+  <div class="rm-stage">${STAGE}<span class="rm-chip">逃出 ${st.win} / 进过 ${st.play}</span></div>
+  <button type="button" class="ga-btn rm-go" data-rm="ai">${svg(ICO.spark)}<span>让 ${esc(ch)} 设计一间密室</span></button>
+  <div class="rm-rooms">${ROOMS.map(r => `<button type="button" class="rm-rc${st.done.includes(r.id) ? ' done' : ''}" data-rm="pick" data-id="${r.id}"><i>${svg(ROOM_ICO[r.id] || ICO.box)}</i><b>${esc(r.n)}</b>${st.done.includes(r.id) ? `<em>${svg(ICO.check)}</em>` : ''}</button>`).join('')}</div>
+  <div class="rm-rule"><span>点房间里的东西调查，拿道具、找密码</span><button type="button" data-rm="rules">规则</button></div>
+  <div class="rm-rules" data-rules hidden><p>你和 ${esc(ch)} 被关在一个房间里。点物件调查，有的会给你道具（进背包），有的要用道具或密码才能打开。凑齐线索后点门开锁。也可以打字行动，比如「翻翻抽屉」「输入密码 123」。卡住了就点「提示」。</p></div>
 </div>`;
             api.say(api.rnd(['今天想被关在哪儿？', '我设计了几个房间，敢不敢进？', '密室嘛，我可不怕。']));
         }
 
-        async function makeAI(btn) {
-            btn.disabled = true; btn.textContent = `${ch} 正在设计…`;
-            api.think();
+        async function makeAI() {
+            if (making) return;
+            making = true;
+            const btn = el.querySelector('[data-rm=ai]');
+            if (btn) { el.querySelectorAll('.rm-go,.rm-rc').forEach(b => { b.disabled = true; }); btn.classList.add('busy'); btn.innerHTML = `<span class="ga-dots"><i></i><i></i><i></i></span><span>${esc(ch)} 正在布置房间</span>`; }
+            api.think(); api.turn('ta');
             const o = await api.aiJSON(`请设计一个能在几分钟内解开的小密室，你和对方一起被关在里面。场景温和有趣，不要血腥恐怖。要求：
 1. 4~5 个可调查的物件，每个物件 t 是调查后看到的内容（要写出具体的数字或文字线索）。
 2. 线索链：至少一个物件给出道具（give），另一个物件需要这个道具才能调查（need，nt 是缺道具时的描述）；可以有一个物件带自己的密码锁（lock 为密码，lt 为上锁时的描述），开了以后给出道具或线索。
@@ -2369,6 +2747,7 @@ GA.reg({
 4. ta 是你看到这个物件时说的一句话（15字内，用你的口吻，可以吐槽）。hints 是由浅到深的提示，条件写 "!物件id" 表示还没看过这个物件时给这条，最后一条条件为空、直接点破答案。
 输出 JSON：{"n":"房间名","intro":"开场描述，60字内","say":"你的开场白，20字内","door":"门的样子","code":"749","needDoor":"","win":"开门那一刻的描述","o":[{"id":"英文短id","n":"物件名","t":"调查结果","give":"","f":"","need":"","nt":"","lock":"","lt":"","ta":""}],"hints":[["!clock","提示"],["","最后的提示"]]}`, null, { maxTokens: 1400, quiet });
             if (!api.alive()) return;
+            making = false;
             const r = sanitize(o);
             if (!r) { if (o == null) quiet = true; api.toast('这个密室没设计好，先进一个内置的'); }
             play(r || bankRoom());
@@ -2380,129 +2759,196 @@ GA.reg({
 
         /* ---------- 对局 ---------- */
         function play(room) {
-            R = { r: room, items: [], flags: new Set(), seen: new Set(), open: new Set(), steps: 0, hints: 0, wrong: 0, over: false, busy: false, mode: null, t0: Date.now() };
+            clearTimeout(winTimer);
+            R = { r: room, items: [], flags: new Set(), seen: new Set(), open: new Set(), tried: new Set(), steps: 0, hints: 0, wrong: 0, over: false, busy: false, mode: null, code: '', t0: Date.now(), log: [], fresh: '' };
             st.play++; saveSt();
-            el.innerHTML = `<div class="rm-wrap rm-playing">
-  <div class="ga-card rm-scene"><small>${esc(room.n)}${room.ai ? ' · 现编' : ''}</small><p>${esc(room.intro || '你们被锁在了这个房间里。')}</p></div>
-  <div class="ga-log rm-log" data-log></div>
-  <div class="rm-end" data-end hidden></div>
-  <div class="rm-bar" data-bar>
-    <div class="rm-grid" data-grid></div>
-    <div class="rm-mode" data-mtip hidden><span data-mtxt></span><button type="button" data-rm="cancel">取消</button></div>
-    <div class="ga-in"><input type="text" maxlength="60" enterkeyhint="send" autocomplete="off" data-q placeholder="想做什么？比如：翻翻抽屉"><button type="button" class="ga-btn" data-rm="send">行动</button></div>
-    <div class="rm-acts"><div class="rm-bag" data-bag></div><button type="button" class="rm-link" data-rm="hint">提示</button><button type="button" class="rm-link" data-rm="quit">放弃</button></div>
+            el.classList.add('rm-fit');
+            el.innerHTML = `<div class="rm-play">
+  <div class="rm-note" data-note></div>
+  <div class="rm-scene" data-scene></div>
+  <div class="rm-dock" data-dock>
+    <div class="rm-bagrow"><span class="rm-baglab">背包</span><div class="rm-bag" data-bag></div>
+      <button type="button" class="rm-ib" data-rm="type" aria-label="打字行动">${svg(ICO.kbd)}<span>打字</span></button>
+      <button type="button" class="rm-ib" data-rm="hint" aria-label="提示">${svg(ICO.bulb)}<span>提示</span></button>
+      <button type="button" class="rm-ib ghost" data-rm="quit" aria-label="放弃">${svg(ICO.flag)}<span>放弃</span></button></div>
+    <div class="rm-in" data-inrow hidden><input type="text" maxlength="60" enterkeyhint="send" autocomplete="off" data-q placeholder="想做什么？比如：翻翻抽屉"><button type="button" class="ga-btn rm-send" data-rm="send">行动</button></div>
   </div>
 </div>`;
-            drawGrid(); drawBag();
-            log('sys', '点下面的东西调查，或者直接打字行动。');
+            api.sub('ta', room.n + (room.ai ? ' · 现编' : ''));
+            api.sub('me', '');
+            api.turn('me');
+            note('scene', room.intro || '你们被锁在了这个房间里。');
+            drawScene(); drawBag(); stepInfo();
             api.say(room.say || api.rnd(L.open));
+            const body = el.closest('.ga-body');
+            if (body && body.clientHeight > 600) showType(true);
             el.querySelector('[data-q]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
         }
         const has = x => !!x && (R.flags.has(x) || R.items.includes(x) || R.seen.has(x));
-        function drawGrid() {
-            const g = el.querySelector('[data-grid]');
-            if (!g) return;
-            g.innerHTML = `<button type="button" class="rm-obj rm-door" data-rm="door">门</button>` + R.r.o.map(x => {
-                const lockd = x.lock && !R.open.has(x.id);
-                const cls = R.seen.has(x.id) ? ' seen' : '';
-                return `<button type="button" class="rm-obj${cls}${lockd ? ' lock' : ''}" data-rm="obj" data-id="${esc(x.id)}">${esc(x.n)}</button>`;
-            }).join('');
+        const stepInfo = () => api.info('me', `第 ${R.steps} 步`);
+
+        /* 场景：门 + 物件卡片 */
+        function drawScene() {
+            const sc = el.querySelector('[data-scene]');
+            if (!sc || !R) return;
+            if (R.mode) { drawLock(sc); return; }
+            sc.classList.remove('locking');
+            el.querySelector('.rm-play')?.classList.remove('locking');
+            sc.innerHTML = `<div class="rm-grid">
+  <button type="button" class="rm-door${R.over ? ' opened' : ''}" data-rm="door"><span class="rm-dimg">${doorSvg(!!R.r.code, R.over)}</span><b>门</b><small>${R.over ? '打开了' : R.r.code ? `${R.r.code.length} 位密码` : '要钥匙'}</small></button>
+  ${R.r.o.map(x => {
+                const locked = x.lock && !R.open.has(x.id);
+                const needs = x.need && !R.items.includes(x.need) && R.tried.has(x.id);
+                const seen = R.seen.has(x.id);
+                return `<button type="button" class="rm-obj${seen ? ' seen' : ''}${R.fresh === x.id ? ' fresh' : ''}" data-rm="obj" data-id="${esc(x.id)}">
+    <i>${svg(pickIco(OBJ, x.n, ICO.look))}</i><b>${esc(x.n)}</b>
+    ${locked ? `<em class="rm-badge lk">${svg(ICO.lock)}</em>` : needs ? `<em class="rm-badge nd">${svg(ICO.lock)}</em>` : seen ? `<em class="rm-badge ok">${svg(ICO.check)}</em>` : '<em class="rm-badge q">?</em>'}
+  </button>`;
+            }).join('')}
+</div>`;
+            R.fresh = '';
+        }
+        /* 密码锁面板 */
+        function drawLock(sc) {
+            const isDoor = R.mode === 'door';
+            const x = isDoor ? null : R.r.o.find(o => o.id === R.mode);
+            const code = String(isDoor ? R.r.code : (x && x.lock) || '');
+            const digits = /^\d+$/.test(code);
+            const n = code.length || 4;
+            sc.classList.add('locking');
+            el.querySelector('.rm-play')?.classList.add('locking');
+            sc.innerHTML = `<div class="rm-lock">
+  <div class="rm-lk-h">${svg(ICO.lock)}<b>${esc(isDoor ? '门' : (x ? x.n : ''))} · ${n} 位密码</b><button type="button" class="rm-lk-x" data-rm="cancel" aria-label="取消">${svg(ICO.close)}</button></div>
+  <div class="rm-slots" data-slots>${Array.from({ length: n }, (_, i) => `<span class="${R.code[i] ? 'on' : ''}">${esc(R.code[i] || '')}</span>`).join('')}</div>
+  ${digits ? `<div class="rm-pad">${[1, 2, 3, 4, 5].map(d => `<button type="button" data-rm="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="fn" data-rm="del" aria-label="删除">${svg(ICO.del)}</button>${[6, 7, 8, 9, 0].map(d => `<button type="button" data-rm="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="go" data-rm="unlock">开</button></div>`
+                : '<div class="rm-sub">在下面输入密码，点「开锁」</div>'}
+</div>`;
+            const row = el.querySelector('[data-inrow]');
+            if (row) row.hidden = digits ? true : false;
         }
         function drawBag() {
             const b = el.querySelector('[data-bag]');
             if (!b) return;
-            b.innerHTML = R.items.length ? `<span class="ga-sub">道具</span>${R.items.map(i => `<span class="rm-it">${esc(i)}</span>`).join('')}` : '<span class="ga-sub">还没有道具</span>';
+            const slots = Math.max(3, R.items.length);
+            b.innerHTML = Array.from({ length: slots }, (_, i) => {
+                const it = R.items[i];
+                return it ? `<span class="rm-it${R.newItem === it ? ' new' : ''}" title="${esc(it)}">${svg(pickIco(ITEM, it, ICO.box))}<small>${esc(it)}</small></span>` : '<span class="rm-it empty"></span>';
+            }).join('');
+            R.newItem = '';
         }
-        function log(kind, text) {
-            const box = el.querySelector('[data-log]');
-            if (!box) return;
-            box.appendChild(api.el(`<div class="ga-msg ${kind}">${esc(text)}</div>`));
-            scrollEnd();
+        /* 旁白卡：显示最新发现；点「记录」可以看全部 */
+        const NOTE_IC = { scene: ICO.look, find: ICO.look, item: ICO.gift, lock: ICO.lock, hint: ICO.bulb, sys: ICO.look, bad: ICO.lock, win: ICO.check };
+        function note(kind, text, act) {
+            R.log.push({ kind, text, act: act || '' });
+            const n = el.querySelector('[data-note]');
+            if (!n) return;
+            n.className = 'rm-note k-' + kind;
+            void n.offsetWidth;
+            n.classList.add('pop');
+            n.innerHTML = `<i>${svg(NOTE_IC[kind] || ICO.look)}</i><div class="rm-nt">${act ? `<small>${esc(act)}</small>` : ''}<p>${esc(text)}</p></div>${R.log.length > 1 ? `<button type="button" class="rm-logb" data-rm="log" aria-label="记录">${svg(ICO.list)}</button>` : ''}`;
         }
-        function scrollEnd() { const body = el.closest('.ga-body'); if (body) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); }
-        function step() { R.steps++; }
+        function showLog() {
+            const n = el.querySelector('[data-note]');
+            if (!n || !R) return;
+            if (n.classList.contains('all')) { const l = R.log[R.log.length - 1]; R.log.pop(); note(l.kind, l.text, l.act); return; }
+            n.className = 'rm-note all';
+            n.innerHTML = `<div class="rm-hist">${R.log.map(l => `<div class="k-${l.kind}">${l.act ? `<small>${esc(l.act)}</small>` : ''}${esc(l.text)}</div>`).join('')}</div><button type="button" class="rm-logb on" data-rm="log" aria-label="收起记录">${svg(ICO.close)}</button>`;
+            const h = n.querySelector('.rm-hist'); h.scrollTop = h.scrollHeight;
+        }
+        function step() { R.steps++; stepInfo(); }
+        function showType(on) {
+            R.typing = on;
+            const row = el.querySelector('[data-inrow]'), b = el.querySelector('[data-rm=type]');
+            if (row) row.hidden = !on;
+            if (b) b.classList.toggle('on', on);
+        }
         function setMode(m) {
-            R.mode = m;
-            const tip = el.querySelector('[data-mtip]'), inp = el.querySelector('[data-q]');
-            tip.hidden = !m;
-            if (m) {
-                el.querySelector('[data-mtxt]').textContent = m === 'door' ? '输入门的密码' : `输入「${R.r.o.find(x => x.id === m)?.n || ''}」的密码`;
-                inp.placeholder = '密码'; inp.setAttribute('inputmode', 'text');
-                el.querySelector('[data-rm=send]').textContent = '开锁';
-                inp.focus();
-            } else {
-                inp.placeholder = '想做什么？比如：翻翻抽屉';
-                el.querySelector('[data-rm=send]').textContent = '行动';
-            }
+            R.mode = m; R.code = '';
+            const inp = el.querySelector('[data-q]'), row = el.querySelector('[data-inrow]');
+            if (row) row.hidden = !R.typing;
+            if (m) { inp.placeholder = '输入密码'; el.querySelector('[data-rm=send]').textContent = '开锁'; }
+            else { inp.placeholder = '想做什么？比如：翻翻抽屉'; el.querySelector('[data-rm=send]').textContent = '行动'; }
+            drawScene();
         }
-        function setBusy(b) { R.busy = b; el.querySelectorAll('[data-bar] button,[data-bar] input,[data-grid] button').forEach(x => { x.disabled = b; }); }
+        function setBusy(b) { R.busy = b; api.turn(b ? 'ta' : 'me'); el.querySelectorAll('[data-dock] button,[data-dock] input,[data-scene] button').forEach(x => { x.disabled = b; }); }
+        function flash(id) { const b = el.querySelector(`[data-rm=obj][data-id="${id}"]`) || (id === 'door' && el.querySelector('[data-rm=door]')); if (b) { b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); } }
+        function shake() { const s = el.querySelector('[data-slots]'); if (s) { s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); } }
 
         function examine(id) {
             const x = R.r.o.find(o => o.id === id);
             if (!x || R.over) return;
-            step();
-            log('me', '调查「' + x.n + '」');
-            if (x.need && !R.items.includes(x.need)) { log('sys', x.nt || `需要「${x.need}」。`); api.say(api.rnd(L.need)); return; }
-            if (x.lock && !R.open.has(x.id)) { log('sys', x.lt || `「${x.n}」上了锁。`); api.say(`这个要密码，${R.flags.size ? '线索里找找？' : '先找找线索吧。'}`); setMode(x.id); return; }
-            if (R.seen.has(x.id) && !x.give) { log('sys', x.t); api.say(api.rnd(L.seen)); return; }
-            reveal(x);
+            step(); flash(id);
+            const act = '调查「' + x.n + '」';
+            if (x.need && !R.items.includes(x.need)) { R.tried.add(x.id); note('bad', x.nt || `需要「${x.need}」。`, act); api.say(api.rnd(L.need)); drawScene(); return; }
+            if (x.lock && !R.open.has(x.id)) { note('lock', x.lt || `「${x.n}」上了锁。`, act); api.say(`这个要密码，${R.flags.size ? '线索里找找？' : '先找找线索吧。'}`); setMode(x.id); return; }
+            if (R.seen.has(x.id) && !x.give) { note('find', x.t, act); api.say(api.rnd(L.seen)); return; }
+            reveal(x, act);
         }
-        function reveal(x) {
+        function reveal(x, act) {
             const first = !R.seen.has(x.id);
             R.seen.add(x.id);
-            log('sys', x.t);
             if (x.f) R.flags.add(x.f);
-            if (x.give && !R.items.includes(x.give)) { R.items.push(x.give); log('sys', `得到道具「${x.give}」`); drawBag(); }
+            let t = x.t;
+            if (x.give && !R.items.includes(x.give)) { R.items.push(x.give); R.newItem = x.give; t += `\n得到道具「${x.give}」`; drawBag(); note('item', t, act); }
+            else note('find', t, act);
             api.say(first && x.ta ? x.ta : api.rnd(L.seen));
-            drawGrid();
+            R.fresh = x.id;
+            if (R.mode) { R.mode = null; setMode(null); } else drawScene();
         }
         function door() {
             if (R.over) return;
-            step();
-            log('me', '去开门');
-            if (R.r.code) { log('sys', R.r.door); setMode('door'); api.say('密码是多少来着？'); return; }
-            if (R.items.includes(R.r.needDoor)) { log('sys', `用「${R.r.needDoor}」开门……`); win(); return; }
-            log('sys', R.r.door || `需要「${R.r.needDoor}」。`);
+            step(); flash('door');
+            if (R.r.code) { note('lock', R.r.door, '去开门'); setMode('door'); api.say('密码是多少来着？'); return; }
+            if (R.items.includes(R.r.needDoor)) { note('win', `用「${R.r.needDoor}」开门……`, '去开门'); win(); return; }
+            note('bad', R.r.door || `需要「${R.r.needDoor}」。`, '去开门');
             api.say(api.rnd(L.need));
         }
         function tryCode(code) {
             code = String(code).replace(/\s/g, '');
             const target = R.mode;
-            setMode(null);
             step();
-            log('me', '输入密码 ' + code);
+            const act = '输入密码 ' + code;
             if (target === 'door') {
-                if (code.toLowerCase() === String(R.r.code).toLowerCase()) { win(); return; }
+                if (code.toLowerCase() === String(R.r.code).toLowerCase()) { R.mode = null; setMode(null); note('win', '咔哒——密码对了！', act); win(); return; }
             } else {
                 const x = R.r.o.find(o => o.id === target);
-                if (x && code.toLowerCase() === String(x.lock).toLowerCase()) { R.open.add(x.id); log('sys', '咔哒，锁开了。'); reveal(x); return; }
+                if (x && code.toLowerCase() === String(x.lock).toLowerCase()) { R.open.add(x.id); R.mode = null; setMode(null); reveal(x, act + ' · 锁开了'); return; }
             }
             R.wrong++;
-            log('sys', '密码不对，锁纹丝不动。');
+            note('bad', '密码不对，锁纹丝不动。', act);
             api.say(R.wrong >= 3 ? '要不……点一下提示？' : api.rnd(L.bad));
+            R.code = '';
+            if (R.mode) { drawScene(); shake(); }
+        }
+        function key(k) {
+            if (!R || !R.mode) return;
+            const code = String(R.mode === 'door' ? R.r.code : R.r.o.find(o => o.id === R.mode)?.lock || '');
+            if (R.code.length >= code.length) return;
+            R.code += k;
+            const sl = el.querySelectorAll('[data-slots] span');
+            sl.forEach((s, i) => { s.textContent = R.code[i] || ''; s.classList.toggle('on', !!R.code[i]); });
+            if (R.code.length === code.length) setTimeout(() => { if (R && R.mode && R.code.length === code.length) tryCode(R.code); }, 220);
         }
 
         async function action(t) {
-            step();
             // 直接说密码
             const m = t.match(/([0-9]{2,8})/);
             if (m) {
                 const code = m[1];
-                R.steps--;
                 if (R.r.code && code === R.r.code) { R.mode = 'door'; tryCode(code); return; }
                 const lockObj = R.r.o.find(x => x.lock && !R.open.has(x.id) && code === x.lock);
                 if (lockObj) { R.mode = lockObj.id; tryCode(code); return; }
                 const locked = R.r.o.find(x => x.lock && !R.open.has(x.id) && R.seen.has(x.id)) || R.r.o.find(x => x.lock && !R.open.has(x.id));
-                if (!R.r.code && !locked) { step(); log('me', t); log('sys', '这里好像没有要输密码的地方。'); return; }
+                if (!R.r.code && !locked) { step(); note('sys', '这里好像没有要输密码的地方。', t); return; }
                 R.mode = R.r.code ? 'door' : locked.id;
                 tryCode(code); return;
             }
             // 提到了物件或门
             const hit = R.r.o.find(x => t.includes(x.n) || (x.n.length >= 2 && t.includes(x.n.slice(-2))) || (x.n.length >= 2 && t.includes(x.n.slice(0, 2))));
-            if (hit) { R.steps--; examine(hit.id); return; }
-            if (/门|出口|出去/.test(t)) { R.steps--; door(); return; }
+            if (hit) { examine(hit.id); return; }
+            if (/门|出口|出去/.test(t)) { door(); return; }
             // 交给 TA 说一句
-            log('me', t);
+            step();
             setBusy(true); api.think();
             const state = `房间：${R.r.n}。物件：${R.r.o.map(x => x.n + (R.seen.has(x.id) ? '(已看：' + x.t + ')' : '')).join('；')}。门：${R.r.door}。已有道具：${R.items.join('、') || '无'}。`;
             const o = await api.aiJSON(`你们在玩密室逃脱。${state}\n对方想：「${t}」。如果这个行动其实是在调查某个物件，obj 填那个物件名，否则留空。say 用你的口吻回应一句（25字内，可以吐槽或给点方向，但不要直接说出密码）。\n输出 JSON：{"obj":"","say":"..."}`, null, { maxTokens: 160, quiet });
@@ -2512,7 +2958,7 @@ GA.reg({
             const obj = o && typeof o.obj === 'string' && o.obj.trim() ? R.r.o.find(x => x.n === o.obj.trim() || o.obj.includes(x.n)) : null;
             const say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 60) : '';
             if (obj) { R.steps--; examine(obj.id); return; }
-            log('sys', '没有什么特别的发现。');
+            note('sys', '没有什么特别的发现。', t);
             api.say(say || api.rnd(L.nothing));
         }
 
@@ -2521,7 +2967,7 @@ GA.reg({
             const h = R.r.hints.find(([c]) => !c || (c[0] === '!' ? !has(c.slice(1)) : false));
             const text = h ? h[1] : R.r.hints[R.r.hints.length - 1]?.[1] || '再四处看看吧。';
             R.hints++; st.hints++; saveSt();
-            log('sys', '提示：' + text);
+            note('hint', text, `提示 · 第 ${R.hints} 次`);
             api.say(api.rnd(L.hint) + text);
         }
 
@@ -2534,62 +2980,67 @@ GA.reg({
             if (R.mode) tryCode(t); else action(t);
         }
 
+        const timeStr = () => { const sec = Math.round((Date.now() - R.t0) / 1000); return (sec >= 60 ? Math.floor(sec / 60) + ' 分 ' : '') + (sec % 60) + ' 秒'; };
         async function win() {
             R.over = true;
             st.win++; if (!R.r.ai && !st.done.includes(R.r.id)) st.done.push(R.r.id);
             saveSt();
-            log('sys', R.r.win);
-            end(true);
+            api.turn(null);
+            lockAll();
+            drawScene();
+            const r = R.r, steps = R.steps, hints = R.hints, ts = timeStr();
+            winTimer = setTimeout(() => {
+                if (!api.alive()) return;
+                api.result({ win: true, title: '逃出来了！', sub: `${steps} 步 · ${hints} 次提示 · ${ts}`, html: `<div class="ga-g-room rm-rs"><i>${svg(ICO.check)}</i><p>${esc(r.win)}</p></div>`, again: home, againText: '再来一间' });
+            }, 900);
             api.think();
-            const t = await api.ai(`你们刚刚一起逃出了密室「${R.r.n}」，一共 ${R.steps} 步，用了 ${R.hints} 次提示。用你的口吻说一句庆祝或调侃对方的话，25字以内。`, { maxTokens: 90, quiet: true });
+            const t = await api.ai(`你们刚刚一起逃出了密室「${r.n}」，一共 ${steps} 步，用了 ${hints} 次提示。用你的口吻说一句庆祝或调侃对方的话，25字以内。`, { maxTokens: 90, quiet: true });
             if (!api.alive()) return;
             api.say(t || api.rnd(L.win));
         }
+        function lockAll() { const row = el.querySelector('[data-dock]'); if (row) row.hidden = true; }
         function quit() {
             const b = el.querySelector('[data-rm=quit]');
             if (!quitArm) {
-                quitArm = 1; b.textContent = '确定放弃？'; b.classList.add('arm');
+                quitArm = 1; b.classList.add('arm'); b.querySelector('span').textContent = '确定？';
                 clearTimeout(quitTimer);
-                quitTimer = setTimeout(() => { quitArm = 0; if (b.isConnected) { b.textContent = '放弃'; b.classList.remove('arm'); } }, 3000);
+                quitTimer = setTimeout(() => { quitArm = 0; if (b.isConnected) { b.classList.remove('arm'); b.querySelector('span').textContent = '放弃'; } }, 3000);
                 return;
             }
             quitArm = 0; clearTimeout(quitTimer);
-            R.over = true;
-            const ans = R.r.hints[R.r.hints.length - 1]?.[1] || '';
-            log('sys', '答案：' + ans);
-            end(false);
+            R.over = true; R.mode = null;
+            const ans = R.r.hints.slice(-2).map(h => h[1]).join(' ');
+            note('sys', '答案：' + ans, '放弃');
+            api.turn(null); lockAll(); drawScene();
+            el.querySelectorAll('[data-scene] button').forEach(x => { x.disabled = true; });
+            api.result({ win: false, title: '没逃出去', sub: `${R.steps} 步 · ${R.hints} 次提示 · ${timeStr()}`, html: `<div class="ga-g-room rm-rs"><i>${svg(ICO.bulb)}</i><p>${esc(ans)}</p></div>`, again: home, againText: '再来一间' });
             api.say(api.rnd(L.quit));
-        }
-        function end(ok) {
-            el.querySelector('[data-bar]').hidden = true;
-            el.querySelectorAll('[data-grid] button').forEach(x => { x.disabled = true; });
-            const sec = Math.round((Date.now() - R.t0) / 1000);
-            const e = el.querySelector('[data-end]');
-            e.hidden = false;
-            e.innerHTML = `<div class="rm-res"><b>${ok ? '逃出来了' : '这次没逃出去'}</b><span class="ga-sub">${R.steps} 步 · ${R.hints} 次提示 · ${sec >= 60 ? Math.floor(sec / 60) + ' 分 ' : ''}${sec % 60} 秒</span></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-rm="again">再来一局</button></div>`;
-            scrollEnd();
         }
 
         const onClick = e => {
             const b = e.target.closest('[data-rm]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.rm;
-            if (a === 'ai') makeAI(b);
-            else if (a === 'bank') play(bankRoom());
+            if (a === 'ai') makeAI();
             else if (a === 'pick') play(ROOMS.find(r => r.id === b.dataset.id) || bankRoom());
+            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
             else if (!R) return;
-            else if (a === 'obj') { if (!R.busy) { setMode(null); examine(b.dataset.id); } }
-            else if (a === 'door') { if (!R.busy) { setMode(null); door(); } }
+            else if (a === 'log') showLog();
+            else if (R.over || R.busy) return;
+            else if (a === 'obj') { if (R.mode) setMode(null); examine(b.dataset.id); }
+            else if (a === 'door') { if (R.mode) setMode(null); door(); }
+            else if (a === 'key') key(b.dataset.k);
+            else if (a === 'del') { R.code = R.code.slice(0, -1); key(''); }
+            else if (a === 'unlock') { if (R.code) tryCode(R.code); else shake(); }
             else if (a === 'send') submit();
+            else if (a === 'type') { showType(!R.typing); if (R.typing) el.querySelector('[data-q]').focus(); }
             else if (a === 'cancel') setMode(null);
             else if (a === 'hint') hint();
             else if (a === 'quit') quit();
-            else if (a === 'again') home();
         };
         el.addEventListener('click', onClick);
         home();
-        return () => { clearTimeout(quitTimer); el.removeEventListener('click', onClick); R = null; };
+        return () => { clearTimeout(quitTimer); clearTimeout(winTimer); el.removeEventListener('click', onClick); R = null; };
     },
 });
 })();
@@ -2755,7 +3206,30 @@ const IC = {
     eraser: '<path d="M8.5 19.5h11"/><path d="M4.6 14.6l9-9a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8l-8.3 8.3a2.6 2.6 0 0 1-1.8.8H7.6L4.6 17.4a2 2 0 0 1 0-2.8z"/><path d="M9 10.2l4.8 4.8"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     clear: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    chat: '<path d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+    shuffle: '<path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.6 0 2.7-1.6 3.6-3.5M13 10.5C13.9 8.6 15 7 16.5 7H20M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
 };
+const COLORS = ['#1d1d1f', '#c0574a', '#4f7cac', '#5f9a6e', '#d2a54a'];
+/* 开始页舞台：一个画板、一支笔 */
+const STAGE = `<svg viewBox="0 0 240 150" class="dw-art" aria-hidden="true">
+  <path d="M84 132l-12 16M156 132l12 16M120 132v14" stroke="#c4b391" stroke-width="5" stroke-linecap="round"/>
+  <rect x="50" y="14" width="140" height="118" rx="8" fill="#fff" stroke="#ddd6c9" stroke-width="2"/>
+  <rect x="112" y="6" width="16" height="10" rx="3" fill="#c4b391"/>
+  <g class="dw-doodle" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="160" cy="40" r="11" stroke="#d2a54a" stroke-width="3"/>
+    <path d="M160 22v-5M160 63v-5M178 40h5M137 40h5M173 27l3-3M144 56l3-3M173 53l3 3M144 24l3 3" stroke="#d2a54a" stroke-width="2.4"/>
+    <path d="M74 112V78l26-22 26 22v34z" stroke="#1d1d1f" stroke-width="3"/>
+    <path d="M93 112V92h14v20" stroke="#1d1d1f" stroke-width="3"/>
+    <path d="M136 112c0-14 8-22 8-34" stroke="#5f9a6e" stroke-width="3"/><circle cx="144" cy="72" r="9" stroke="#5f9a6e" stroke-width="3"/>
+    <path d="M62 120h118" stroke="#4f7cac" stroke-width="3"/>
+  </g>
+  <g class="dw-pen" transform="translate(196 62) rotate(35)"><rect x="-5" y="-30" width="10" height="44" rx="2.5" fill="#d2b06b"/><rect x="-5" y="-30" width="10" height="7" rx="2" fill="#c0574a"/><path d="M-5 14l5 10 5-10z" fill="#f1dfb6"/><path d="M-1.6 21l1.6 3 1.6-3z" fill="#1d1d1f"/></g>
+  <g><circle cx="22" cy="54" r="7" fill="#c0574a"/><circle cx="22" cy="76" r="7" fill="#4f7cac"/><circle cx="22" cy="98" r="7" fill="#5f9a6e"/></g>
+</svg>`;
 
 GA.reg({
     id: 'draw', name: '你画我猜', desc: '你画 TA 猜，或 TA 描述你猜', icon: ICON, order: 22,
@@ -2767,63 +3241,68 @@ GA.reg({
         if (!Array.isArray(st.seen)) st.seen = [];
         const saveSt = () => api.store.set('st', st);
         let quiet = false;
-        let mode = api.store.get('mode', 'draw');
         let G = null;          // 当前一局
         let offs = [];         // 画板的事件解绑
 
         const unbind = () => { offs.forEach(f => f()); offs = []; };
-        const scrollEnd = () => { const body = el.closest('.ga-body'); if (body) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); };
         const pick = n => {
             let pool = WORDS.filter(x => !st.seen.includes(x.w));
             if (pool.length < n) { st.seen = []; pool = WORDS.slice(); }
             return api.shuffle(pool).slice(0, n);
         };
         const markSeen = w => { st.seen.push(w); if (st.seen.length > 90) st.seen = st.seen.slice(-90); saveSt(); };
+        const fit = on => el.classList.toggle('dw-fit', on);
+        const seatsIdle = () => { api.turn(null); api.sub('ta', ''); api.info('ta', ''); api.info('me', ''); api.sub('me', `总分 ${st.score}`); };
 
-        /* ---------- 首页 ---------- */
+        /* ---------- 开始页 ---------- */
         function home() {
-            unbind(); G = null;
-            el.innerHTML = `<div class="dw-wrap">
-  <div class="dw-seg"><button type="button" data-dw="mode" data-m="draw" class="${mode === 'draw' ? 'on' : ''}">你画 TA 猜</button><button type="button" data-dw="mode" data-m="guess" class="${mode === 'guess' ? 'on' : ''}">TA 出题你猜</button></div>
-  <div data-pane></div>
+            unbind(); G = null; fit(true); seatsIdle();
+            el.innerHTML = `<div class="dw-menu">
+  <div class="dw-stage">${STAGE}</div>
+  <div class="dw-mcs">
+    <button type="button" class="dw-mc dark" data-dw="pickw"><i>${svg(IC.pen)}</i><b>你画 TA 猜</b><span>TA 猜中 ${st.drawWin} / ${st.drawPlay}</span></button>
+    <button type="button" class="dw-mc" data-dw="gstart"><i>${svg(IC.chat)}</i><b>TA 出题你猜</b><span>总分 ${st.score}</span></button>
+  </div>
+  <div class="dw-rule"><span>画画不许写字，猜词越早分越高</span><button type="button" data-dw="rules">规则</button></div>
+  <div class="dw-rules" data-rules hidden><p><b>你画 TA 猜</b>：挑一个词画出来，画好后给 ${esc(ch)} 最多 3 个提示词，TA 一次次猜，你说对不对。</p><p><b>TA 出题你猜</b>：${esc(ch)} 想一个词，一条条给描述，第 1 条就猜中得 5 分，每多一条少 1 分。</p></div>
 </div>`;
-            pane();
+            api.say(api.rnd(['画画还是猜词？', '今天谁画谁猜？', '我准备好了，来吧。']));
         }
-        function pane() {
-            const p = el.querySelector('[data-pane]');
-            if (mode === 'draw') {
-                const ws = pick(3);
-                p.innerHTML = `<div class="ga-card dw-intro"><b>选一个词画给 ${esc(ch)}</b><p>画完以后给 TA 提示词（最多 3 个，不能写答案），TA 会一步步猜，你来说对不对。</p></div>
-<div class="dw-words">${ws.map(x => `<button type="button" data-dw="word" data-w="${esc(x.w)}"><b>${esc(x.w)}</b><span>${esc(x.k[0])}</span></button>`).join('')}</div>
-<div class="dw-row"><button type="button" class="ga-btn ghost" data-dw="shuffle">换一批</button></div>
-<div class="dw-stat"><span class="ga-pill">TA 猜中 ${st.drawWin} / ${st.drawPlay}</span></div>`;
-                api.say(api.rnd(['画什么好呢？挑一个吧。', '我准备好猜了。']));
-            } else {
-                p.innerHTML = `<div class="ga-card dw-intro"><b>${esc(ch)} 想一个词，你来猜</b><p>TA 会一条条给描述，越早猜中分越高（第 1 条就猜中得 5 分）。猜错一次就多给一条。</p></div>
-<div class="dw-row"><button type="button" class="ga-btn" data-dw="gstart">开始</button></div>
-<div class="dw-stat"><span class="ga-pill">猜中 ${st.guessWin} / ${st.guessPlay}</span><span class="ga-pill">总分 ${st.score}</span></div>`;
-                api.say(api.rnd(['我出题，你敢接吗？', '我想的词可不好猜。']));
-            }
+        /* 选词 */
+        function pickWord() {
+            unbind(); G = null; fit(true); seatsIdle();
+            const ws = pick(3);
+            el.innerHTML = `<div class="dw-pick">
+  <div class="dw-ph"><button type="button" class="dw-back" data-dw="home">${svg(IC.back)}<span>玩法</span></button><b>选一个词画给 ${esc(ch)}</b></div>
+  <div class="dw-words">${ws.map((x, i) => `<button type="button" data-dw="word" data-w="${esc(x.w)}" style="--r:${(i - 1) * 3}deg"><small>${esc(x.k[0])}</small><b>${esc(x.w)}</b><em>${x.w.length} 字</em></button>`).join('')}</div>
+  <button type="button" class="ga-btn ghost dw-shuf" data-dw="shuffle">${svg(IC.shuffle)}<span>换一批</span></button>
+</div>`;
+            api.say(api.rnd(['画什么好呢？挑一个吧。', '挑个难的也行，我能猜到。']));
         }
 
         /* ================= ① 你画 TA 猜 ================= */
         function drawStart(w) {
             const word = WORDS.find(x => x.w === w) || { w, k: [], c: [] };
-            G = { m: 'draw', word, strokes: [], tool: 'pen', hints: [], wrong: [], tries: 0, over: false, busy: false, png: '' };
-            el.innerHTML = `<div class="dw-wrap">
-  <div class="dw-top"><span class="ga-sub">你要画</span><b>${esc(word.w)}</b><span class="dw-gap"></span><span class="ga-sub" data-tip>不要写字哦</span></div>
-  <div class="dw-board" data-board><canvas data-cv></canvas></div>
-  <div class="dw-tools" data-tools>
-    <button type="button" class="dw-tb on" data-dw="tool" data-t="pen" aria-label="笔">${svg(IC.pen)}</button>
-    <button type="button" class="dw-tb" data-dw="tool" data-t="eraser" aria-label="橡皮">${svg(IC.eraser)}</button>
-    <button type="button" class="dw-tb" data-dw="undo" aria-label="撤销">${svg(IC.undo)}</button>
-    <button type="button" class="dw-tb" data-dw="clear" aria-label="清空">${svg(IC.clear)}</button>
-    <span class="dw-gap"></span>
-    <button type="button" class="ga-btn dw-done" data-dw="done">画好了</button>
+            G = { m: 'draw', word, strokes: [], tool: 'pen', color: COLORS[0], hints: [], wrong: [], tries: 0, over: false, busy: false, png: '' };
+            fit(true);
+            el.innerHTML = `<div class="dw-play">
+  <div class="dw-top"><span class="dw-secret">${svg(IC.eye)}你要画<b>${esc(word.w)}</b></span><span class="dw-gap"></span><span class="dw-tip" data-tip>不许写字哦</span></div>
+  <div class="dw-board" data-board><canvas data-cv></canvas>
+    <div class="dw-chips" data-chips></div>
+    <div class="dw-tools" data-tools>
+      <button type="button" class="dw-tb on" data-dw="tool" data-t="pen" aria-label="笔">${svg(IC.pen)}</button>
+      <button type="button" class="dw-tb" data-dw="tool" data-t="eraser" aria-label="橡皮">${svg(IC.eraser)}</button>
+      <span class="dw-sep"></span>
+      ${COLORS.map((c, i) => `<button type="button" class="dw-col${i ? '' : ' on'}" data-dw="color" data-c="${c}" style="--c:${c}" aria-label="颜色"></button>`).join('')}
+      <span class="dw-sep"></span>
+      <button type="button" class="dw-tb" data-dw="undo" aria-label="撤销">${svg(IC.undo)}</button>
+      <button type="button" class="dw-tb" data-dw="clear" aria-label="清空">${svg(IC.clear)}</button>
+    </div>
+    <div class="dw-guess" data-guess hidden></div>
   </div>
-  <div class="ga-log dw-log" data-log></div>
-  <div class="dw-bar" data-bar hidden></div>
+  <div class="dw-bar" data-bar><button type="button" class="ga-btn dw-done" data-dw="done">画好了，让 ${esc(ch)} 猜</button></div>
 </div>`;
+            api.turn('me'); api.sub('ta', '等你画完'); api.info('me', '画画中'); api.sub('me', '');
             api.say(api.rnd(L.drawStart));
             setupCanvas();
         }
@@ -2832,128 +3311,119 @@ GA.reg({
             const cv = el.querySelector('[data-cv]');
             const box = el.querySelector('[data-board]');
             const ctx = cv.getContext('2d');
+            // 笔画坐标存在开局时的画板比例里（宽 = 1），改尺寸时整张等比缩放居中，不变形也不裁掉
             const size = () => {
                 const r = box.getBoundingClientRect();
                 const d = Math.min(2, window.devicePixelRatio || 1);
                 const w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+                if (!G.aspect) G.aspect = h / w;
                 if (cv.width === Math.round(w * d) && cv.height === Math.round(h * d)) return;
                 cv.width = Math.round(w * d); cv.height = Math.round(h * d);
                 redraw();
             };
-            // 笔画用 0~1 坐标存，换尺寸也能重画
+            const view = () => { const W = cv.width, H = cv.height, k = Math.min(W, H / (G.aspect || 1)); return { k, ox: (W - k) / 2, oy: (H - k * (G.aspect || 1)) / 2 }; };
+            const lw = (s, k) => s.e ? 0.07 * k : Math.max(2.5, 0.011 * k);
+            const stroke = (s, from) => {
+                const { k, ox, oy } = view();
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                ctx.strokeStyle = s.e ? '#fff' : (s.c || '#1d1d1f');
+                ctx.lineWidth = lw(s, k);
+                ctx.beginPath();
+                const P = s.p, i0 = Math.max(0, from || 0);
+                ctx.moveTo(ox + P[i0][0] * k, oy + P[i0][1] * k);
+                for (let i = i0 + 1; i < P.length; i++) ctx.lineTo(ox + P[i][0] * k, oy + P[i][1] * k);
+                if (P.length - i0 === 1) ctx.lineTo(ox + P[i0][0] * k + 0.1, oy + P[i0][1] * k + 0.1);
+                ctx.stroke();
+            };
             const redraw = () => {
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-                for (const s of G.strokes) paint(s);
-            };
-            const paint = s => {
-                const W = cv.width, H = cv.height, base = Math.min(W, H);
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                ctx.strokeStyle = s.e ? '#fff' : '#1d1d1f';
-                ctx.lineWidth = s.e ? 0.06 * base : Math.max(2.5, 0.0075 * base);
-                ctx.beginPath();
-                s.p.forEach(([x, y], i) => { if (i) ctx.lineTo(x * W, y * H); else ctx.moveTo(x * W, y * H); });
-                if (s.p.length === 1) ctx.lineTo(s.p[0][0] * W + 0.1, s.p[0][1] * H + 0.1);
-                ctx.stroke();
+                for (const s of G.strokes) stroke(s, 0);
             };
             G.redraw = redraw;
             G.cv = cv;
+            G.view = view;
             let cur = null;
-            const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+            const pt = e => {
+                const r = cv.getBoundingClientRect(), sc = cv.width / r.width, { k, ox, oy } = view();
+                return [((e.clientX - r.left) * sc - ox) / k, ((e.clientY - r.top) * sc - oy) / k];
+            };
             const down = e => {
                 if (!G || G.m !== 'draw' || G.locked) return;
                 e.preventDefault();
                 try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-                cur = { e: G.tool === 'eraser', p: [pt(e)] };
+                cur = { e: G.tool === 'eraser', c: G.color, p: [pt(e)] };
                 G.strokes.push(cur);
-                paint(cur);
+                stroke(cur, 0);
+                el.querySelector('[data-tools]')?.classList.add('dim');
             };
             const move = e => {
                 if (!cur) return;
                 e.preventDefault();
                 const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-                for (const ev of (evs.length ? evs : [e])) cur.p.push(pt(ev));
-                const n = cur.p.length;
-                const W = cv.width, H = cv.height, base = Math.min(W, H);
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                ctx.strokeStyle = cur.e ? '#fff' : '#1d1d1f';
-                ctx.lineWidth = cur.e ? 0.06 * base : Math.max(2.5, 0.0075 * base);
-                ctx.beginPath();
-                const from = cur.p[Math.max(0, n - evs.length - 1)];
-                ctx.moveTo(from[0] * W, from[1] * H);
-                for (let i = Math.max(0, n - evs.length); i < n; i++) ctx.lineTo(cur.p[i][0] * W, cur.p[i][1] * H);
-                ctx.stroke();
+                const list = evs.length ? evs : [e];
+                const n0 = cur.p.length;
+                for (const ev of list) cur.p.push(pt(ev));
+                stroke(cur, n0 - 1);
             };
-            const up = () => { cur = null; };
+            const up = () => { cur = null; el.querySelector('[data-tools]')?.classList.remove('dim'); };
             cv.addEventListener('pointerdown', down);
             cv.addEventListener('pointermove', move);
             cv.addEventListener('pointerup', up);
             cv.addEventListener('pointercancel', up);
-            // 画板尽量大，但整块（标题 + 画板 + 工具）要放得进窗口
-            const body = el.closest('.ga-body');
-            const fit = () => {
-                if (!box.isConnected) return;
-                if (box.classList.contains('small')) { box.style.width = box.style.height = ''; return; }
-                const wrap = el.querySelector('.dw-wrap'), top = el.querySelector('.dw-top'), tools = el.querySelector('[data-tools]');
-                const avail = (body ? body.clientHeight : 600) - 28 - (top ? top.offsetHeight : 24) - (tools ? tools.offsetHeight : 40) - 26;
-                const sz = Math.round(Math.max(180, Math.min(wrap ? wrap.clientWidth : 300, 440, avail)));
-                box.style.width = sz + 'px'; box.style.height = sz + 'px';
-            };
-            G.fit = fit;
             const ro = new ResizeObserver(() => size());
             ro.observe(box);
-            const ro2 = new ResizeObserver(() => fit());
-            if (body) ro2.observe(body);
-            ro2.observe(el);
-            offs.push(() => ro2.disconnect());
-            fit();
             offs.push(() => ro.disconnect());
             size();
         }
 
         function toPNG() {
-            // 缩成 192px 的小图（dataURL）
+            // 裁出画了东西的那一块、缩成 200px 的正方形小图（dataURL），给结算卡用
+            const src = G.cv, W = src.width, H = src.height, { k, ox, oy } = G.view();
+            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (const s of G.strokes) if (!s.e) for (const [x, y] of s.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+            if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
+            const cx = ox + (x0 + x1) / 2 * k, cy = oy + (y0 + y1) / 2 * k;
+            const sz = Math.min(W, H, Math.max((x1 - x0) * k, (y1 - y0) * k) * 1.2 + 0.08 * k);
+            const sx = Math.max(0, Math.min(W - sz, cx - sz / 2)), sy = Math.max(0, Math.min(H - sz, cy - sz / 2));
             const s = document.createElement('canvas');
-            const W = 192, src = G.cv;
-            const h = Math.round(W * src.height / src.width);
-            s.width = W; s.height = h;
+            s.width = s.height = 200;
             const c = s.getContext('2d');
-            c.fillStyle = '#fff'; c.fillRect(0, 0, W, h);
-            c.drawImage(src, 0, 0, W, h);
+            c.fillStyle = '#fff'; c.fillRect(0, 0, 200, 200);
+            c.drawImage(src, sx, sy, sz, sz, 0, 0, 200, 200);
             try { return s.toDataURL('image/png'); } catch (e) { return ''; }
         }
-
+        function chips() {
+            const box = el.querySelector('[data-chips]'); if (!box || !G) return;
+            box.innerHTML = G.hints.map(h => `<span class="dw-chip">${esc(h)}</span>`).join('') + G.wrong.map(w => `<span class="dw-chip x">${esc(w)}</span>`).join('');
+        }
         function drawDone() {
             if (!G.strokes.some(s => !s.e && s.p.length)) { api.toast('先画点什么吧'); return; }
             G.locked = true;
             G.png = toPNG();
-            G.small = true;
             el.querySelector('[data-tools]').hidden = true;
-            el.querySelector('[data-board]').classList.add('small');
-            G.fit();
+            el.querySelector('[data-board]').classList.add('locked');
             el.querySelector('[data-tip]').textContent = '画好了';
-            log('sys', `给 ${ch} 一个提示词吧（最多 3 个，不能直接写答案）`);
             showHintBar();
             api.say(api.rnd(['嗯……这画的是啥？给个提示嘛。', '让我仔细看看……给点提示？']));
         }
-        function log(kind, text, html) {
-            const box = el.querySelector('[data-log]');
-            if (!box) return null;
-            const n = api.el(`<div class="ga-msg ${kind}">${html ? text : esc(text)}</div>`);
-            box.appendChild(n); scrollEnd();
-            return n;
-        }
+        const infoDraw = () => { api.info('me', `提示 ${G.hints.length}/3`); api.sub('ta', G.tries ? `猜了 ${G.tries} 次` : '在看你的画'); };
         function showHintBar() {
             const bar = el.querySelector('[data-bar]');
-            bar.hidden = false;
-            bar.innerHTML = `<div class="ga-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="第 ${G.hints.length + 1} 个提示词，比如：${esc(G.word.k[1] || '颜色')}"><button type="button" class="ga-btn" data-dw="hint">提示</button></div>
-<div class="dw-acts"><span class="ga-sub">还能给 ${3 - G.hints.length} 个</span><span class="dw-gap"></span><button type="button" class="dw-link" data-dw="giveup">揭晓答案</button></div>`;
+            api.turn('me'); infoDraw();
+            el.querySelector('[data-guess]').hidden = true;
+            bar.innerHTML = `<div class="dw-dots">${[0, 1, 2].map(i => `<i class="${i < G.hints.length ? 'used' : ''}"></i>`).join('')}<span>第 ${G.hints.length + 1} 个提示词，不能写答案</span><button type="button" class="dw-link" data-dw="giveup">${svg(IC.eye)}揭晓</button></div>
+<div class="dw-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="比如：${esc(G.word.k[1] || '颜色')}"><button type="button" class="ga-btn" data-dw="hint">提示</button></div>`;
             const inp = bar.querySelector('[data-q]');
             inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendHint(); } });
         }
-        function showJudgeBar() {
-            const bar = el.querySelector('[data-bar]');
-            bar.innerHTML = `<div class="dw-judge"><span>${esc(ch)} 猜得对吗？</span><button type="button" class="ga-btn" data-dw="yes">对</button><button type="button" class="ga-btn ghost" data-dw="no">不对</button></div>`;
+        function showJudge(g, say) {
+            const gb = el.querySelector('[data-guess]');
+            gb.hidden = false;
+            gb.innerHTML = `<small>${esc(ch)} 猜</small><b>${esc(g)}</b>${say ? `<span>${esc(say)}</span>` : ''}`;
+            gb.classList.remove('pop'); void gb.offsetWidth; gb.classList.add('pop');
+            el.querySelector('[data-bar]').innerHTML = `<div class="dw-judge"><button type="button" class="ga-btn ghost" data-dw="no">不对</button><button type="button" class="ga-btn" data-dw="yes">猜对了！</button></div>`;
+            api.turn('me');
         }
         async function sendHint() {
             if (G.busy || G.over) return;
@@ -2962,34 +3432,27 @@ GA.reg({
             if (!h) { inp.focus(); return; }
             if (norm(h).includes(norm(G.word.w)) || (G.word.w.length >= 2 && [...G.word.w].filter(c => h.includes(c)).length >= Math.min(2, G.word.w.length))) { api.toast('提示里不能有答案的字'); return; }
             inp.value = '';
-            G.hints.push(h);
-            log('me', '提示：' + h);
+            G.hints.push(h); chips(); infoDraw();
             G.busy = true;
-            el.querySelector('[data-bar]').innerHTML = '';
-            api.think();
-            const row = log('ta', '<span class="ga-dots"><i></i><i></i><i></i></span>', true);
+            el.querySelector('[data-bar]').innerHTML = `<div class="dw-wait"><span class="ga-dots"><i></i><i></i><i></i></span>${esc(ch)} 在猜</div>`;
+            const gb = el.querySelector('[data-guess]');
+            gb.hidden = false; gb.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>';
+            api.think(); api.turn('ta');
             const o = await api.aiJSON(`你们在玩「你画我猜」。你看不清对方的画，只能根据对方陆续给的提示词猜一个常见的词（物品、动物、食物、自然、职业等）。\n对方给的提示词：${G.hints.map(x => '「' + x + '」').join('、')}。${G.wrong.length ? '你已经猜错过：' + G.wrong.join('、') + '，不要再猜这些。' : ''}\n猜一个词，再用你的口吻说一句（20字以内）。\n输出 JSON：{"guess":"词","say":"..."}`, null, { maxTokens: 140, quiet });
-            if (!api.alive() || !G) return;
+            if (!api.alive() || !G || G.m !== 'draw') return;
             G.busy = false;
             let g = o && typeof o.guess === 'string' ? o.guess.trim().replace(/[「」"]/g, '').slice(0, 10) : '';
             let say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 50) : '';
             if (!g || G.wrong.includes(g)) { if (o == null) quiet = true; g = localGuess(G.hints, G.wrong, G.word.w); say = ''; }
             if (!say) say = api.rnd([`是「${g}」吗？`, `我猜……「${g}」！`, `这个……「${g}」？`]);
-            G.tries++; G.last = g;
-            row.innerHTML = `<span class="dw-guess">${esc(g)}</span><span>${esc(say)}</span>`;
+            G.tries++; G.last = g; infoDraw();
             api.say(say);
-            showJudgeBar();
-            scrollEnd();
+            showJudge(g, '');
         }
-        async function judge(ok) {
+        function judge(ok) {
             if (G.busy || G.over) return;
-            if (ok) {
-                log('sys', `猜中了！用了 ${G.hints.length} 个提示`);
-                endDraw(true);
-                return;
-            }
-            G.wrong.push(G.last);
-            log('sys', '不对');
+            if (ok) { endDraw(true); return; }
+            G.wrong.push(G.last); chips();
             if (G.hints.length >= 3) { endDraw(false); return; }
             api.say(api.rnd(['啊？不是吗……再给个提示！', '可恶，再来。', '那你再提示一下嘛。']));
             showHintBar();
@@ -2998,29 +3461,34 @@ GA.reg({
             G.over = true;
             st.drawPlay++; if (win) st.drawWin++;
             markSeen(G.word.w); saveSt();
-            const bar = el.querySelector('[data-bar]');
-            bar.hidden = false;
-            bar.innerHTML = `<div class="dw-end">${G.png ? `<img src="${G.png}" alt="">` : ''}<div><b>${win ? esc(ch) + ' 猜中了' : '没猜中'}</b><span class="ga-sub">答案：${esc(G.word.w)}</span></div></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-dw="again">再画一题</button><button type="button" class="ga-btn ghost" data-dw="home">换个玩法</button></div>`;
-            scrollEnd();
+            api.turn(null); api.info('me', '');
+            el.querySelector('[data-bar]').innerHTML = '';
+            const word = G.word.w, hints = G.hints.length, png = G.png;
+            api.result({
+                win, title: win ? '被猜中啦！' : '没猜中',
+                sub: win ? `${ch} 猜了 ${G.tries} 次 · 用了 ${hints} 个提示` : `${ch} 猜了 ${G.tries} 次都没猜到`,
+                html: `<div class="ga-g-draw dw-rs">${png ? `<img src="${png}" alt="">` : ''}<div><small>答案</small><b>${esc(word)}</b></div></div>`,
+                again: pickWord, againText: '再画一题',
+            });
             api.think();
-            const t = await api.ai(win ? `你们在玩你画我猜，对方画了「${G.word.w}」，你猜中了。开心地说一句，20字以内。` : `你们在玩你画我猜，对方画的是「${G.word.w}」，你给了 3 次都没猜中。用你的口吻说一句（可以撒娇或吐槽画得太抽象），20字以内。`, { maxTokens: 80, quiet: true });
+            const t = await api.ai(win ? `你们在玩你画我猜，对方画了「${word}」，你猜中了。开心地说一句，20字以内。` : `你们在玩你画我猜，对方画的是「${word}」，你没猜中。用你的口吻说一句（可以撒娇或吐槽画得太抽象），20字以内。`, { maxTokens: 80, quiet: true });
             if (!api.alive()) return;
             api.say(t || api.rnd(win ? L.guessRight : L.guessLost));
         }
 
         /* ================= ② TA 出题你猜 ================= */
+        const pts = () => Math.max(1, 6 - G.shown);
         async function guessStart() {
-            unbind();
+            unbind(); fit(true);
             const word = pick(1)[0];
-            G = { m: 'guess', word, clues: [], shown: 0, tries: 0, over: false, busy: true };
-            el.innerHTML = `<div class="dw-wrap">
-  <div class="dw-top"><span class="ga-sub">${esc(ch)} 想了一个</span><b>${word.w.length} 个字</b><span class="ga-sub">的词</span><span class="dw-gap"></span><span class="ga-sub" data-pts></span></div>
-  <div class="ga-log dw-log" data-log></div>
+            G = { m: 'guess', word, clues: [], shown: 0, tries: 0, wrong: [], over: false, busy: true };
+            el.innerHTML = `<div class="dw-play dw-gplay">
+  <div class="dw-wordcard"><div class="dw-blank">${[...word.w].map(() => '<i></i>').join('')}</div><span>${esc(ch)} 想了一个 ${word.w.length} 字的词</span><em data-pts></em></div>
+  <div class="dw-clues" data-clues><div class="dw-loading"><span class="ga-dots"><i></i><i></i><i></i></span>${esc(ch)} 在想题</div></div>
+  <div class="dw-chips static" data-wrong></div>
   <div class="dw-bar" data-bar></div>
 </div>`;
-            api.think();
-            const row = log('ta', '<span class="ga-dots"><i></i><i></i><i></i></span>', true);
+            api.think(); api.turn('ta'); api.sub('ta', '出题人'); api.info('me', '');
             const o = await api.aiJSON(`你们在玩「你画我猜」的猜词环节。你心里想的词是「${word.w}」（对方不知道）。请给出 4 条描述提示，从很模糊到比较明显，每条 20 字以内，用你的口吻，绝对不能出现「${word.w}」这个词或其中的字。\n输出 JSON：{"clues":["...","...","...","..."]}`, null, { maxTokens: 300, quiet });
             if (!api.alive() || !G || G.m !== 'guess') return;
             let clues = o && Array.isArray(o.clues) ? o.clues.map(x => String(x || '').trim().slice(0, 40)).filter(x => x && ![...word.w].some(c => x.includes(c))) : [];
@@ -3028,25 +3496,30 @@ GA.reg({
             G.clues = clues.slice(0, 4);
             if (G.clues.length < 4) G.clues.push(`最后一条：第一个字是「${word.w[0]}」`);
             G.busy = false;
-            row.remove();
             api.say(api.rnd(L.clueStart));
+            el.querySelector('[data-clues]').innerHTML = G.clues.map((c, i) => `<div class="dw-clue back" data-i="${i}"><span>${i + 1}</span><p></p></div>`).join('');
             nextClue();
             const bar = el.querySelector('[data-bar]');
-            bar.innerHTML = `<div class="ga-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="你猜是……"><button type="button" class="ga-btn" data-dw="gsend">猜</button></div>
-<div class="dw-acts"><span class="ga-sub" data-left></span><span class="dw-gap"></span><button type="button" class="dw-link" data-dw="more">再给条提示</button><button type="button" class="dw-link" data-dw="gquit">不猜了</button></div>`;
+            bar.innerHTML = `<div class="dw-in"><input type="text" maxlength="12" enterkeyhint="send" autocomplete="off" data-q placeholder="你猜是……"><button type="button" class="ga-btn" data-dw="gsend">猜</button></div>
+<div class="dw-acts"><button type="button" class="dw-act" data-dw="more">${svg(IC.plus)}再给条提示</button><button type="button" class="dw-act ghost" data-dw="gquit">${svg(IC.flag)}不猜了</button></div>`;
             bar.querySelector('[data-q]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendGuess(); } });
+            api.turn('me');
             updLeft();
         }
-        const pts = () => Math.max(1, 6 - G.shown);
         function updLeft() {
-            const l = el.querySelector('[data-left]'); if (l) l.textContent = `提示 ${G.shown}/${G.clues.length}`;
-            const p = el.querySelector('[data-pts]'); if (p) p.textContent = `猜中得 ${pts()} 分`;
+            const p = el.querySelector('[data-pts]'); if (p) p.textContent = G.over ? '' : `猜中 +${pts()}`;
+            api.info('me', G.over ? '' : `可得 ${pts()} 分`);
+            api.sub('ta', `提示 ${G.shown}/${G.clues.length}`);
             const m = el.querySelector('[data-dw=more]'); if (m) m.disabled = G.shown >= G.clues.length;
         }
         function nextClue() {
             if (G.shown >= G.clues.length) return false;
-            const c = G.clues[G.shown++];
-            log('ta', `<small class="dw-n">提示 ${G.shown}</small>${esc(c)}`, true);
+            const i = G.shown++;
+            const c = el.querySelector(`.dw-clue[data-i="${i}"]`);
+            if (c) { c.classList.remove('back'); c.classList.add('flip'); c.querySelector('p').textContent = G.clues[i]; }
+            el.querySelectorAll('.dw-clue').forEach(x => x.classList.toggle('cur', x === c));
+            const box = el.querySelector('[data-clues]');
+            if (c && box) requestAnimationFrame(() => { box.scrollTop = Math.max(0, c.offsetTop + c.offsetHeight - box.clientHeight + 4); });
             updLeft();
             return true;
         }
@@ -3057,8 +3530,9 @@ GA.reg({
             if (!g) { inp.focus(); return; }
             inp.value = '';
             G.tries++;
-            log('me', g);
             if (same(g, G.word.w)) { endGuess(true); return; }
+            G.wrong.push(g);
+            el.querySelector('[data-wrong]').innerHTML = G.wrong.map(w => `<span class="dw-chip x">${esc(w)}</span>`).join('');
             if (G.shown >= G.clues.length) { endGuess(false); return; }
             api.say(api.rnd(L.wrong));
             nextClue();
@@ -3069,15 +3543,20 @@ GA.reg({
             const p = win ? pts() : 0;
             st.guessPlay++; if (win) { st.guessWin++; st.score += p; }
             markSeen(G.word.w); saveSt();
-            const bar = el.querySelector('[data-bar]');
-            bar.innerHTML = `<div class="dw-end"><div><b>${win ? '猜中了 · +' + p + ' 分' : '没猜中'}</b><span class="ga-sub">答案：${esc(G.word.w)} · 总分 ${st.score}</span></div></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-dw="gstart">再来一题</button><button type="button" class="ga-btn ghost" data-dw="home">换个玩法</button></div>`;
-            const pe = el.querySelector('[data-pts]'); if (pe) pe.textContent = '';
-            scrollEnd();
+            api.turn(null); updLeft(); api.sub('me', `总分 ${st.score}`);
+            el.querySelectorAll('.dw-blank i').forEach((x, i) => { x.textContent = G.word.w[i]; x.classList.add('on'); });
+            el.querySelector('[data-bar]').innerHTML = '';
+            const word = G.word.w, shown = G.shown;
+            api.result({
+                win, title: win ? `猜中了 +${p}` : '没猜中',
+                sub: win ? `看了 ${shown} 条提示 · 总分 ${st.score}` : `总分 ${st.score}`,
+                html: `<div class="ga-g-draw dw-rs"><div class="dw-rs-w">${[...word].map(c => `<i>${esc(c)}</i>`).join('')}</div></div>`,
+                again: guessStart, againText: '再来一题',
+            });
             api.think();
-            const t = await api.ai(win ? `你们在玩猜词，你想的词是「${G.word.w}」，对方看了 ${G.shown} 条提示就猜中了。用你的口吻夸一句或假装不服气，20字以内。` : `你们在玩猜词，你想的词是「${G.word.w}」，对方没猜中。用你的口吻公布答案并说一句，20字以内。`, { maxTokens: 80, quiet: true });
+            const t = await api.ai(win ? `你们在玩猜词，你想的词是「${word}」，对方看了 ${shown} 条提示就猜中了。用你的口吻夸一句或假装不服气，20字以内。` : `你们在玩猜词，你想的词是「${word}」，对方没猜中。用你的口吻公布答案并说一句，20字以内。`, { maxTokens: 80, quiet: true });
             if (!api.alive()) return;
-            api.say(t || api.rnd(win ? L.youWin : L.youLose).replace('{w}', G.word.w));
+            api.say(t || api.rnd(win ? L.youWin : L.youLose).replace('{w}', word));
         }
 
         /* ---------- 事件 ---------- */
@@ -3085,21 +3564,21 @@ GA.reg({
             const b = e.target.closest('[data-dw]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.dw;
-            if (a === 'mode') { mode = b.dataset.m; api.store.set('mode', mode); el.querySelectorAll('[data-dw=mode]').forEach(x => x.classList.toggle('on', x === b)); pane(); }
-            else if (a === 'shuffle') pane();
+            if (a === 'pickw' || a === 'shuffle') pickWord();
+            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
             else if (a === 'word') drawStart(b.dataset.w);
             else if (a === 'gstart') guessStart();
             else if (a === 'home') home();
             else if (!G) return;
             else if (a === 'tool') { G.tool = b.dataset.t; el.querySelectorAll('[data-dw=tool]').forEach(x => x.classList.toggle('on', x === b)); }
+            else if (a === 'color') { G.color = b.dataset.c; G.tool = 'pen'; el.querySelectorAll('[data-dw=color]').forEach(x => x.classList.toggle('on', x === b)); el.querySelectorAll('[data-dw=tool]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); }
             else if (a === 'undo') { G.strokes.pop(); G.redraw(); }
             else if (a === 'clear') { G.strokes = []; G.redraw(); }
             else if (a === 'done') drawDone();
             else if (a === 'hint') sendHint();
             else if (a === 'yes') judge(true);
             else if (a === 'no') judge(false);
-            else if (a === 'giveup') { if (!G.busy && !G.over) { log('sys', '你揭晓了答案'); endDraw(false); } }
-            else if (a === 'again') { mode = 'draw'; home(); }
+            else if (a === 'giveup') { if (!G.busy && !G.over) endDraw(false); }
             else if (a === 'gsend') sendGuess();
             else if (a === 'more') { if (!G.over && !G.busy && nextClue()) api.say(api.rnd(['好吧，再给你一条。', '这都猜不到？'])); }
             else if (a === 'gquit') { if (!G.over && !G.busy) endGuess(false); }
@@ -3179,11 +3658,30 @@ const TIMES = { 0: '不限时', 20: '20 秒', 40: '40 秒' };
 const LEVELS = { easy: ['简单', 2500], normal: ['普通', 6000], hard: ['困难', 1e9] };
 
 const ICON = '<rect x="3" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13" width="7.5" height="7.5" rx="1.8"/><path d="M10.5 7.25h3.5a3 3 0 0 1 3 3V13"/>';
+const IC = {
+    bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+    sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    same: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>',
+};
+/* 开始页舞台：两排字块，首尾相接 */
+function stageSvg() {
+    const tile = (x, y, c, k) => `<g class="cy-st${k ? ' ' + k : ''}"><rect x="${x}" y="${y}" width="30" height="30" rx="7" fill="${k === 'dk' ? '#2b2b2e' : k === 'hot' ? '#f5ecd6' : '#fff'}" stroke="${k === 'hot' ? '#d9b765' : k === 'dk' ? '#2b2b2e' : '#d8d4c8'}" stroke-width="1.6"/><text x="${x + 15}" y="${y + 21}" text-anchor="middle" font-size="16" font-weight="700" fill="${k === 'dk' ? '#fff' : '#2b2b2e'}">${c}</text></g>`;
+    const r1 = ['一', '心', '一', '意'], r2 = ['意', '气', '风', '发'];
+    return `<svg viewBox="0 0 240 150" class="cy-art" aria-hidden="true">
+  ${r1.map((c, i) => tile(48 + i * 37, 22, c, i === 3 ? 'hot' : '')).join('')}
+  <path d="M174 55v10H63v10" stroke="#c4bba8" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+  ${r2.map((c, i) => tile(48 + i * 37, 78, c, i === 0 ? 'hot' : 'dk')).join('')}
+  <g class="cy-st3"><rect x="48" y="124" width="30" height="22" rx="7" fill="none" stroke="#c4bba8" stroke-width="1.6" stroke-dasharray="4 3"/><text x="63" y="139.5" text-anchor="middle" font-size="13" font-weight="700" fill="#b0a690">发</text></g>
+</svg>`;
+}
 
 GA.reg({
     id: 'idiom', name: '成语接龙', desc: '轮流接成语，接不上就输', icon: ICON, order: 23,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const ch = api.char.name;
         const D = db();
         if (!D) { el.innerHTML = '<div class="ga-empty">成语词库没有加载，重新安装一下扩展试试。</div>'; return; }
@@ -3194,23 +3692,31 @@ GA.reg({
         let G = null, timer = 0, taTimer = 0;
         const stopTimers = () => { clearInterval(timer); clearTimeout(taTimer); timer = 0; taTimer = 0; };
         const py = i => D.sy[D.L[i]] || '';
-        const scrollEnd = () => { const body = el.closest('.ga-body'); if (body) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); };
+        const pyF = i => D.sy[D.F[i]] || '';
+        const chainBox = () => el.querySelector('[data-chain]');
+        const scrollEnd = () => { const b = chainBox(); if (b) requestAnimationFrame(() => { b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); }); };
+        const lvDots = k => [1, 2, 3].map(n => `<i class="${n <= ({ easy: 1, normal: 2, hard: 3 })[k] ? 'on' : ''}"></i>`).join('');
 
-        /* ---------- 设置页 ---------- */
-        function home() {
+        /* ---------- 开始页 ---------- */
+        function home(noSay) {
             stopTimers(); G = null;
-            const seg = (k, opts) => `<div class="cy-seg">${Object.entries(opts).map(([v, t]) => `<button type="button" data-cy="cfg" data-k="${k}" data-v="${v}" class="${String(cfg[k]) === v ? 'on' : ''}">${Array.isArray(t) ? t[0] : t}</button>`).join('')}</div>`;
-            el.innerHTML = `<div class="cy-wrap">
-  <div class="ga-card cy-intro"><b>和 ${esc(ch)} 成语接龙</b><p>${esc(ch)} 先出一个成语，你用它的最后一个字接下一个，轮流来，接不上或超时就输。</p></div>
-  <button type="button" class="ga-btn cy-start" data-cy="start">开始</button>
-  <div class="cy-f"><span>规则</span>${seg('mode', MODES)}</div>
-  <div class="ga-sub cy-tip">${cfg.mode === 'homo' ? '同音：首字和上一条的尾字同音（不论声调）或同字都行。' : '同字：首字必须和上一条的尾字是同一个字。'}</div>
-  <div class="cy-f"><span>限时</span>${seg('time', TIMES)}</div>
-  <div class="cy-f"><span>${esc(ch)} 的水平</span>${seg('level', LEVELS)}</div>
-  <div class="cy-stat"><span class="ga-pill">赢 ${st.win}</span><span class="ga-pill">输 ${st.lose}</span><span class="ga-pill">最长 ${st.best} 轮</span></div>
-  <div class="ga-sub cy-note">词库收了常用成语 ${D.n} 条，不在词库里的不算。</div>
+            el.classList.add('cy-fit');
+            api.turn(null); api.sub('ta', ''); api.info('ta', ''); api.info('me', ''); api.sub('me', `${st.win} 胜 ${st.lose} 负`);
+            el.innerHTML = `<div class="cy-menu">
+  <div class="cy-stage">${stageSvg()}<span class="cy-chip">最长 ${st.best} 轮</span></div>
+  <div class="cy-mcs">
+    <button type="button" class="cy-mc${cfg.mode === 'homo' ? ' on' : ''}" data-cy="mode" data-v="homo"><i>${svg(IC.sound)}</i><b>同音接</b><span>首尾同音就算</span></button>
+    <button type="button" class="cy-mc${cfg.mode === 'same' ? ' on' : ''}" data-cy="mode" data-v="same"><i>${svg(IC.same)}</i><b>同字接</b><span>必须是同一个字</span></button>
+  </div>
+  <div class="cy-opts">
+    <button type="button" class="cy-opt" data-cy="level"><b>${esc(LEVELS[cfg.level][0])}</b><em class="cy-lv">${lvDots(cfg.level)}</em></button>
+    <button type="button" class="cy-opt" data-cy="time">${svg(IC.clock)}<b>${esc(TIMES[cfg.time])}</b></button>
+    <button type="button" class="cy-opt cy-rb" data-cy="rules">规则</button>
+  </div>
+  <button type="button" class="ga-btn cy-go" data-cy="start">开始接龙</button>
+  <div class="cy-rules" data-rules hidden><p>${esc(ch)} 先出一个成语，你用它的最后一个字接下一个，轮流来，接不上、超时或认输就输。同音接：首字和尾字读音相同（不论声调）也可以。词库收了常用成语 ${D.n} 条，不在词库里的不算。点上面的小按钮可以换 ${esc(ch)} 的水平和限时。</p></div>
 </div>`;
-            api.say(api.rnd(['来接龙吗？我词汇量可大了。', '成语接龙，输了的人要听对方一句话。', '今天想玩哪种规则？']));
+            if (!noSay) api.say(api.rnd(['来接龙吗？我词汇量可大了。', '成语接龙，输了的人要听对方一句话。', '今天想玩哪种规则？']));
         }
 
         /* ---------- 对局 ---------- */
@@ -3224,47 +3730,57 @@ GA.reg({
         function start() {
             stopTimers();
             const homo = cfg.mode === 'homo';
-            G = { homo, used: new Set(), chain: [], hints: 3, over: false, turn: 'ta', max: LEVELS[cfg.level][1], left: 0 };
-            el.innerHTML = `<div class="cy-wrap cy-playing">
-  <div class="cy-head"><span class="ga-pill">${MODES[cfg.mode]}</span><span class="ga-pill">${esc(LEVELS[cfg.level][0])}</span>${cfg.time ? `<span class="ga-pill" data-clock>${cfg.time} 秒</span>` : ''}<span class="cy-gap"></span><span class="ga-sub" data-round>第 1 轮</span></div>
-  ${cfg.time ? '<div class="cy-tbar"><i data-tbar></i></div>' : ''}
-  <div class="ga-log cy-log" data-log></div>
-  <div class="cy-end" data-end hidden></div>
-  <div class="cy-bar" data-bar>
-    <div class="cy-need" data-need></div>
-    <div class="ga-in"><input type="text" maxlength="8" enterkeyhint="send" autocomplete="off" data-q placeholder="接一个四字成语"><button type="button" class="ga-btn" data-cy="send">接</button></div>
-    <div class="cy-acts"><button type="button" class="cy-link" data-cy="hint">提示 <em data-hn>3</em></button><span class="cy-gap"></span><button type="button" class="cy-link" data-cy="quit">认输</button></div>
+            G = { homo, used: new Set(), chain: [], who: [], hints: 3, over: false, turn: 'ta', max: LEVELS[cfg.level][1], left: 0 };
+            el.classList.add('cy-fit');
+            el.innerHTML = `<div class="cy-play">
+  <div class="cy-chain" data-chain></div>
+  <div class="cy-dock" data-dock>
+    <div class="cy-row1">
+      <div class="cy-need" data-need></div>
+      <div class="cy-in"><input type="text" maxlength="8" enterkeyhint="send" autocomplete="off" data-q placeholder="接一个四字成语"><button type="button" class="ga-btn" data-cy="send">接</button></div>
+    </div>
+    <div class="cy-row2"><span class="cy-tipb" data-tipb></span><button type="button" class="cy-act" data-cy="hint">${svg(IC.bulb)}提示 <em data-hn>3</em></button><button type="button" class="cy-act ghost" data-cy="quit">${svg(IC.flag)}<span>认输</span></button></div>
   </div>
 </div>`;
             el.querySelector('[data-q]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
+            api.sub('ta', `${MODES[cfg.mode]} · ${LEVELS[cfg.level][0]}`);
+            api.sub('me', '');
             const first = opener(G.max);
             api.say(api.rnd(L.open));
             play('ta', first);
             userTurn();
         }
+        /* 一排四个字块；和上一排之间画一条从尾字拐到首字的连线 */
         function addRow(who, i) {
-            const box = el.querySelector('[data-log]');
+            const box = chainBox();
             const w = D.W[i];
-            box.appendChild(api.el(`<div class="ga-msg ${who === 'me' ? 'me' : 'ta'} cy-w"><b>${esc(w.slice(0, 3))}<u>${esc(w[3])}</u></b><small>${esc(py(i))}</small></div>`));
+            box.querySelectorAll('.cy-row.new').forEach(r => r.classList.remove('new'));
+            if (G.chain.length > 1) box.appendChild(api.el(`<svg class="cy-link" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path d="M88.4 0V8H11.6V16" vector-effect="non-scaling-stroke"/></svg>`));
+            const head = G.chain.length > 1;
+            box.appendChild(api.el(`<div class="cy-row new ${who}">${[...w].map((c, k) => `<span class="cy-t${k === 0 && head ? ' head' : ''}${k === 3 ? ' tail' : ''}" style="--d:${k * 60}ms">${esc(c)}${k === 3 ? `<small>${esc(py(i))}</small>` : k === 0 && head && G.homo ? `<small>${esc(pyF(i))}</small>` : ''}</span>`).join('')}</div>`));
             scrollEnd();
         }
-        function sys(t) { const box = el.querySelector('[data-log]'); if (!box) return; box.appendChild(api.el(`<div class="ga-msg sys">${esc(t)}</div>`)); scrollEnd(); }
         function play(who, i) {
-            G.used.add(i); G.chain.push(i);
+            G.used.add(i); G.chain.push(i); G.who.push(who);
             addRow(who, i);
-            const r = el.querySelector('[data-round]'); if (r) r.textContent = `第 ${Math.ceil((G.chain.length + 1) / 2)} 轮`;
+            api.info('me', `第 ${Math.ceil((G.chain.length + 1) / 2)} 轮`);
         }
-        function need() {
-            const last = G.chain[G.chain.length - 1];
-            const lc = D.W[last][3];
+        const R = 25, CIRC = 2 * Math.PI * R;
+        function need(thinking) {
             const n = el.querySelector('[data-need]');
-            n.innerHTML = `接<b>${esc(lc)}</b><span>${esc(py(last))}</span>${G.homo ? '<i>同音也行</i>' : ''}`;
+            if (!n) return;
+            if (thinking) { n.className = 'cy-need wait'; n.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>'; return; }
+            const last = G.chain[G.chain.length - 1];
+            n.className = 'cy-need' + (cfg.time ? ' timed' : '');
+            n.innerHTML = `${cfg.time ? `<svg viewBox="0 0 60 60" class="cy-ring"><circle cx="30" cy="30" r="${R}" class="bg"/><circle cx="30" cy="30" r="${R}" class="fg" data-ring style="stroke-dasharray:${CIRC};stroke-dashoffset:0"/></svg>` : ''}<b>${esc(D.W[last][3])}</b><small>${esc(py(last))}</small>${cfg.time ? `<em data-sec>${cfg.time}</em>` : ''}`;
         }
         function userTurn() {
             if (!G || G.over) return;
             G.turn = 'me';
-            need();
+            api.turn('me');
+            need(false);
             setBar(true);
+            tipb('');
             const inp = el.querySelector('[data-q]');
             inp.focus();
             if (cfg.time) {
@@ -3274,25 +3790,33 @@ GA.reg({
             }
         }
         function tick() {
-            const c = el.querySelector('[data-clock]'), b = el.querySelector('[data-tbar]');
-            if (c) { c.textContent = `${Math.max(0, G.left)} 秒`; c.classList.toggle('warn', G.left <= 5); }
-            if (b) b.style.width = Math.max(0, G.left / cfg.time * 100) + '%';
+            const r = el.querySelector('[data-ring]'), s = el.querySelector('[data-sec]'), n = el.querySelector('[data-need]');
+            const left = Math.max(0, G.left);
+            if (r) r.style.strokeDashoffset = String(CIRC * (1 - left / cfg.time));
+            if (s) s.textContent = left;
+            if (n) n.classList.toggle('warn', left <= 5);
         }
         function setBar(on) {
-            el.querySelectorAll('[data-bar] input,[data-bar] button').forEach(x => { x.disabled = !on; });
+            el.querySelectorAll('[data-dock] input,[data-dock] button').forEach(x => { x.disabled = !on; });
             const h = el.querySelector('[data-cy=hint]'); if (h && on) h.disabled = G.hints <= 0;
+        }
+        function tipb(html) { const t = el.querySelector('[data-tipb]'); if (t) t.innerHTML = html; }
+        function bad(msg) {
+            tipb(`<span class="bad">${esc(msg)}</span>`);
+            const inp = el.querySelector('[data-q]');
+            if (inp) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); clearTimeout(inp._t); inp._t = setTimeout(() => inp.classList.remove('shake'), 1200); }
         }
         function submit() {
             if (!G || G.over || G.turn !== 'me') return;
             const inp = el.querySelector('[data-q]');
             const w = inp.value.replace(/\s/g, '');
             if (!w) { inp.focus(); return; }
-            if (!/^[\u3400-\u9fff]{4}$/.test(w)) { api.toast('要四个字的成语'); return; }
+            if (!/^[\u3400-\u9fff]{4}$/.test(w)) { bad('要四个字的成语'); return; }
             const i = D.idx[w];
-            if (i == null) { api.toast(`「${w}」不在词库里，换一个`); return; }
-            if (G.used.has(i)) { api.toast(`「${w}」已经用过了`); return; }
+            if (i == null) { bad(`「${w}」不在词库里，换一个`); return; }
+            if (G.used.has(i)) { bad(`「${w}」已经用过了`); return; }
             const prev = G.chain[G.chain.length - 1];
-            if (!linkOk(D, prev, i, G.homo)) { api.toast(`「${w[0]}」接不上「${D.W[prev][3]}」`); return; }
+            if (!linkOk(D, prev, i, G.homo)) { bad(`「${w[0]}」接不上「${D.W[prev][3]}」`); return; }
             inp.value = '';
             clearInterval(timer); timer = 0;
             play('me', i);
@@ -3300,8 +3824,10 @@ GA.reg({
         }
         function taTurn() {
             G.turn = 'ta';
+            api.turn('ta');
             setBar(false);
-            el.querySelector('[data-need]').innerHTML = `<span class="ga-dots"><i></i><i></i><i></i></span><span>${esc(ch)} 在想</span>`;
+            need(true);
+            tipb(`${esc(ch)} 在想…`);
             const prev = G.chain[G.chain.length - 1];
             taTimer = setTimeout(() => {
                 taTimer = 0;
@@ -3311,9 +3837,8 @@ GA.reg({
                 const i = choose(cand);
                 play('ta', i);
                 if (Math.random() < 0.3) api.say(api.rnd(L.good));
-                // 对方已经无路可走：直接判（不用等超时）——只在你也确实接不上时
                 userTurn();
-            }, 500 + Math.random() * 700);
+            }, 600 + Math.random() * 700);
         }
         /* 角色选词：简单=随便挑；普通=偏常用，偶尔使坏；困难=专挑让你难接的 */
         function choose(cand) {
@@ -3337,15 +3862,14 @@ GA.reg({
             G.hints--;
             el.querySelector('[data-hn]').textContent = G.hints;
             if (G.hints <= 0) el.querySelector('[data-cy=hint]').disabled = true;
-            if (!cand.length) { sys('提示：词库里也找不到能接的了……'); api.say('这个……好像真的没得接。'); return; }
-            const i = cand[0];
-            const w = D.W[i];
-            sys(`提示：可以试试「${w[0]}${w[1]}□□」`);
+            if (!cand.length) { tipb('词库里也找不到能接的了……'); api.say('这个……好像真的没得接。'); return; }
+            const w = D.W[cand[0]];
+            tipb(`试试 <b>${esc(w[0])}${esc(w[1])}</b><i>□□</i>`);
             api.say(api.rnd(['给你个提示，别说我欺负你。', '偷偷告诉你开头两个字。']));
         }
         async function taLose() {
             const prev = G.chain[G.chain.length - 1];
-            finish(true, `${ch} 接不上「${D.W[prev][3]}」`);
+            finish(true, `${ch} 接不上「${D.W[prev][3]}」`, '');
             api.think();
             const t = await api.ai(`你们在玩成语接龙，对方出了「${D.W[prev]}」，你实在接不上，认输。用你的口吻说一句（可以不服气、撒娇或夸对方），20字以内。`, { maxTokens: 80, quiet: true });
             if (!api.alive()) return;
@@ -3359,7 +3883,7 @@ GA.reg({
         async function youLose(why) {
             const prev = G.chain[G.chain.length - 1];
             const cand = nextOf(D, prev, G.homo, G.used, null);
-            finish(false, why + (cand.length ? `，其实可以接「${D.W[cand[0]]}」` : ''));
+            finish(false, why, cand.length ? D.W[cand[0]] : '');
             api.think();
             const t = await api.ai(`你们在玩成语接龙，你出了「${D.W[prev]}」，对方${why === '时间到了' ? '超时了' : '认输了'}，你赢了。用你的口吻得意或安慰地说一句，20字以内。`, { maxTokens: 80, quiet: true });
             if (!api.alive()) return;
@@ -3370,38 +3894,44 @@ GA.reg({
             if (!G || G.over) return;
             const b = el.querySelector('[data-cy=quit]');
             if (!quitArm) {
-                quitArm = 1; b.textContent = '确定认输？'; b.classList.add('arm');
+                quitArm = 1; b.classList.add('arm'); b.querySelector('span').textContent = '确定认输？';
                 clearTimeout(quitT);
-                quitT = setTimeout(() => { quitArm = 0; if (b.isConnected) { b.textContent = '认输'; b.classList.remove('arm'); } }, 3000);
+                quitT = setTimeout(() => { quitArm = 0; if (b.isConnected) { b.classList.remove('arm'); b.querySelector('span').textContent = '认输'; } }, 3000);
                 return;
             }
             quitArm = 0; clearTimeout(quitT);
             clearInterval(timer); timer = 0;
             youLose('你认输了');
         }
-        function finish(win, why) {
+        function finish(win, why, could) {
             stopTimers();
             G.over = true;
             const rounds = Math.floor(G.chain.length / 2);
             if (win) st.win++; else st.lose++;
-            if (rounds > st.best) st.best = rounds;
+            const best = rounds > st.best;
+            if (best) st.best = rounds;
             saveSt();
-            sys(why);
-            el.querySelector('[data-bar]').hidden = true;
-            const e = el.querySelector('[data-end]');
-            e.hidden = false;
-            e.innerHTML = `<div class="cy-res"><b>${win ? '你赢了' : '你输了'}</b><span class="ga-sub">接了 ${G.chain.length} 个成语 · 战绩 ${st.win} 胜 ${st.lose} 负 · 最长 ${st.best} 轮</span></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-cy="start">再来一局</button><button type="button" class="ga-btn ghost" data-cy="home">改规则</button></div>`;
-            scrollEnd();
+            api.turn(null);
+            setBar(false);
+            el.querySelector('[data-dock]').hidden = true;
+            el.querySelectorAll('.cy-row.new').forEach(r => r.classList.remove('new'));
+            api.result({
+                win, title: win ? '你赢了' : '你输了',
+                sub: `${why} · 接了 ${G.chain.length} 个成语`,
+                html: `<div class="ga-g-idiom cy-rs"><div><b>${rounds}</b><small>本局轮数${best ? ' · 新纪录' : ''}</small></div><div><b>${st.win}<i>:</i>${st.lose}</b><small>总战绩</small></div><div><b>${st.best}</b><small>最长</small></div></div>${could ? `<div class="ga-g-idiom cy-could">其实可以接 ${[...could].map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}`,
+                again: start, againText: '再来一局',
+            });
         }
 
         const onClick = e => {
             const b = e.target.closest('[data-cy]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.cy;
-            if (a === 'cfg') { const k = b.dataset.k; cfg[k] = k === 'time' ? Number(b.dataset.v) : b.dataset.v; api.store.set('cfg', cfg); home(); }
+            if (a === 'mode') { cfg.mode = b.dataset.v; api.store.set('cfg', cfg); home(true); }
+            else if (a === 'level') { const ks = Object.keys(LEVELS); cfg.level = ks[(ks.indexOf(cfg.level) + 1) % ks.length]; api.store.set('cfg', cfg); home(true); }
+            else if (a === 'time') { const ks = Object.keys(TIMES).map(Number); cfg.time = ks[(ks.indexOf(cfg.time) + 1) % ks.length]; api.store.set('cfg', cfg); home(true); }
+            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
             else if (a === 'start') start();
-            else if (a === 'home') home();
             else if (a === 'send') submit();
             else if (a === 'hint') hint();
             else if (a === 'quit') quit();
@@ -3474,7 +4004,7 @@ const DECK = [];
 MAJOR.forEach((m, i) => DECK.push({ id: 'M' + i, major: true, name: m[0], no: ROMAN[i], kw: m[1], up: m[2], rev: m[3], g: m[4] }));
 SUITS.forEach((s, si) => RANKS.forEach((r, ri) => DECK.push({
     id: 'S' + si + '_' + ri, major: false, suit: si,
-    name: s.n + r[0], no: ri < 10 ? (ri === 0 ? 'A' : String(ri + 1)) : r[0].slice(0, 1),
+    name: s.n + r[0], no: ri < 10 ? (ri === 0 ? 'A' : String(ri + 1)) : ['侍', '骑', '后', '王'][ri - 10],
     kw: `${s.d.replace('和', ' · ')} · ${r[1]}`, up: `${r[2]}。这股力量主要落在${s.d}上。`, rev: `${r[3]}。要多留意${s.d}方面。`, g: s.g,
 })));
 
@@ -3490,88 +4020,163 @@ GA.reg({
     desc: '抽牌，让 TA 为你解读',
     icon: '<rect x="4" y="3.5" width="11" height="16" rx="1.8"/><path d="M9 20.5h8.2a1.8 1.8 0 0 0 1.8-1.8V7"/><path d="M9.5 8.5l1 2.2 2.2.2-1.7 1.5.5 2.2-2-1.2-2 1.2.5-2.2-1.7-1.5 2.2-.2z"/>',
     order: 30,
+    meSeat: false,
     mount(el, api) {
         const { esc, svg } = api;
         const C = api.char.name, U = api.user.name;
-        let st = { q: '', sp: 'three', cards: [], reading: '' };
-        let busy = false;
+        el.style.setProperty('--ga-tint', api.tint || '#ede5dc'); // 外壳切全屏会清掉根上的变量，这里自己挂一份
+        // phase: idle（等洗牌）/ shuffle / deal / flip（等翻牌）/ read（解读）
+        let st = { q: '', sp: api.store.get('sp', 'three'), cards: [], phase: 'idle', reading: '' };
+        let dead = false, ro = null, fullH = 0;
+        const ok = () => api.alive() && !dead;
 
-        const face = c => `<div class="tr-face${c.rev ? ' rev' : ''}"><div class="tr-in">
+        const BACK = `<div class="tr-back"><div class="tr-bin">${svg('<path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z"/><path d="M12 7.5l4.5 4.5-4.5 4.5L7.5 12z"/><circle cx="12" cy="12" r="1.2"/>')}</div></div>`;
+        const EMB = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="34"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return `<line x1="${100 + c * 80}" y1="${100 + s * 80}" x2="${100 + c * (i % 3 ? 88 : 96)}" y2="${100 + s * (i % 3 ? 88 : 96)}"/>`; }).join('')}<path d="M100 40l14 46 46 14-46 14-14 46-14-46-46-14 46-14z"/></svg>`;
+        const face = c => `<div class="tr-face"><div class="tr-in${c.rev ? ' rev' : ''}${c.card.major ? ' major' : ''}">
   <span class="tr-no">${esc(c.card.no)}</span>
   <i class="tr-g">${svg(c.card.g)}</i>
   <b class="tr-nm">${esc(c.card.name)}</b>
 </div></div>`;
-        const back = `<div class="tr-back"><div class="tr-bin">${svg('<path d="M12 3l9 9-9 9-9-9z"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="3" r=".6"/><circle cx="12" cy="21" r=".6"/>')}</div></div>`;
+        const ori = c => `<span class="tr-ori${c.rev ? ' r' : ''}">${c.rev ? '逆位' : '正位'}</span>`;
 
-        function setup() {
-            busy = false;
+        function infos() {
             const n = api.store.get('count', 0);
-            el.innerHTML = `<div class="tr-wrap">
-  <div class="ga-card tr-setup">
-    <div class="tr-lab">想问的事（可以不写）</div>
-    <div class="ga-in"><input type="text" maxlength="60" placeholder="比如：最近的工作会顺利吗" data-q value="${esc(st.q)}"></div>
-    <div class="tr-lab">牌阵</div>
-    <div class="tr-seg">${Object.entries(SPREADS).map(([k, v]) => `<button type="button" data-sp="${k}" class="${st.sp === k ? 'on' : ''}"><b>${k === 'one' ? '单张' : '三张'}</b><span>${esc(v.n)}</span></button>`).join('')}</div>
-    <button type="button" class="ga-btn tr-go" data-act="shuffle">洗牌</button>
-  </div>
-  <div class="tr-deck" aria-hidden="true">${[0, 1, 2].map(() => `<div class="tr-card tr-stack">${back}</div>`).join('')}</div>
-  <div class="ga-sub tr-meta">${n ? `已经占卜 ${n} 次 · 78 张牌，正逆位随机` : '78 张牌，正逆位随机'}</div>
-  ${histHtml()}
-</div>`;
-            api.say(api.rnd(OPEN_LINES));
+            api.sub('ta', '占卜师');
+            api.info('ta', n ? `第 ${n + (st.phase === 'read' ? 0 : 1)} 次` : '');
         }
-        function histHtml() {
-            const h = api.store.get('hist', []);
-            if (!h.length) return '';
-            return `<div class="tr-hist"><div class="tr-lab">最近</div>${h.slice(0, 5).map(x => `<div class="tr-hrow"><span>${esc(x.q || '没有具体问题')}</span><em>${esc(x.cards)}</em></div>`).join('')}</div>`;
+
+        function render() {
+            const pos = SPREADS[st.sp].pos;
+            el.innerHTML = `<div class="tr-wrap ph-${st.phase}">
+  <div class="tr-qrow">
+    <label class="tr-qin">${svg('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.6" r=".5" fill="currentColor"/>')}<input type="text" maxlength="60" placeholder="心里想问的事（可不写）" data-q value="${esc(st.q)}"${st.phase === 'idle' ? '' : ' disabled'}></label>
+    <div class="tr-seg">${Object.keys(SPREADS).map(k => `<button type="button" data-sp="${k}" class="${st.sp === k ? 'on' : ''}"${st.phase === 'idle' ? '' : ' disabled'}>${k === 'one' ? '单张' : '三张'}</button>`).join('')}</div>
+  </div>
+  <div class="tr-table n${pos.length}" data-table>
+    <div class="tr-cloth"></div>
+    <div class="tr-emb">${EMB}</div>
+    <div class="tr-slots" data-slots>${pos.map((p, i) => slotHtml(p, i)).join('')}</div>
+    <div class="tr-deck" data-deck>${st.phase === 'idle' || st.phase === 'shuffle' ? [0, 1, 2, 3, 4, 5].map(i => `<div class="tr-dc" style="--i:${i}">${BACK}</div>`).join('') : ''}</div>
+    <div class="tr-tip" data-tip>${tipText()}</div>
+  </div>
+  <div class="tr-bar" data-bar>${barHtml()}</div>
+  <div class="tr-read" data-read></div>
+</div>`;
+            bindFit();
+            infos();
+        }
+        function slotHtml(p, i) {
+            const c = st.cards[i];
+            return `<div class="tr-slot" data-slot="${i}">
+  <div class="tr-pos">${esc(p)}</div>
+  <div class="tr-frame">${c ? `<button type="button" class="tr-card${c.open ? ' open' : ''}" data-flip="${i}" aria-label="翻开${esc(p)}"><div class="tr-flip">${BACK}${face(c)}</div></button>` : ''}</div>
+  <div class="tr-cap" data-cap="${i}">${c && c.open ? `<b>${esc(c.card.name)}</b>${ori(c)}` : ''}</div>
+</div>`;
+        }
+        function tipText() {
+            if (st.phase === 'idle') return '78 张牌 · 正逆位随机';
+            if (st.phase === 'flip') return st.cards.length > 1 ? '点牌翻开' : '点牌翻开';
+            return '';
+        }
+        function barHtml() {
+            if (st.phase === 'idle') return `<button type="button" class="ga-btn tr-go" data-act="shuffle">洗牌 · 抽${st.sp === 'one' ? '一' : '三'}张</button>`;
+            if (st.phase === 'flip') return st.cards.length > 1 ? '<button type="button" class="ga-btn ghost tr-go" data-act="all">全部翻开</button>' : '';
+            return '';
+        }
+
+        /* 牌的尺寸跟着牌桌大小走 */
+        function fit() {
+            const t = el.querySelector('[data-table]');
+            if (!t) return;
+            const n = SPREADS[st.sp].pos.length;
+            const W = t.clientWidth, H = t.clientHeight;
+            const pad = Math.max(12, Math.min(W, H) * 0.06);
+            const gap = Math.max(10, W * 0.045);
+            const lab = 46; // 上面位置名 + 下面牌名
+            let cw = Math.min((W - pad * 2 - gap * (n - 1)) / n, (H - pad * 2 - lab) / 1.68, n === 1 ? 190 : 170);
+            cw = Math.max(48, Math.floor(cw));
+            t.style.setProperty('--cw', cw + 'px');
+            t.style.setProperty('--gap', gap + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            const t = el.querySelector('[data-table]');
+            if (!t) return;
+            if (st.phase === 'read' && fullH) t.style.height = Math.max(200, Math.round(fullH * 0.62)) + 'px';
+            fit();
+            if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(t); }
         }
 
         async function doShuffle() {
-            if (busy) return;
-            busy = true;
+            if (st.phase !== 'idle') return;
             const qi = el.querySelector('[data-q]');
             st.q = qi ? qi.value.trim() : '';
-            const deck = el.querySelector('.tr-deck');
+            st.phase = 'shuffle';
+            el.querySelectorAll('[data-q],[data-sp]').forEach(x => { x.disabled = true; });
+            const bar = el.querySelector('[data-bar]'); if (bar) bar.innerHTML = '<button type="button" class="ga-btn tr-go" disabled>洗牌中…</button>';
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
+            const deck = el.querySelector('[data-deck]');
             if (deck) deck.classList.add('shuf');
-            api.say('洗牌中……');
-            await api.sleep(1100);
-            if (!api.alive()) return;
+            api.say(st.q ? '想着你的问题……' : '洗牌中，心里默念就好。');
+            await api.sleep(1300);
+            if (!ok()) return;
             const pos = SPREADS[st.sp].pos;
             st.cards = api.shuffle(DECK).slice(0, pos.length).map((card, i) => ({ card, rev: Math.random() < 0.38, pos: pos[i], open: false }));
-            st.reading = '';
-            busy = false;
-            table();
-            api.say(pos.length > 1 ? '三张牌，点一下就会翻开。' : '就是这张了，翻开看看。');
+            st.phase = 'deal';
+            await deal();
+            if (!ok()) return;
+            st.phase = 'flip';
+            const b2 = el.querySelector('[data-bar]'); if (b2) b2.innerHTML = barHtml();
+            const t2 = el.querySelector('[data-tip]'); if (t2) t2.textContent = tipText();
+            el.querySelector('[data-table]')?.classList.add('ready');
+            api.say(pos.length > 1 ? '三张牌，一张一张翻开吧。' : '就是这张了，翻开看看。');
         }
 
-        function table() {
-            el.innerHTML = `<div class="tr-wrap">
-  ${st.q ? `<div class="tr-qq">「${esc(st.q)}」</div>` : ''}
-  <div class="tr-row n${st.cards.length}">${st.cards.map((c, i) => `<div class="tr-slot">
-    <div class="tr-pos">${esc(c.pos)}</div>
-    <button type="button" class="tr-card${c.open ? ' open' : ''}" data-flip="${i}" aria-label="翻开${esc(c.pos)}"><div class="tr-flip">${back}${face(c)}</div></button>
-    <div class="tr-cap" data-cap="${i}">${c.open ? capHtml(c) : '<span class="ga-sub">点牌翻开</span>'}</div>
-  </div>`).join('')}</div>
-  <div class="tr-actions ga-actions" data-acts>${st.cards.every(c => c.open) ? '' : '<button type="button" class="ga-btn ghost" data-act="all">全部翻开</button>'}</div>
-  <div data-read></div>
-</div>`;
+        // 牌从牌堆飞到牌阵的虚线框里
+        async function deal() {
+            const deck = el.querySelector('[data-deck]');
+            const dr = deck ? deck.getBoundingClientRect() : null;
+            deck?.classList.remove('shuf');
+            for (let i = 0; i < st.cards.length; i++) {
+                const fr = el.querySelector(`[data-slot="${i}"] .tr-frame`);
+                if (!fr) continue;
+                fr.innerHTML = `<button type="button" class="tr-card" data-flip="${i}" aria-label="翻开${esc(st.cards[i].pos)}"><div class="tr-flip">${BACK}${face(st.cards[i])}</div></button>`;
+                const card = fr.firstElementChild;
+                if (dr) {
+                    const r = fr.getBoundingClientRect();
+                    card.style.setProperty('--dx', (dr.left + dr.width / 2 - r.left - r.width / 2) + 'px');
+                    card.style.setProperty('--dy', (dr.top + dr.height / 2 - r.top - r.height / 2) + 'px');
+                }
+                card.classList.add('deal');
+                const top = deck && deck.lastElementChild; if (top) top.remove();
+                await api.sleep(230);
+                if (!ok()) return;
+            }
+            if (deck) { deck.classList.add('gone'); }
+            await api.sleep(320);
+            if (deck && ok()) deck.innerHTML = '';
         }
-        const capHtml = c => `<b>${esc(c.card.name)}</b><span class="tr-ori ${c.rev ? 'r' : ''}">${c.rev ? '逆位' : '正位'}</span>`;
 
         async function flip(i) {
+            if (st.phase !== 'flip') return;
             const c = st.cards[i];
             if (!c || c.open) return;
             c.open = true;
             const b = el.querySelector(`[data-flip="${i}"]`);
-            if (b) b.classList.add('open');
+            if (b) { b.classList.remove('deal'); b.classList.add('open'); }
             const cap = el.querySelector(`[data-cap="${i}"]`);
-            setTimeout(() => { if (api.alive() && cap) cap.innerHTML = capHtml(c); }, 350);
+            setTimeout(() => { if (ok() && cap) cap.innerHTML = `<b>${esc(c.card.name)}</b>${ori(c)}`; }, 380);
             if (st.cards.every(x => x.open)) {
-                const acts = el.querySelector('[data-acts]');
-                if (acts) acts.innerHTML = '';
-                await api.sleep(650);
-                if (!api.alive()) return;
+                st.phase = 'reveal';
+                const bar = el.querySelector('[data-bar]'); if (bar) bar.innerHTML = '';
+                const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
+                el.querySelector('[data-table]')?.classList.remove('ready');
+                await api.sleep(900);
+                if (!ok()) return;
                 read();
+            } else if (st.cards.length > 1) {
+                const left = st.cards.filter(x => !x.open).length;
+                const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = `还有 ${left} 张`;
             }
         }
 
@@ -3585,47 +4190,70 @@ GA.reg({
         }
 
         async function read() {
+            const t0 = el.querySelector('[data-table]');
+            fullH = t0 ? t0.clientHeight : 0;
+            st.phase = 'read';
+            const wrap = el.querySelector('.tr-wrap');
+            if (wrap) { wrap.classList.remove('ph-reveal', 'ph-flip'); wrap.classList.add('ph-read'); }
+            bindFit();
             const box = el.querySelector('[data-read]');
             if (!box) return;
-            box.innerHTML = `<div class="ga-card tr-mean">${st.cards.map(c => `<div class="tr-mrow">
-  <div class="tr-mh"><b>${esc(c.pos)} · ${esc(c.card.name)}</b><span class="tr-ori ${c.rev ? 'r' : ''}">${c.rev ? '逆位' : '正位'}</span></div>
-  <div class="tr-kw">${esc(c.card.kw)}</div>
-  <p>${esc(c.rev ? c.card.rev : c.card.up)}</p>
-</div>`).join('')}</div>
-<div class="ga-card tr-read"><div class="tr-rh">${api.avatar('ta')}<b>${esc(C)} 的解读</b></div><div class="tr-rt" data-rt><span class="ga-dots"><i></i><i></i><i></i></span></div></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-act="again">再抽一次</button></div>`;
+            box.innerHTML = `<div class="tr-rcard">
+  ${st.q ? `<div class="tr-rq">「${esc(st.q)}」</div>` : ''}
+  <div class="tr-rows">${st.cards.map(c => `<div class="tr-mrow"><i class="tr-th${c.rev ? ' rev' : ''}">${svg(c.card.g)}</i><div class="tr-mb">
+    <div class="tr-mh"><em>${esc(c.pos)}</em><b>${esc(c.card.name)}</b>${ori(c)}</div>
+    <div class="tr-kw">${esc(c.card.kw)}</div>
+    <p>${esc(c.rev ? c.card.rev : c.card.up)}</p>
+  </div></div>`).join('')}</div>
+  <div class="tr-say"><div class="tr-sh">${svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')}<b>${esc(C)} 的解读</b></div><div class="tr-rt" data-rt><span class="ga-dots"><i></i><i></i><i></i></span></div></div>
+  <button type="button" class="ga-btn tr-go" data-act="again">再抽一次</button>
+</div>`;
+            setTimeout(() => { if (ok()) box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
             api.think();
             const desc = st.cards.map(c => `${c.pos}：${c.card.name}（${c.rev ? '逆位' : '正位'}，${c.card.kw}；牌义：${c.rev ? c.card.rev : c.card.up}）`).join('\n');
             const task = `${U}请你帮忙看塔罗。${st.q ? `问题是：「${st.q}」。` : '没有具体问题，想看看最近的运势。'}\n用的是「${SPREADS[st.sp].n}」牌阵，抽到：\n${desc}\n` +
                 `请用你自己的口吻和性格给${U}解牌：${st.cards.length > 1 ? '按顺序每张牌说一两句，再把三张串起来' : '说说这张牌对这个问题意味着什么'}，最后给一句贴心的建议。总共 150 字以内，纯文字，不要标题、列表符号和 markdown。`;
             let t = await api.ai(task, { maxTokens: 600 });
-            if (!api.alive()) return;
+            if (!ok()) return;
             t = (t || '').replace(/[*#>`]/g, '').trim();
             if (!t) t = fallbackReading();
             st.reading = t;
             const rt = el.querySelector('[data-rt]');
-            if (rt) rt.textContent = t;
+            if (rt) { rt.textContent = t; rt.classList.add('in'); }
             api.say(api.rnd(['解好了，你看看。', '这就是牌想告诉你的。', '我说的你要记住哦。']));
             const h = api.store.get('hist', []);
             h.unshift({ q: st.q, cards: st.cards.map(c => c.card.name + (c.rev ? '(逆)' : '')).join(' · '), t: Date.now() });
             api.store.set('hist', h.slice(0, 20));
             api.store.set('count', api.store.get('count', 0) + 1);
+            infos();
+        }
+
+        function again() {
+            st.cards = []; st.phase = 'idle'; st.reading = ''; fullH = 0;
+            render();
+            const b = el.closest('.ga-body'); if (b) b.scrollTop = 0;
+            api.say(api.rnd(['再来一次？洗牌吧。', '换个问题也可以。', '牌重新准备好了。']));
         }
 
         el.addEventListener('click', e => {
             const sp = e.target.closest('[data-sp]');
-            if (sp) { st.sp = sp.dataset.sp; el.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === sp)); return; }
+            if (sp) {
+                if (st.phase !== 'idle' || sp.dataset.sp === st.sp) return;
+                const qi = el.querySelector('[data-q]'); st.q = qi ? qi.value.trim() : st.q;
+                st.sp = sp.dataset.sp; api.store.set('sp', st.sp); render(); return;
+            }
             const f = e.target.closest('[data-flip]');
             if (f) { flip(+f.dataset.flip); return; }
             const a = e.target.closest('[data-act]')?.dataset.act;
             if (a === 'shuffle') doShuffle();
-            else if (a === 'all') st.cards.forEach((c, i) => { if (!c.open) setTimeout(() => api.alive() && flip(i), i * 220); });
-            else if (a === 'again') { st.cards = []; setup(); }
+            else if (a === 'all') st.cards.forEach((c, i) => { if (!c.open) setTimeout(() => ok() && flip(i), i * 260); });
+            else if (a === 'again') again();
         });
         el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-q]')) doShuffle(); });
 
-        setup();
-        return () => { busy = false; };
+        render();
+        api.say(api.rnd(OPEN_LINES));
+        return () => { dead = true; if (ro) ro.disconnect(); };
     },
 });
 })();
@@ -3687,44 +4315,117 @@ const JIE = {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const lvOf = i => LV[STICKS[i][0]];
 
+const CN = n => { const d = '零一二三四五六七八九'; if (n < 10) return d[n]; if (n < 20) return '十' + (n % 10 ? d[n % 10] : ''); return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : ''); };
+const SHAKE_NEED = 1400; // 拖动摇签需要的「力气」（像素累计）
+
 GA.reg({
     id: 'fortune',
     name: '占卜抽签',
     desc: '摇签筒，请 TA 解签',
     icon: '<path d="M6.5 10h11l-1.3 10.2a1.5 1.5 0 0 1-1.5 1.3H9.3a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10L8 3.5M11.5 10V2.5M14 10l1.5-6"/>',
     order: 31,
+    meSeat: false,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const C = api.char.name, U = api.user.name, cid = api.char.id || C;
-        let topic = '综合', busy = false;
+        el.style.setProperty('--ga-tint', api.tint || '#ede5dc'); // 外壳切全屏会清掉根上的变量，这里自己挂一份
+        let topic = '综合', busy = false, dead = false, ro = null, energy = 0, drag = null, showHist = false;
+        const ok = () => api.alive() && !dead;
 
         const days = () => api.store.get('days', {});
         const todayRec = () => { const r = days()[cid]; return r && r.d === today() ? r : null; };
         const saveRec = r => { const all = days(); all[cid] = r; api.store.set('days', all); };
         const hist = () => api.store.get('hist', []).filter(x => x.cid === cid);
 
-        const tube = () => `<div class="ft-tube" data-tube>
-  <div class="ft-sticks">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i style="left:${14 + i * 11}%;height:${88 + (i * 17) % 22}%;transform:rotate(${(i - 3) * 3}deg)"></i>`).join('')}<i class="ft-pop" data-pop><b></b></i></div>
-  <div class="ft-cup"><span>签</span></div>
+        function seat(drawn) {
+            api.sub('ta', drawn ? '今天已解签' : '帮你解签');
+            const n = hist().length;
+            api.info('ta', n ? `求过 ${n} 次` : '');
+        }
+
+        const STK = [[18, 9, -9], [28, 2, -5], [39, 8, -2], [50, 0, 1], [61, 7, 4], [72, 3, 8], [33, 16, -6], [56, 15, 5], [45, 21, 0]];
+        const tubeHtml = () => `<div class="ft-tube" data-tube>
+  <div class="ft-sticks">${STK.map(([l, t, r], i) => `<i style="left:${l}%;top:${t}%;--r:${r}deg;--d:${(i * 0.07).toFixed(2)}s"></i>`).join('')}</div>
+  <div class="ft-cup"><i class="ft-rim"></i><i class="ft-band"></i><span class="ft-lab">灵签</span><i class="ft-band b2"></i></div>
 </div>`;
 
+        /* ---------- 摇签页 ---------- */
         function home() {
             const r = todayRec();
             if (r) { result(r, false); return; }
+            energy = 0;
             el.innerHTML = `<div class="ft-wrap">
-  <div class="ft-stage">${tube()}</div>
-  <div class="ft-lab">想问哪方面</div>
-  <div class="ft-topics">${TOPICS.map(t => `<button type="button" data-tp="${t}" class="${t === topic ? 'on' : ''}">${t}</button>`).join('')}</div>
-  <button type="button" class="ga-btn ft-go" data-act="shake">摇签筒</button>
-  <div class="ga-sub ft-note">每天可以请 ${esc(C)} 解一次签</div>
-  ${histHtml()}
+  <div class="ft-topics" role="tablist"><div class="ft-tin"><span class="ft-tq">问</span>${TOPICS.map(t => `<button type="button" data-tp="${t}" class="${t === topic ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+  <div class="ft-stage" data-stage>
+    <div class="ft-floor"></div>
+    <div class="ft-shadow" data-shadow></div>
+    ${tubeHtml()}
+    <div class="ft-fly" data-fly hidden><i><b></b></i></div>
+    <div class="ft-meter"><i data-meter></i></div>
+    <div class="ft-tip" data-tip>按住签筒左右摇</div>
+  </div>
+  <div class="ft-bar"><button type="button" class="ga-btn ft-go" data-act="shake">摇 签</button></div>
 </div>`;
+            bindFit();
+            seat(false);
             api.say(api.rnd(['心里想着要问的事，然后摇一摇。', '来，我陪你求一支。', '别紧张，好签坏签我都在。']));
         }
-        function histHtml(skipToday) {
-            const h = hist().filter(x => !(skipToday && x.d === today())).slice(0, 7);
-            if (!h.length) return '';
-            return `<div class="ft-hist"><div class="ft-lab">往日签文</div>${h.map(x => { const s = STICKS[x.i] || STICKS[0]; const l = LV[s[0]]; return `<div class="ft-hrow"><span class="ft-dot ${l[2]}">${esc(l[0].replace('签', ''))}</span><div><b>第 ${x.i + 1} 签 · ${esc(s[1])}</b><span>${esc(x.topic)} · ${esc(x.d.slice(5))}</span></div></div>`; }).join('')}</div>`;
+
+        function fit() {
+            const sg = el.querySelector('[data-stage]');
+            if (!sg) return;
+            const W = sg.clientWidth, H = sg.clientHeight;
+            const th = Math.max(140, Math.min((H - 42) * 0.84, W * 1.1, 440));
+            sg.style.setProperty('--th', Math.round(th) + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            const sg = el.querySelector('[data-stage]');
+            if (!sg) return;
+            fit();
+            if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(sg); }
+        }
+
+        function setEnergy(v) {
+            energy = Math.min(SHAKE_NEED, v);
+            const m = el.querySelector('[data-meter]');
+            if (m) m.style.width = (energy / SHAKE_NEED * 100) + '%';
+        }
+
+        /* 拖动签筒：跟手倾斜，摇够了掉签 */
+        function onDown(e) {
+            if (busy || todayRec()) return;
+            const tb = e.target.closest('[data-stage]');
+            if (!tb || e.target.closest('button')) return;
+            e.preventDefault();
+            drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId };
+            try { tb.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            const tube = el.querySelector('[data-tube]');
+            if (tube) tube.classList.add('hold');
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '用力摇……';
+        }
+        function onMove(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            const tube = el.querySelector('[data-tube]');
+            if (!tube) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            const mv = Math.abs(e.clientX - drag.lx) + Math.abs(e.clientY - drag.ly);
+            drag.lx = e.clientX; drag.ly = e.clientY;
+            tube.style.transform = `translate(${api.clamp(dx * 0.35, -30, 30)}px,${api.clamp(dy * 0.25, -16, 16)}px) rotate(${api.clamp(dx * 0.22, -20, 20)}deg)`;
+            if (mv > 2) {
+                tube.classList.add('jig');
+                clearTimeout(drag.t); drag.t = setTimeout(() => tube.classList.remove('jig'), 140);
+            }
+            setEnergy(energy + mv);
+            if (energy >= SHAKE_NEED) { endDrag(); draw(); }
+        }
+        function endDrag() {
+            if (!drag) return;
+            clearTimeout(drag.t); drag = null;
+            const tube = el.querySelector('[data-tube]');
+            if (tube) { tube.classList.remove('hold', 'jig'); tube.style.transform = ''; }
+            const tip = el.querySelector('[data-tip]');
+            if (tip && !busy) tip.textContent = energy > 0 ? '再摇一会儿' : '按住签筒左右摇';
         }
 
         function pick() {
@@ -3734,22 +4435,47 @@ GA.reg({
             return api.rnd(pool)[1];
         }
 
-        async function shake() {
+        async function autoShake() {
             if (busy || todayRec()) return;
             busy = true;
-            const btn = el.querySelector('[data-act=shake]');
-            if (btn) btn.disabled = true;
-            const tb = el.querySelector('[data-tube]');
-            if (tb) tb.classList.add('shk');
+            const tube = el.querySelector('[data-tube]');
+            const btn = el.querySelector('[data-act=shake]'); if (btn) btn.disabled = true;
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '哗啦哗啦……';
+            if (tube) tube.classList.add('shk', 'jig');
+            const t0 = Date.now(), from = energy;
+            while (Date.now() - t0 < 1500) {
+                setEnergy(from + (SHAKE_NEED - from) * ((Date.now() - t0) / 1500));
+                await api.sleep(50);
+                if (!ok()) return;
+            }
+            if (tube) tube.classList.remove('shk', 'jig');
+            busy = false;
+            draw();
+        }
+
+        async function draw() {
+            if (busy || todayRec()) return;
+            busy = true;
+            setEnergy(SHAKE_NEED);
+            const btn = el.querySelector('[data-act=shake]'); if (btn) btn.disabled = true;
+            el.querySelectorAll('[data-tp]').forEach(b => { b.disabled = true; });
+            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
             api.say('……');
-            await api.sleep(1400);
-            if (!api.alive()) return;
             const i = pick();
-            if (tb) tb.classList.remove('shk');
-            const pp = el.querySelector('[data-pop]');
-            if (pp) { pp.querySelector('b').textContent = i + 1; pp.classList.add('out'); }
+            const tube = el.querySelector('[data-tube]');
+            if (tube) { tube.style.transform = ''; tube.classList.add('tilt'); }
+            await api.sleep(260);
+            if (!ok()) return;
+            el.querySelector('[data-stage]')?.classList.add('drawn');
+            const fly = el.querySelector('[data-fly]');
+            if (fly) { fly.hidden = false; fly.querySelector('b').textContent = CN(i + 1); void fly.offsetWidth; fly.classList.add('go'); }
+            await api.sleep(1150);
+            if (!ok()) return;
+            if (tube) tube.classList.remove('tilt');
+            if (fly) fly.classList.add('show');
+            api.say(`第${CN(i + 1)}签。`);
             await api.sleep(900);
-            if (!api.alive()) return;
+            if (!ok()) return;
             const rec = { d: today(), i, topic, jie: '', t: Date.now() };
             saveRec(rec);
             const h = api.store.get('hist', []);
@@ -3759,22 +4485,44 @@ GA.reg({
             result(rec, true);
         }
 
+        /* ---------- 签文 ---------- */
+        function slipHtml(r, fresh) {
+            const s = STICKS[r.i] || STICKS[0], l = LV[s[0]];
+            const lines = s[2].split('，');
+            return `<div class="ft-slip ${l[2]}${fresh ? ' in' : ''}">
+  <div class="ft-sl-hd"><span class="ft-stamp">${esc(l[0].replace('签', ''))}</span></div>
+  <div class="ft-sl-body">
+    <div class="ft-col no">第${esc(CN(r.i + 1))}签</div>
+    <div class="ft-col nm">${esc(s[1])}</div>
+    ${lines.map(x => `<div class="ft-col pm">${esc(x)}</div>`).join('')}
+    <div class="ft-col tp">问${esc(r.topic)}</div>
+  </div>
+</div>`;
+        }
         function result(r, fresh) {
             const s = STICKS[r.i] || STICKS[0], l = LV[s[0]];
-            el.innerHTML = `<div class="ft-wrap">
-  <div class="ga-card ft-card ${l[2]}${fresh ? ' in' : ''}">
-    <div class="ft-top"><span>第 ${r.i + 1} 签</span><span class="ft-lv">${esc(l[0])}</span></div>
-    <div class="ft-name">${esc(s[1])}</div>
-    <div class="ft-poem">${s[2].split('，').map(x => `<span>${esc(x)}</span>`).join('')}</div>
-    <div class="ft-plain"><em>白话</em>${esc(s[3])}</div>
-    <div class="ft-tp">所问 · ${esc(r.topic)}</div>
+            if (ro) { ro.disconnect(); ro = null; }
+            el.innerHTML = `<div class="ft-wrap res">
+  <div class="ft-rstage">
+    <div class="ft-rs-slip">${slipHtml(r, fresh)}</div>
+    <div class="ft-rs-txt">
+      <div class="ft-lvbig ${l[2]}"><b>${esc(l[0])}</b><span>第 ${r.i + 1} 签 · ${esc(s[1])}</span></div>
+      <div class="ft-plain"><em>白话</em><p>${esc(s[3])}</p></div>
+      <div class="ft-jie"><div class="ft-jh">${svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')}<b>${esc(C)} 解签</b></div><div class="ft-jt" data-jie>${r.jie ? esc(r.jie) : '<span class="ga-dots"><i></i><i></i><i></i></span>'}</div></div>
+    </div>
   </div>
-  <div class="ga-card ft-jie"><div class="ft-jh">${api.avatar('ta')}<b>${esc(C)} 解签</b></div><div class="ft-jt" data-jie>${r.jie ? esc(r.jie) : '<span class="ga-dots"><i></i><i></i><i></i></span>'}</div></div>
-  <div class="ga-sub ft-note">今天已经求过签了，明天再来</div>
-  ${histHtml(true)}
+  <div class="ft-done">${svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}<span>今天的签已经求过了，明天再来</span></div>
+  ${histHtml()}
 </div>`;
+            seat(true);
             if (!r.jie) loadJie(r);
             else api.say(api.rnd(['今天的签在这里，忘了就回来看看。', '签我已经解过啦，再看一遍？', '明天再来，我还在这儿。']));
+        }
+        function histHtml() {
+            const h = hist().filter(x => x.d !== today()).slice(0, 10);
+            if (!h.length) return '';
+            return `<div class="ft-hist${showHist ? ' open' : ''}"><button type="button" class="ft-hbtn" data-act="hist">往日签文 · ${h.length}${svg('<path d="M7 10l5 5 5-5"/>')}</button>
+  <div class="ft-hl">${h.map(x => { const s = STICKS[x.i] || STICKS[0]; const l = LV[s[0]]; return `<div class="ft-hrow"><span class="ft-dot ${l[2]}">${esc(l[0].replace('签', ''))}</span><b>第 ${x.i + 1} 签 · ${esc(s[1])}</b><em>${esc(x.topic)} · ${esc(String(x.d).slice(5))}</em></div>`; }).join('')}</div></div>`;
         }
 
         async function loadJie(r) {
@@ -3783,26 +4531,32 @@ GA.reg({
             const task = `${U}在签筒前求了一支签，问的是「${r.topic}」：第${r.i + 1}签「${s[1]}」，${l[0]}。签诗：${s[2]}。白话：${s[3]}\n` +
                 `请你用自己的身份和说话方式给${U}解签：先用一两句结合「${r.topic}」说说签意，再说点贴心的话或叮嘱。80 到 130 字，纯文字，不要 markdown，不要动作描写。`;
             let t = await api.ai(task, { maxTokens: 500 });
-            if (!api.alive()) return;
+            if (!ok()) return;
             t = (t || '').replace(/[*#>`]/g, '').trim();
             if (!t) t = `${s[3]}${r.topic === '综合' ? '' : `问${r.topic}的话，`}${api.rnd(JIE[l[2]])}`;
             r.jie = t;
             const cur = todayRec();
             if (cur && cur.t === r.t) saveRec(r);
             const n = el.querySelector('[data-jie]');
-            if (n) n.textContent = t;
+            if (n) { n.textContent = t; n.classList.add('in'); }
             api.say(l[2] === 'low' ? api.rnd(['别往心里去，签而已。', '有我在呢。']) : api.rnd(['好签就要好好收着。', '今天会是不错的一天。', '记住我说的话哦。']));
         }
 
         el.addEventListener('click', e => {
             const tp = e.target.closest('[data-tp]');
-            if (tp) { topic = tp.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === tp)); return; }
+            if (tp) { if (busy) return; topic = tp.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === tp)); return; }
             const a = e.target.closest('[data-act]')?.dataset.act;
-            if (a === 'shake') shake();
+            if (a === 'shake') autoShake();
+            else if (a === 'hist') { showHist = !showHist; el.querySelector('.ft-hist')?.classList.toggle('open', showHist); }
         });
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+        el.addEventListener('lostpointercapture', endDrag);
 
         home();
-        return () => { busy = false; };
+        return () => { dead = true; busy = false; if (ro) ro.disconnect(); };
     },
 });
 })();
@@ -3845,9 +4599,11 @@ GA.reg({
     icon: '<path d="M12 3v5"/><path d="M8 13l-2 4 3 3M16 13l2 4-3 3"/><path d="M8 13a4 4 0 0 1 8 0"/><path d="M4 3h16"/>',
     order: 32,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const C = api.char.name, U = api.user.name;
-        let x = 40, busy = false, moveT = null, dolls = [], uid = 0, dead = false;
+        el.style.setProperty('--ga-tint', api.tint || '#e4e9ec');
+        let x = 52, busy = false, moveT = null, moveDir = 0, dolls = [], uid = 0, dead = false, ro = null, shelf = false, joy = null;
+        const ok = () => api.alive() && !dead;
 
         const day = () => { const d = api.store.get('day', null); return d && d.d === today() ? d : { d: today(), used: 0 }; };
         const left = () => Math.max(0, FREE - day().used);
@@ -3859,78 +4615,128 @@ GA.reg({
                 let px = 0, tries = 0;
                 do { px = MIN_X + 2 + Math.random() * (MAX_X - MIN_X - 4); tries++; } while (tries < 20 && dolls.some(d => Math.abs(d.x - px) < 9 && d.row === 0));
                 const row = dolls.filter(d => Math.abs(d.x - px) < 9).length ? 1 : 0;
-                dolls.push({ k: ++uid, t: api.rnd(DOLLS).id, x: px, row });
+                dolls.push({ k: ++uid, t: api.rnd(DOLLS).id, x: px, row, tilt: Math.round((Math.random() - 0.5) * 16) });
             }
         }
-        function floorHtml() {
-            return dolls.map(d => `<div class="cw-doll r${d.row}" data-k="${d.k}" style="left:${d.x}%">${dollSvg(DMAP[d.t])}</div>`).join('');
-        }
+        const dollEl = d => `<div class="cw-doll r${d.row}" data-k="${d.k}" style="left:${d.x}%;--tl:${d.tilt || 0}deg">${dollSvg(DMAP[d.t])}</div>`;
+        const deco = Array.from({ length: 6 }, (_, i) => ({ t: api.rnd(DOLLS).id, x: MIN_X + 4 + i * (MAX_X - MIN_X - 6) / 5 + (Math.random() - 0.5) * 6, tilt: Math.round((Math.random() - 0.5) * 30) }));
+        const decoHtml = () => deco.map(d => `<div class="cw-doll r2" style="left:${d.x}%;--tl:${d.tilt}deg">${dollSvg(DMAP[d.t])}</div>`).join('');
+        const floorHtml = () => decoHtml() + dolls.map(dollEl).join('');
+        const bulbs = n => Array.from({ length: n }, (_, i) => `<i style="--b:${i}"></i>`).join('');
 
         function render() {
             el.innerHTML = `<div class="cw-wrap">
-  <div class="cw-bar"><span class="ga-pill" data-left></span><span class="ga-pill" data-stat></span></div>
-  <div class="cw-mach">
-    <div class="cw-glass" data-glass>
-      <div class="cw-rail"></div>
-      <div class="cw-chute"><span>出口</span></div>
-      <div class="cw-floor" data-floor>${floorHtml()}</div>
-      <div class="cw-claw" data-claw style="left:${x}%"><i class="cw-cable"></i><div class="cw-head">${CLAW_SVG}<div class="cw-hold" data-hold></div></div></div>
-    </div>
-    <div class="cw-ctrl">
-      <button type="button" class="cw-mv" data-mv="-1" aria-label="向左">${api.svg('<path d="M15 5l-7 7 7 7"/>')}</button>
-      <button type="button" class="cw-grab" data-grab>抓</button>
-      <button type="button" class="cw-mv" data-mv="1" aria-label="向右">${api.svg('<path d="M9 5l7 7-7 7"/>')}</button>
+  <div class="cw-stage" data-stage>
+    <div class="cw-mach" data-mach>
+      <div class="cw-sign"><span class="cw-bulbs">${bulbs(4)}</span><b>抓娃娃</b><span class="cw-bulbs">${bulbs(4)}</span></div>
+      <div class="cw-glass" data-glass>
+        <div class="cw-rail"></div>
+        <div class="cw-shine"></div>
+        <div class="cw-chute"><span>出口</span></div>
+        <div class="cw-plat"></div>
+        <div class="cw-floor" data-floor>${floorHtml()}</div>
+        <div class="cw-claw" data-claw style="left:${x}%"><i class="cw-cable"></i><div class="cw-head">${CLAW_SVG}<div class="cw-hold" data-hold></div></div></div>
+        <div class="cw-out" data-out hidden><b>今天的次数用完了</b><span>明天再来陪 ${esc(C)} 抓吧</span></div>
+        <div class="cw-shelf" data-shelf hidden></div>
+      </div>
+      <div class="cw-con">
+        <div class="cw-pad">
+          <button type="button" class="cw-key" data-mv="-1" aria-label="向左">${svg('<path d="M14.5 6l-6 6 6 6"/>')}</button>
+          <div class="cw-joy" data-joy><i class="cw-joy-base"></i><i class="cw-joy-stick" data-knob><b></b></i></div>
+          <button type="button" class="cw-key" data-mv="1" aria-label="向右">${svg('<path d="M9.5 6l6 6-6 6"/>')}</button>
+        </div>
+        <button type="button" class="cw-colbtn" data-act="shelf">${svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5c-1.5-3-5-3.2-5-1.2 0 1.6 3 1.2 5 1.2zm0 0c1.5-3 5-3.2 5-1.2 0 1.6-3 1.2-5 1.2z"/>')}<em data-coln></em></button>
+        <button type="button" class="cw-grab" data-grab><span>抓</span></button>
+      </div>
     </div>
   </div>
-  <div class="cw-colh"><b>我的收藏</b><span class="ga-sub">点「送」把娃娃送给 ${esc(C)}</span></div>
-  <div class="cw-col" data-col></div>
 </div>`;
-            bar(); renderCol();
-            el.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('pointerleave', stopMove));
+            bindFit();
+            seats();
+            el.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('pointerleave', () => stopMove()));
         }
-        function bar() {
+
+        /* 机器尺寸：高度撑满，宽度按比例，窄窗就贴满宽 */
+        function fit() {
+            const sg = el.querySelector('[data-stage]'), m = el.querySelector('[data-mach]');
+            if (!sg || !m) return;
+            const W = sg.clientWidth, H = sg.clientHeight;
+            const mw = Math.round(Math.min(W, Math.max(Math.min(300, W), H * 0.8), 560));
+            m.style.width = mw + 'px';
+            m.style.setProperty('--mw', mw + 'px');
+            const g = el.querySelector('[data-glass]');
+            if (!g) return;
+            const gw = g.clientWidth, gh = g.clientHeight;
+            const dw = Math.max(26, Math.min(gw * 0.15, gh * 0.24, 90));
+            g.style.setProperty('--gw', gw + 'px');
+            g.style.setProperty('--gh', gh + 'px');
+            g.style.setProperty('--dw', Math.round(dw) + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            fit();
+            const sg = el.querySelector('[data-stage]'), g = el.querySelector('[data-glass]');
+            if (window.ResizeObserver && sg) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(sg); if (g) ro.observe(g); }
+        }
+
+        function seats() {
             const l = left(), s = stat();
-            const a = el.querySelector('[data-left]'), b = el.querySelector('[data-stat]'), g = el.querySelector('[data-grab]');
-            if (a) a.textContent = l ? `今日剩余 ${l} 次` : '今天的次数用完了';
-            if (b) b.textContent = `抓到 ${s.wins} · 送出 ${s.gifts}`;
+            api.sub('me', l ? `今天还能抓 ${l} 次` : '今天的次数用完了');
+            api.info('me', s.wins ? `抓到 ${s.wins} 个` : '');
+            api.sub('ta', s.gifts ? `收到你 ${s.gifts} 个娃娃` : '在旁边看着');
+            api.info('ta', '');
+            const g = el.querySelector('[data-grab]');
             if (g) g.disabled = busy || !l;
             el.querySelectorAll('[data-mv]').forEach(m => { m.disabled = busy || !l; });
+            el.querySelector('[data-joy]')?.classList.toggle('off', busy || !l);
+            const out = el.querySelector('[data-out]'); if (out) out.hidden = !!l || busy;
+            const n = Object.values(col()).reduce((a, b) => a + b, 0);
+            const cn = el.querySelector('[data-coln]'); if (cn) { cn.textContent = n || ''; cn.hidden = !n; }
+            if (shelf) renderShelf();
         }
-        function renderCol() {
-            const box = el.querySelector('[data-col]');
+
+        function renderShelf() {
+            const box = el.querySelector('[data-shelf]');
             if (!box) return;
+            box.hidden = !shelf;
+            if (!shelf) return;
             const c = col();
             const have = DOLLS.filter(d => c[d.id] > 0);
-            const given = api.store.get('given', {});
-            box.innerHTML = have.length ? have.map(d => `<div class="cw-item">
-  <div class="cw-ip">${dollSvg(d)}${c[d.id] > 1 ? `<em>×${c[d.id]}</em>` : ''}</div>
-  <b>${esc(d.n)}</b>
-  <button type="button" class="cw-give" data-give="${d.id}"${busy ? ' disabled' : ''}>送</button>
-</div>`).join('') : `<div class="cw-empty ga-sub">还没抓到娃娃，试试看吧${Object.keys(given).length ? ` · 已经送给 ${esc(C)} ${Object.values(given).reduce((a, b) => a + b, 0)} 个` : ''}</div>`;
+            box.innerHTML = `<div class="cw-sh-hd"><b>我的收藏</b><span>点娃娃送给 ${esc(C)}</span><button type="button" class="cw-sh-x" data-act="shelf" aria-label="收起">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>
+<div class="cw-sh-grid">${have.length ? have.map(d => `<button type="button" class="cw-item" data-give="${d.id}"${busy ? ' disabled' : ''}>
+  <span class="cw-ip">${dollSvg(d)}${c[d.id] > 1 ? `<em>×${c[d.id]}</em>` : ''}</span><b>${esc(d.n)}</b><span class="cw-send">送</span></button>`).join('') : `<div class="cw-sh-empty">还没抓到娃娃，先去抓一个吧</div>`}</div>`;
         }
 
         const setX = v => { x = api.clamp(v, MIN_X, MAX_X); const c = el.querySelector('[data-claw]'); if (c) c.style.left = x + '%'; };
-        const stopMove = () => { if (moveT) { clearInterval(moveT); moveT = null; } };
+        const stopMove = () => { if (moveT) { clearInterval(moveT); moveT = null; } moveDir = 0; el.querySelector('[data-joy]')?.classList.remove('l', 'r'); };
         function startMove(dir) {
             if (busy || !left()) return;
+            if (moveDir === dir && moveT) return;
             stopMove();
+            moveDir = dir;
+            el.querySelector('[data-joy]')?.classList.add(dir < 0 ? 'l' : 'r');
             setX(x + dir * 2);
-            moveT = setInterval(() => { if (!api.alive()) { stopMove(); return; } setX(x + dir * 1.2); }, 30);
+            moveT = setInterval(() => { if (!ok()) { stopMove(); return; } setX(x + dir * 1.1); }, 30);
         }
 
-        async function anim(ms) { await api.sleep(ms); return api.alive() && !dead; }
+        async function anim(ms) { await api.sleep(ms); return ok(); }
+        const blink = on => el.querySelector('[data-mach]')?.classList.toggle('lit', !!on);
 
         async function grab() {
             if (busy || !left()) return;
             busy = true; stopMove();
+            if (shelf) { shelf = false; renderShelf(); }
             const d0 = day(); d0.used++; api.store.set('day', d0);
             const s = stat(); s.tries++; api.store.set('stat', s);
-            bar(); renderCol();
+            seats();
+            api.turn(null);
+            el.querySelector('[data-grab]')?.classList.add('hit');
+            setTimeout(() => el.querySelector('[data-grab]')?.classList.remove('hit'), 200);
             const claw = el.querySelector('[data-claw]'), hold = el.querySelector('[data-hold]');
             claw.classList.add('open', 'down');
-            if (!await anim(850)) return;
+            if (!await anim(900)) return;
             claw.classList.remove('open');
-            if (!await anim(280)) return;
+            if (!await anim(300)) return;
             // 找最近的娃娃（前排优先）
             let best = null, bd = 99;
             dolls.forEach(d => { const dx = Math.abs(d.x - x) + d.row * 1.5; if (dx < bd) { bd = dx; best = d; } });
@@ -3944,45 +4750,61 @@ GA.reg({
             claw.classList.remove('down');
             let dropped = false;
             if (got && Math.random() < 0.3) {
-                if (!await anim(420)) return;
+                if (!await anim(450)) return;
                 dropped = true;
                 hold.innerHTML = '';
                 claw.classList.add('open');
                 got.x = x; got.row = dolls.some(d => Math.abs(d.x - x) < 9 && d.row === 0) ? 1 : 0;
                 dolls.push(got);
-                const fl = el.querySelector('[data-floor]');
-                const n = api.el(`<div class="cw-doll r${got.row} fall" data-k="${got.k}" style="left:${got.x}%">${dollSvg(DMAP[got.t])}</div>`);
-                fl.appendChild(n);
-                if (!await anim(500)) return;
+                el.querySelector('[data-floor]')?.appendChild(api.el(dollEl(got).replace('cw-doll ', 'cw-doll fall ')));
+                if (!await anim(520)) return;
                 claw.classList.remove('open');
                 if (!await anim(450)) return;
-            } else if (!await anim(900)) return;
+            } else if (!await anim(950)) return;
             if (got && !dropped) {
                 claw.classList.add('slow');
-                setX(MIN_X); claw.style.left = CHUTE_X + '%';
-                if (!await anim(850)) return;
+                claw.style.left = CHUTE_X + '%';
+                if (!await anim(900)) return;
                 claw.classList.add('open');
                 hold.classList.add('drop');
-                if (!await anim(450)) return;
+                if (!await anim(480)) return;
                 hold.innerHTML = ''; hold.classList.remove('drop');
                 claw.classList.remove('open');
                 const c = col(); c[got.t] = (c[got.t] || 0) + 1; api.store.set('col', c);
                 const s2 = stat(); s2.wins++; api.store.set('stat', s2);
+                blink(true);
                 const dd = DMAP[got.t];
                 api.say(api.rnd([`哇，抓到${dd.n}了！`, `${dd.n}好可爱……是要送我的吗？`, `厉害厉害，一下就抓到了。`, `这个${dd.n}，我想要。`]));
-                setX(40);
-                if (!await anim(850)) return;
+                x = 52; claw.style.left = x + '%';
+                if (!await anim(900)) return;
                 claw.classList.remove('slow');
                 spawn(7);
                 const fl = el.querySelector('[data-floor]'); if (fl) fl.innerHTML = floorHtml();
-            } else {
-                api.say(dropped
-                    ? api.rnd(['啊，掉了！就差一点点。', '刚刚明明抓住了……', '这爪子松得很，不怪你。'])
-                    : api.rnd(['没抓到，再往旁边一点试试？', '差一点，对准正中间。', '这个机器好狡猾。']));
+                busy = false;
+                seats();
+                showWin(got.t);
+                return;
             }
+            api.say(dropped
+                ? api.rnd(['啊，掉了！就差一点点。', '刚刚明明抓住了……', '这爪子松得很，不怪你。'])
+                : api.rnd(['没抓到，再往旁边一点试试？', '差一点，对准正中间。', '这个机器好狡猾。']));
             busy = false;
-            bar(); renderCol();
+            seats();
+            api.turn(left() ? 'me' : null);
             if (!left()) api.say('今天的次数用完了，明天再来陪我抓吧。');
+        }
+
+        function showWin(id) {
+            const d = DMAP[id];
+            api.result({
+                win: true, title: `抓到${d.n}了`, sub: d.d,
+                html: `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:2px"><div style="width:96px;animation:cwPop .5s cubic-bezier(.3,1.6,.5,1)">${dollSvg(d)}</div><button type="button" class="ga-btn ghost" style="flex:none;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px" data-cw-gift="${id}">${svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5c-1.5-3-5-3.2-5-1.2 0 1.6 3 1.2 5 1.2zm0 0c1.5-3 5-3.2 5-1.2 0 1.6-3 1.2-5 1.2z"/>', '" style="width:17px;height:17px')}送给 ${esc(C)}</button></div>`,
+                again: () => { blink(false); api.turn(left() ? 'me' : null); },
+                againText: left() ? `继续抓（剩 ${left()} 次）` : '收进收藏',
+            });
+            const sh = el.closest('#ga_root')?.querySelector('.ga-sheet');
+            const b = sh && sh.querySelector('[data-cw-gift]');
+            if (b) b.addEventListener('click', () => { api.closeResult(); blink(false); give(id); });
         }
 
         async function give(id) {
@@ -3995,41 +4817,73 @@ GA.reg({
             api.store.set('col', c);
             const g = api.store.get('given', {}); g[id] = (g[id] || 0) + 1; api.store.set('given', g);
             const s = stat(); s.gifts++; api.store.set('stat', s);
-            bar(); renderCol();
+            seats();
+            // 娃娃飞向上面的 TA
+            const fly = api.el(`<div class="cw-gift">${dollSvg(d)}</div>`);
+            el.querySelector('[data-stage]')?.appendChild(fly);
+            setTimeout(() => fly.remove(), 1000);
             api.think();
             let t = await api.ai(`${U}把刚从娃娃机里抓到的「${d.n}」（${d.d}）送给了你${g[id] > 1 ? `，这已经是${U}送你的第 ${g[id]} 个${d.n}了` : ''}。收到礼物，用你自己的口吻回应一句，30 字以内。`, { maxTokens: 120 });
-            if (!api.alive()) return;
+            if (!ok()) return;
             t = (t || '').trim();
             if (!t) t = api.rnd([`给我的？那我收下了，${d.n}今晚陪我睡。`, `谢谢，我会好好放在床头的。`, `你特意抓给我的吗……有点开心。`, `${d.n}和你一样可爱。`, `收到！这是今天最好的礼物。`]);
             api.say(t);
             busy = false;
-            bar(); renderCol();
+            seats();
+            api.turn(left() ? 'me' : null);
+        }
+
+        /* 摇杆：按住往左右推 */
+        function joyDown(e) {
+            const j = e.target.closest('[data-joy]');
+            if (!j || busy || !left()) return;
+            e.preventDefault();
+            const r = j.getBoundingClientRect();
+            joy = { cx: r.left + r.width / 2, w: r.width, id: e.pointerId };
+            try { j.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            joyMove(e);
+        }
+        function joyMove(e) {
+            if (!joy || e.pointerId !== joy.id) return;
+            const dx = api.clamp((e.clientX - joy.cx) / (joy.w * 0.5), -1, 1);
+            const k = el.querySelector('[data-knob]'); if (k) k.style.setProperty('--ja', (dx * 22) + 'deg');
+            if (dx < -0.25) startMove(-1); else if (dx > 0.25) startMove(1); else stopMove();
+        }
+        function joyUp() {
+            if (!joy) return;
+            joy = null; stopMove();
+            const k = el.querySelector('[data-knob]'); if (k) k.style.removeProperty('--ja');
         }
 
         el.addEventListener('pointerdown', e => {
+            if (e.target.closest('[data-joy]')) { joyDown(e); return; }
             const m = e.target.closest('[data-mv]');
             if (m && !m.disabled) { e.preventDefault(); startMove(+m.dataset.mv); }
         });
-        const stopEv = () => stopMove();
+        el.addEventListener('pointermove', joyMove);
+        const stopEv = () => { joyUp(); stopMove(); };
         document.addEventListener('pointerup', stopEv);
         document.addEventListener('pointercancel', stopEv);
         window.addEventListener('blur', stopEv);
-        el.addEventListener('contextmenu', e => { if (e.target.closest('[data-mv]')) e.preventDefault(); });
+        el.addEventListener('contextmenu', e => { if (e.target.closest('[data-mv],[data-joy],[data-grab]')) e.preventDefault(); });
         el.addEventListener('click', e => {
             if (e.target.closest('[data-grab]')) { grab(); return; }
             const g = e.target.closest('[data-give]');
-            if (g) give(g.dataset.give);
+            if (g) { give(g.dataset.give); return; }
+            if (e.target.closest('[data-act=shelf]')) { shelf = !shelf; renderShelf(); }
         });
         const onKey = e => {
-            if (!api.alive() || !el.isConnected || /input|textarea/i.test(document.activeElement?.tagName || '')) return;
+            if (!ok() || !el.isConnected || /input|textarea/i.test(document.activeElement?.tagName || '')) return;
+            if (!el.closest('#ga_root')) return;
             if (e.key === 'ArrowLeft') setX(x - 3); else if (e.key === 'ArrowRight') setX(x + 3); else if (e.key === ' ' && el.contains(document.activeElement)) { e.preventDefault(); grab(); }
         };
         document.addEventListener('keydown', onKey);
 
         spawn(7);
         render();
+        api.turn(left() ? 'me' : null);
         api.say(left() ? api.rnd(['抓一个给我嘛。', '对准了再按，我帮你看着。', '我想要那只小熊……']) : '今天抓够啦，明天再来。');
-        return () => { dead = true; stopMove(); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', stopEv); document.removeEventListener('pointercancel', stopEv); window.removeEventListener('blur', stopEv); };
+        return () => { dead = true; stopMove(); if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', stopEv); document.removeEventListener('pointercancel', stopEv); window.removeEventListener('blur', stopEv); };
     },
 });
 })();
@@ -4079,6 +4933,13 @@ const TEASE = ['嘿嘿，我赢啦。乖乖接受惩罚吧。', '愿赌服输哦
 const ADMIT = ['好吧好吧，我认输。罚我什么都行，别太狠哦。', '输了就是输了，我认罚，说吧要我做什么？', '哼，这次是让着你的……好啦，愿赌服输。', '怎么会输给你……行，我认罚。'];
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
+const MODE_IC = {
+    rps: HANDS.s.s,
+    coin: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.2v5.6M10.2 10.6h3.6"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor"/>',
+};
+const SHORT = { rps: '出拳吧', coin: '猜中得分，猜错 TA 得分', dice: '点数大的得分' };
+
 GA.reg({
     id: 'mini',
     name: '小游戏合集',
@@ -4088,48 +4949,84 @@ GA.reg({
     mount(el, api) {
         const { esc, svg } = api;
         const C = api.char.name, U = api.user.name;
-        let g = 'rps', sc = [0, 0], busy = false, over = false, hist = [], coinDeg = 0, dead = false;
+        el.style.setProperty('--ga-tint', api.tint || '#ebe6e1');
+        let g = 'rps', sc = [0, 0], busy = false, over = false, hist = [], coinDeg = 0, dead = false, ro = null;
+        const ok = () => api.alive() && !dead;
 
         const rec = () => api.store.get('rec', {});
         const recOf = k => rec()[k] || { w: 0, l: 0 };
         const die = (n, cls = '') => `<div class="mn-die ${cls}">${Array.from({ length: 9 }, (_, i) => `<i${PIPS[n].includes(i) ? ' class="on"' : ''}></i>`).join('')}</div>`;
-        const hand = k => k ? `${svg(HANDS[k].s)}<span>${HANDS[k].n}</span>` : '<span class="mn-q">?</span>';
+        const handTok = k => k ? `<i class="mn-ic">${svg(HANDS[k].s)}</i><span>${HANDS[k].n}</span>` : '<i class="mn-ic q">?</i><span>&nbsp;</span>';
+
+        // 座位右侧：三局两胜的小圆点（座位在游戏根节点外，用行内样式）
+        const pips = n => `<span style="display:inline-flex;gap:4px;align-items:center">${[0, 1].map(i => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;${i < n ? 'background:#1d1d1f' : 'background:transparent;box-shadow:inset 0 0 0 1.5px #c9c8c2'}"></i>`).join('')}</span>`;
+        function seats() {
+            api.info('ta', pips(sc[1])); api.info('me', pips(sc[0]));
+            const r = recOf(g);
+            api.sub('me', r.w + r.l ? `${GAMES[g].n} ${r.w} 胜 ${r.l} 负` : GAMES[g].n);
+            api.sub('ta', '');
+        }
 
         function render() {
-            const r = recOf(g);
             el.innerHTML = `<div class="mn-wrap">
-  <div class="mn-tabs">${Object.entries(GAMES).map(([k, v]) => `<button type="button" data-g="${k}" class="${k === g ? 'on' : ''}">${v.n}</button>`).join('')}</div>
-  <div class="mn-score">
-    <div class="mn-side">${api.avatar('user')}<span>${esc(U)}</span></div>
-    <div class="mn-num"><b data-s0>${sc[0]}</b><i>:</i><b data-s1>${sc[1]}</b></div>
-    <div class="mn-side r">${api.avatar('ta')}<span>${esc(C)}</span></div>
+  <div class="mn-modes">${Object.entries(GAMES).map(([k, v]) => `<button type="button" data-g="${k}" class="${k === g ? 'on' : ''}"><i>${svg(MODE_IC[k])}</i><b>${v.n}</b></button>`).join('')}</div>
+  <div class="mn-arena g-${g}" data-arena>
+    <div class="mn-row ta"><div class="mn-lane ta" data-lta>${laneTa()}</div><div class="mn-pt ta"><b data-s1>${sc[1]}</b><em>${esc(C)}</em></div></div>
+    <div class="mn-mid"><span class="mn-vs">VS</span><div class="mn-msg" data-msg>三局两胜 · ${esc(SHORT[g])}</div></div>
+    <div class="mn-row me"><div class="mn-lane me" data-lme>${laneMe()}</div><div class="mn-pt me"><b data-s0>${sc[0]}</b><em>你</em></div></div>
   </div>
-  <div class="mn-meta ga-sub">三局两胜 · 战绩 ${r.w} 胜 ${r.l} 负</div>
-  <div class="mn-stage" data-stage>${stage()}</div>
-  <div class="mn-msg" data-msg>${esc(GAMES[g].hint.replace('TA', C))}</div>
   <div class="mn-ctrl" data-ctrl>${ctrl()}</div>
-  <div data-end></div>
 </div>`;
+            bindFit();
+            seats();
         }
-        function stage() {
-            if (g === 'rps') return `<div class="mn-duel"><div class="mn-hand" data-me>${hand()}</div><em>VS</em><div class="mn-hand ta" data-ta>${hand()}</div></div>`;
+        function laneTa() {
+            if (g === 'rps') return `<div class="mn-tok ta" data-ta>${handTok()}</div>`;
             if (g === 'coin') return `<div class="mn-coinbox"><div class="mn-coin" data-coin style="transform:rotateY(${coinDeg}deg)"><div class="mn-cf">正</div><div class="mn-cb">反</div></div></div>`;
-            return `<div class="mn-duel"><div class="mn-dbox"><span>${esc(U)}</span><div data-d0>${die(1, 'idle')}</div></div><em>VS</em><div class="mn-dbox"><span>${esc(C)}</span><div data-d1>${die(1, 'idle')}</div></div></div>`;
+            return `<div class="mn-dbox" data-d1>${die(1, 'idle')}</div>`;
+        }
+        function laneMe() {
+            if (g === 'rps') return `<div class="mn-tok me" data-me>${handTok()}</div>`;
+            if (g === 'coin') return `<div class="mn-tok me guess" data-guess><i class="mn-ic q">?</i></div>`;
+            return `<div class="mn-dbox" data-d0>${die(1, 'idle')}</div>`;
         }
         function ctrl() {
-            if (g === 'rps') return `<div class="mn-picks">${Object.keys(HANDS).map(k => `<button type="button" data-rps="${k}">${svg(HANDS[k].s)}<span>${HANDS[k].n}</span></button>`).join('')}</div>`;
-            if (g === 'coin') return `<div class="mn-row"><button type="button" class="ga-btn ghost" data-coin-g="1">猜正面</button><button type="button" class="ga-btn ghost" data-coin-g="0">猜反面</button></div>`;
-            return `<div class="mn-row"><button type="button" class="ga-btn" data-roll>掷骰子</button></div>`;
+            if (g === 'rps') return Object.keys(HANDS).map(k => `<button type="button" class="mn-pick" data-rps="${k}">${svg(HANDS[k].s)}<span>${HANDS[k].n}</span></button>`).join('');
+            if (g === 'coin') return `<button type="button" class="mn-pick wide" data-coin-g="1"><i class="mn-cm">正</i><span>猜正面</span></button><button type="button" class="mn-pick wide" data-coin-g="0"><i class="mn-cm b">反</i><span>猜反面</span></button>`;
+            return `<button type="button" class="ga-btn mn-roll" data-roll>${svg(MODE_IC.dice)}<span>掷骰子</span></button>`;
         }
-        const setMsg = t => { const m = el.querySelector('[data-msg]'); if (m) m.textContent = t; };
-        const setScore = () => { const a = el.querySelector('[data-s0]'), b = el.querySelector('[data-s1]'); if (a) a.textContent = sc[0]; if (b) b.textContent = sc[1]; };
-        const lock = v => { el.querySelectorAll('[data-ctrl] button').forEach(b => { b.disabled = v; }); };
-        const ok = () => api.alive() && !dead;
+
+        function fit() {
+            const a = el.querySelector('[data-arena]');
+            if (!a) return;
+            const W = a.clientWidth, H = a.clientHeight;
+            const s = Math.round(api.clamp(Math.min(W * 0.34, (H - 64) / 2), 48, 132));
+            a.style.setProperty('--s', s + 'px');
+        }
+        function bindFit() {
+            if (ro) ro.disconnect();
+            fit();
+            const a = el.querySelector('[data-arena]');
+            if (window.ResizeObserver && a) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(a); }
+        }
+
+        const setMsg = t => { const m = el.querySelector('[data-msg]'); if (m) { m.textContent = t; m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); } };
+        function setScore(w) {
+            const a = el.querySelector('[data-s0]'), b = el.querySelector('[data-s1]');
+            if (a) a.textContent = sc[0];
+            if (b) b.textContent = sc[1];
+            const hit = w === 0 ? a : w === 1 ? b : null;
+            if (hit) { hit.classList.remove('bump'); void hit.offsetWidth; hit.classList.add('bump'); }
+            seats();
+        }
+        const lock = v => { el.querySelectorAll('[data-ctrl] button').forEach(b => { b.disabled = v; }); api.turn(v || over ? null : 'me'); };
 
         function reset(newG) {
             if (newG) g = newG;
             sc = [0, 0]; over = false; busy = false; hist = [];
+            api.closeResult();
             render();
+            api.turn('me');
         }
 
         // 角色出拳：有一点策略，但不会每次都猜中
@@ -4144,24 +5041,40 @@ GA.reg({
             return api.rnd(['r', 's', 'p']);
         }
 
+        async function clash(meEl, taEl, w) {
+            const ar = el.querySelector('[data-arena]');
+            ar?.classList.add('clash');
+            await api.sleep(260);
+            if (!ok()) return false;
+            ar?.classList.remove('clash');
+            meEl?.classList.toggle('win', w === 0); meEl?.classList.toggle('lose', w === 1);
+            taEl?.classList.toggle('win', w === 1); taEl?.classList.toggle('lose', w === 0);
+            if (w < 0) { meEl?.classList.add('tie'); taEl?.classList.add('tie'); }
+            return true;
+        }
+        const clearMarks = (...els) => els.forEach(x => x && x.classList.remove('win', 'lose', 'tie', 'pump', 'show'));
+
         async function playRps(k) {
             if (busy || over) return;
             busy = true; lock(true);
             const t = taRps();
             hist.push(k);
             const me = el.querySelector('[data-me]'), ta = el.querySelector('[data-ta]');
-            me.innerHTML = hand(); ta.innerHTML = hand();
-            me.classList.add('shake'); ta.classList.add('shake');
+            clearMarks(me, ta);
+            me.innerHTML = handTok('r'); ta.innerHTML = handTok('r');
+            me.classList.add('pump'); ta.classList.add('pump');
             setMsg('石头——剪刀——布！');
-            await api.sleep(900);
+            await api.sleep(1000);
             if (!ok()) return;
-            me.classList.remove('shake'); ta.classList.remove('shake');
-            me.innerHTML = hand(k); ta.innerHTML = hand(t);
+            me.classList.remove('pump'); ta.classList.remove('pump');
+            me.innerHTML = handTok(k); ta.innerHTML = handTok(t);
+            me.classList.add('show'); ta.classList.add('show');
             let w = -1;
-            if (k === t) setMsg(`都出了${HANDS[k].n}，平局，再来`);
-            else if (BEAT[k] === t) { w = 0; setMsg(`${HANDS[k].n}赢${HANDS[t].n}，你得一分`); }
-            else { w = 1; setMsg(`${HANDS[t].n}赢${HANDS[k].n}，${C} 得一分`); }
-            me.classList.toggle('win', w === 0); ta.classList.toggle('win', w === 1);
+            if (BEAT[k] === t) w = 0; else if (k !== t) w = 1;
+            if (!await clash(me, ta, w)) return;
+            if (w < 0) setMsg(`都出了${HANDS[k].n}，平局再来`);
+            else if (w === 0) setMsg(`${HANDS[k].n}赢${HANDS[t].n}，你得一分`);
+            else setMsg(`${HANDS[t].n}赢${HANDS[k].n}，${C} 得一分`);
             await point(w);
         }
 
@@ -4169,16 +5082,23 @@ GA.reg({
             if (busy || over) return;
             busy = true; lock(true);
             const res = Math.random() < 0.5 ? 1 : 0;
-            setMsg(`你猜${guess ? '正面' : '反面'}，${C} 把硬币抛了起来……`);
+            const gu = el.querySelector('[data-guess]');
+            clearMarks(gu);
+            if (gu) gu.innerHTML = `<i class="mn-cm big${guess ? '' : ' b'}">${guess ? '正' : '反'}</i><span>猜${guess ? '正面' : '反面'}</span>`;
+            setMsg(`${C} 把硬币抛了起来……`);
             const c = el.querySelector('[data-coin]');
-            const base = Math.ceil(coinDeg / 360) * 360 + 1440;
+            const base = Math.ceil(coinDeg / 360) * 360 + 1800;
             coinDeg = base + (res ? 0 : 180);
-            c.classList.add('fly');
+            c.parentElement.classList.remove('fly'); void c.offsetWidth;
+            c.parentElement.classList.add('fly');
             c.style.transform = `rotateY(${coinDeg}deg)`;
-            await api.sleep(1250);
+            await api.sleep(1350);
             if (!ok()) return;
-            c.classList.remove('fly');
+            c.parentElement.classList.remove('fly');
             const w = res === guess ? 0 : 1;
+            gu?.classList.add(w === 0 ? 'win' : 'lose');
+            c.parentElement.classList.toggle('win', w === 1);
+            setTimeout(() => c.parentElement?.classList.remove('win'), 900);
             setMsg(`是${res ? '正面' : '反面'}！${w === 0 ? '猜中了，你得一分' : `猜错了，${C} 得一分`}`);
             await point(w);
         }
@@ -4188,93 +5108,97 @@ GA.reg({
             busy = true; lock(true);
             const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
             const d0 = el.querySelector('[data-d0]'), d1 = el.querySelector('[data-d1]');
+            clearMarks(d0, d1);
             setMsg('骰子在转……');
-            for (let i = 0; i < 8; i++) {
-                d0.innerHTML = die(1 + Math.floor(Math.random() * 6), 'roll');
-                d1.innerHTML = die(1 + Math.floor(Math.random() * 6), 'roll');
-                await api.sleep(90);
+            d0.classList.add('rolling'); d1.classList.add('rolling');
+            for (let i = 0; i < 9; i++) {
+                d0.innerHTML = die(1 + Math.floor(Math.random() * 6));
+                d1.innerHTML = die(1 + Math.floor(Math.random() * 6));
+                await api.sleep(85);
                 if (!ok()) return;
             }
-            d0.innerHTML = die(a, a > b ? 'win' : ''); d1.innerHTML = die(b, b > a ? 'win' : '');
+            d0.classList.remove('rolling'); d1.classList.remove('rolling');
+            d0.innerHTML = die(a); d1.innerHTML = die(b);
             let w = -1;
-            if (a === b) setMsg(`都是 ${a} 点，平局，再掷一次`);
-            else if (a > b) { w = 0; setMsg(`${a} 比 ${b}，你得一分`); }
-            else { w = 1; setMsg(`${a} 比 ${b}，${C} 得一分`); }
+            if (a > b) w = 0; else if (b > a) w = 1;
+            if (!await clash(d0, d1, w)) return;
+            if (w < 0) setMsg(`都是 ${a} 点，平局再掷`);
+            else setMsg(`你 ${a} 点，${C} ${b} 点，${w === 0 ? '你得一分' : `${C} 得一分`}`);
             await point(w);
         }
 
         async function point(w) {
             if (w >= 0) sc[w]++;
-            setScore();
-            if (sc[0] >= 2 || sc[1] >= 2) { await end(sc[0] >= 2 ? 1 : 0); return; }
+            setScore(w);
+            if (sc[0] >= 2 || sc[1] >= 2) { await api.sleep(650); if (ok()) await end(sc[0] >= 2); return; }
             if (w === 1 && sc[1] === 1 && sc[0] === 0) api.say(api.rnd(['先拿一分～', '嘿嘿，领先了。', '你要加油哦。']));
             else if (w === 0 && sc[0] === 1 && sc[1] === 0) api.say(api.rnd(['哎？被你抢先了。', '运气不错嘛。', '下一局我认真了。']));
             else if (sc[0] === 1 && sc[1] === 1 && w >= 0) api.say(api.rnd(['一比一，决胜局！', '最后一局，紧张吗？']));
             busy = false; lock(false);
         }
 
-        async function end(loser) {
-            // loser: 0 = 你输了(角色赢)，1 = 角色输了
+        const PUN_BOX = 'margin-top:4px;padding:14px 14px 12px;border-radius:16px;background:#f5f4f0;text-align:center';
+        async function end(userWon) {
             over = true;
-            const userWon = loser === 1;
+            api.turn(null);
             const all = rec(); const r = all[g] || { w: 0, l: 0 };
             if (userWon) r.w++; else r.l++;
             all[g] = r; api.store.set('rec', all);
-            const meta = el.querySelector('.mn-meta'); if (meta) meta.textContent = `三局两胜 · 战绩 ${r.w} 胜 ${r.l} 负`;
-            const box = el.querySelector('[data-end]');
-            const ctl = el.querySelector('[data-ctrl]'); if (ctl) ctl.innerHTML = '';
-            const seeEnd = () => setTimeout(() => { const c = box.firstElementChild; if (api.alive() && c && c.isConnected) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30);
+            seats();
+            const sub = `${GAMES[g].n} · ${sc[0]} : ${sc[1]} · 战绩 ${r.w} 胜 ${r.l} 负`;
             if (!userWon) {
                 const P = () => api.rnd(PUNISH).replace(/TA/g, C);
-                const p = P();
-                setMsg(`${C} 赢了 ${sc[1]}:${sc[0]}`);
-                box.innerHTML = `<div class="ga-card mn-end lose">
-  <div class="mn-eh">你输了 · 惩罚</div>
-  <div class="mn-pun" data-pun>${esc(p)}</div>
-  <div class="ga-actions"><button type="button" class="ga-btn ghost" data-act="swap">换一条</button><button type="button" class="ga-btn" data-act="again">再来一局</button></div>
-</div>`;
+                api.result({
+                    win: false, title: '你输了', sub,
+                    html: `<div style="${PUN_BOX}"><div style="font-size:11.5px;letter-spacing:.2em;color:#a39f96">惩 罚</div><div data-pun style="font-size:17px;font-weight:700;line-height:1.5;margin:6px 0 10px">${esc(P())}</div><button type="button" data-mn-swap style="height:30px;padding:0 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #e2e1dc;font-size:12.5px;color:#55555a">换一条（只能换一次）</button></div>`,
+                    again: () => reset(), againText: '再来一局',
+                });
+                const sh = el.closest('#ga_root')?.querySelector('.ga-sheet');
+                const sw = sh && sh.querySelector('[data-mn-swap]');
+                if (sw) sw.addEventListener('click', () => {
+                    const pe = sh.querySelector('[data-pun]');
+                    if (pe) { const cur = pe.textContent; let n = cur; for (let i = 0; i < 6 && n === cur; i++) n = P(); pe.textContent = n; }
+                    sw.disabled = true; sw.textContent = '已经换过了';
+                    api.say(api.rnd(['只能换一次哦。', '好吧，给你换一个。']));
+                });
                 api.say(api.rnd(TEASE));
-                seeEnd();
                 busy = false;
                 return;
             }
-            setMsg(`你赢了 ${sc[0]}:${sc[1]}`);
-            box.innerHTML = `<div class="ga-card mn-end win">
-  <div class="mn-eh">${esc(C)} 输了 · 认罚</div>
-  <div class="mn-admit">${api.avatar('ta')}<span data-admit><span class="ga-dots"><i></i><i></i><i></i></span></span></div>
-  <div class="ga-actions"><button type="button" class="ga-btn" data-act="again">再来一局</button></div>
-</div>`;
-            seeEnd();
+            api.result({
+                win: true, title: '你赢了', sub,
+                html: `<div style="${PUN_BOX}"><div style="font-size:11.5px;letter-spacing:.2em;color:#a39f96">${esc(C)} 认罚</div><div data-admit style="font-size:15px;line-height:1.6;margin-top:6px"><span class="ga-dots"><i></i><i></i><i></i></span></div></div>`,
+                again: () => reset(), againText: '再来一局',
+            });
             api.think();
+            busy = false;
             const t0 = await api.ai(`你刚刚在「${GAMES[g].n}」里以 ${sc[1]}:${sc[0]} 输给了${U}。说好输的人要受惩罚。用你自己的口吻认罚，说一句话：可以有点不服气或撒娇，也可以自己提一个温和的小惩罚并表示愿意做。40 字以内。`, { maxTokens: 150 });
             if (!ok()) return;
             const t = (t0 || '').trim() || api.rnd(ADMIT);
-            const a = el.querySelector('[data-admit]'); if (a) a.textContent = t;
+            const a = el.closest('#ga_root')?.querySelector('.ga-sheet [data-admit]');
+            if (a) a.textContent = t;
             api.say(t);
-            busy = false;
         }
 
         el.addEventListener('click', e => {
             const tb = e.target.closest('[data-g]');
-            if (tb) { if (busy && !over) return; reset(tb.dataset.g); api.say(api.rnd(['这个我拿手。', '来吧，输了可要受罚哦。', `${GAMES[g].n}？好呀。`])); return; }
+            if (tb) {
+                if (busy && !over) return;
+                if (tb.dataset.g === g && !over && sc[0] + sc[1] === 0) return;
+                reset(tb.dataset.g);
+                api.say(api.rnd(['这个我拿手。', '来吧，输了可要受罚哦。', `${GAMES[g].n}？好呀。`]));
+                return;
+            }
             const k = e.target.closest('[data-rps]');
             if (k) { playRps(k.dataset.rps); return; }
             const cg = e.target.closest('[data-coin-g]');
             if (cg) { playCoin(+cg.dataset.coinG); return; }
-            if (e.target.closest('[data-roll]')) { playDice(); return; }
-            const a = e.target.closest('[data-act]')?.dataset.act;
-            if (a === 'again') reset();
-            else if (a === 'swap') {
-                const pe = el.querySelector('[data-pun]');
-                if (pe) { const cur = pe.textContent; let n = cur; for (let i = 0; i < 5 && n === cur; i++) n = api.rnd(PUNISH).replace(/TA/g, C); pe.textContent = n; }
-                e.target.closest('[data-act]').disabled = true;
-                api.say(api.rnd(['只能换一次哦。', '好吧，给你换一个。']));
-            }
+            if (e.target.closest('[data-roll]')) playDice();
         });
 
         reset('rps');
         api.say(api.rnd(['玩什么？输了要受罚的。', '来比一比，谁输谁受罚。', '三局两胜，不许赖皮。']));
-        return () => { dead = true; };
+        return () => { dead = true; if (ro) ro.disconnect(); };
     },
 });
 })();

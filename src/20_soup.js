@@ -89,11 +89,34 @@ function keyList(k) {
 }
 
 const ICON = '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 20.5h8"/><path d="M9 7.5c0-1.2 1.2-1.6 1.2-2.8M13.2 7.5c0-1.2 1.2-1.6 1.2-2.8"/>';
+const IC = {
+    spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 1 4 18z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+    bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+};
+/* 开始页舞台：一碗冒热气的汤 */
+const STAGE = `<svg viewBox="0 0 240 150" class="sp-art" aria-hidden="true">
+  <ellipse cx="120" cy="132" rx="78" ry="8" fill="#d3dbd9"/>
+  <path d="M174 70l34-30" stroke="#b9a27a" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="210" cy="38" rx="9" ry="6" fill="#c9b48c" transform="rotate(-40 210 38)"/>
+  <path d="M52 78h136a68 52 0 0 1-136 0z" fill="#fff" stroke="#c6d0cd" stroke-width="2"/>
+  <path d="M70 112h100" stroke="#e3e8e6" stroke-width="2"/>
+  <ellipse cx="120" cy="78" rx="68" ry="12" fill="#9fb5b0"/>
+  <ellipse cx="120" cy="80" rx="58" ry="8" fill="#8fa8a2"/>
+  <g class="sp-turtle"><ellipse cx="146" cy="78" rx="10" ry="4.5" fill="#6f8f86"/><circle cx="158" cy="76.5" r="3" fill="#6f8f86"/></g>
+  <circle cx="98" cy="79" r="2" fill="#c8d6d2"/><circle cx="110" cy="83" r="1.4" fill="#c8d6d2"/>
+  <g class="sp-steam" stroke="#a9b6b3" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M96 58c-7-8 7-12 0-22s6-12 0-20"/><path d="M120 54c-7-8 7-12 0-22s6-12 0-20"/><path d="M144 58c-7-8 7-12 0-22s6-12 0-20"/>
+  </g>
+  <g class="sp-qm"><circle cx="186" cy="20" r="13" fill="#2b2b2e"/><text x="186" y="25.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">?</text></g>
+</svg>`;
 
 GA.reg({
     id: 'soup', name: '海龟汤', desc: 'TA 出题，你问是不是', icon: ICON, order: 20,
     mount(el, api) {
-        const { esc } = api;
+        const { esc, svg } = api;
         const ch = api.char.name;
         let st = api.store.get('st', null);
         if (!st || typeof st !== 'object') st = { play: 0, win: 0, peek: 0, done: [] };
@@ -101,28 +124,35 @@ GA.reg({
         const saveSt = () => api.store.set('st', st);
         let quiet = false; // AI 失败过一次后，后面的兜底不再反复弹提示
         let g = null;      // 当前这碗汤 { s, log, asked, over, guessMode, busy }
-        let peekArm = 0, peekTimer = 0;
+        let last = 'bank'; // 上一碗是怎么来的，「再来一碗」沿用
+        let peekArm = 0, peekTimer = 0, making = false;
+        const solved = () => SOUPS.filter(s => st.done.includes(s.id)).length;
 
         const aiJ = async (task, max) => {
             const r = await api.aiJSON(task, null, { maxTokens: max, quiet });
             if (r == null) quiet = true;
             return r;
         };
+        const seats = () => {
+            api.sub('ta', g ? '出题人' : '');
+            api.sub('me', g ? '' : `猜中 ${st.win} 碗`);
+            api.info('me', g ? `已问 ${g.asked}` : '');
+        };
 
         /* ---------- 开始页 ---------- */
         function home() {
-            g = null;
-            el.innerHTML = `<div class="sp-wrap">
-  <div class="ga-card sp-intro">
-    <b>${esc(ch)} 出题，你来问</b>
-    <p>只能问能用「是 / 不是」回答的问题。${esc(ch)} 只会答 <em>是</em> <em>不是</em> <em>无关</em> <em>接近了</em>。觉得想通了就「猜汤底」。</p>
+            g = null; making = false;
+            el.classList.add('sp-fit');
+            api.turn(null); seats();
+            el.innerHTML = `<div class="sp-menu">
+  <div class="sp-stage">${STAGE}<span class="sp-chip">已解开 ${solved()} / ${SOUPS.length}</span></div>
+  <div class="sp-mcs">
+    <button type="button" class="sp-mc dark" data-sp="ai"><i>${svg(IC.spark)}</i><b>现熬一碗</b><span>现编一道新题</span></button>
+    <button type="button" class="sp-mc" data-sp="bank"><i>${svg(IC.book)}</i><b>题库来一碗</b><span>${SOUPS.length} 道经典题</span></button>
   </div>
-  <div class="sp-stat"><span class="ga-pill">喝过 ${st.play}</span><span class="ga-pill">猜中 ${st.win}</span><span class="ga-pill">看了汤底 ${st.peek}</span></div>
-  <div class="sp-go">
-    <button type="button" class="ga-btn" data-sp="ai">让 ${esc(ch)} 现编一碗</button>
-    <button type="button" class="ga-btn ghost" data-sp="bank">从题库来一碗</button>
-  </div>
-  <div class="ga-sub sp-note">题库共 ${SOUPS.length} 碗，已解开 ${SOUPS.filter(s => st.done.includes(s.id)).length} 碗。</div>
+  <div class="sp-rule"><span>只能问「是 / 不是」的问题</span><button type="button" data-sp="rules">规则</button></div>
+  <div class="sp-rules" data-rules hidden><p>${esc(ch)} 出一碗汤（一个离奇的小故事），你来提问，TA 只会回答 <em>是</em><em>不是</em><em>无关</em><em>接近了</em>。想通了就点「猜汤底」说出真相，实在不行可以「看汤底」。</p></div>
+  <div class="sp-rec">喝过 ${st.play} 碗 · 猜中 ${st.win} · 看汤底 ${st.peek}</div>
 </div>`;
             api.say(api.rnd(L.open));
         }
@@ -132,12 +162,16 @@ GA.reg({
             return api.rnd(left.length ? left : SOUPS);
         }
 
-        async function makeAI(btn) {
-            btn.disabled = true; btn.textContent = `${ch} 正在想题…`;
-            api.think();
+        async function makeAI() {
+            if (making) return;
+            making = true; last = 'ai';
+            const btn = el.querySelector('[data-sp=ai]');
+            if (btn) { el.querySelectorAll('.sp-mc').forEach(b => { b.disabled = true; }); btn.classList.add('busy'); btn.querySelector('b').textContent = '熬汤中'; btn.querySelector('span').innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>'; }
+            api.think(); api.turn('ta');
             const o = await aiJ(`你要给对方出一道原创的「海龟汤」推理题：汤面是一个离奇但温和的小故事，汤底是合理又出人意料的真相。不要血腥、不要死亡和暴力，可以温馨、好笑或有点小悬疑。再列出猜中真相必须说到的 2~4 个关键点，每个关键点给几个同义词。
 输出 JSON：{"t":"题目名，2~6字","q":"汤面，70字以内，以问句结尾","a":"汤底，100字以内","k":[["关键点","同义词","同义词"]]}`, 700);
             if (!api.alive()) return;
+            making = false;
             let s = null;
             if (o && typeof o.q === 'string' && typeof o.a === 'string' && o.q.trim().length > 6 && o.a.trim().length > 4) {
                 const k = keyList(o.k);
@@ -153,44 +187,61 @@ GA.reg({
         function play(s) {
             g = { s, log: [], asked: 0, over: '', guessMode: false, busy: false };
             st.play++; saveSt();
-            el.innerHTML = `<div class="sp-wrap sp-playing">
-  <div class="ga-card sp-face"><small>汤面 · ${esc(s.t)}${s.ai ? ' · 现编' : ''}</small><p>${esc(s.q)}</p></div>
-  <div class="ga-log sp-log" data-log></div>
-  <div class="sp-end" data-end hidden></div>
+            el.classList.remove('sp-fit');
+            el.innerHTML = `<div class="sp-play">
+  <div class="sp-tkw"><div class="sp-tk" data-tk>
+    <div class="sp-tk-h"><span class="sp-tag">汤面</span><b>${esc(s.t)}</b>${s.ai ? '<em>现编</em>' : ''}<span class="sp-gap"></span><span class="sp-fold" data-foldtxt></span></div>
+    <p>${esc(s.q)}</p>
+  </div></div>
+  <div class="sp-log" data-log><div class="sp-tipline">${esc(ch)} 只答：<b>是</b> · <b>不是</b> · <b>无关</b> · <b>接近了</b></div></div>
   <div class="sp-bar" data-bar>
-    <div class="sp-mode" data-modetip hidden><span>猜汤底：把你想到的真相写出来</span><button type="button" data-sp="cancel">取消</button></div>
-    <div class="ga-in"><input type="text" maxlength="80" enterkeyhint="send" autocomplete="off" data-q placeholder="问一个是不是的问题"><button type="button" class="ga-btn" data-sp="send">问</button></div>
-    <div class="sp-acts"><span class="ga-sub" data-cnt>问了 0 个</span><span class="sp-gap"></span><button type="button" class="sp-link" data-sp="guess">猜汤底</button><button type="button" class="sp-link" data-sp="peek">看汤底</button></div>
+    <div class="sp-mode" data-modetip hidden><span>${svg(IC.bulb)}猜汤底：把你想到的真相写出来</span><button type="button" data-sp="cancel">取消</button></div>
+    <div class="sp-in"><input type="text" maxlength="80" enterkeyhint="send" autocomplete="off" data-q placeholder="问一个是不是的问题"><button type="button" class="ga-btn sp-send" data-sp="send" aria-label="发送">问</button></div>
+    <div class="sp-acts"><button type="button" class="sp-act" data-sp="guess">${svg(IC.bulb)}猜汤底</button><button type="button" class="sp-act ghost" data-sp="peek">${svg(IC.eye)}<span>看汤底</span></button></div>
   </div>
 </div>`;
-            addLog('sys', '只能问是不是的问题，猜到了就点「猜汤底」');
+            fold(false);
+            seats(); api.turn('me');
             api.say(s.ai ? api.rnd(['这碗是我刚熬的，猜猜看？', '新鲜出锅，问吧。']) : api.rnd(L.open));
             const inp = el.querySelector('[data-q]');
             inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
         }
+        function fold(on) {
+            const tk = el.querySelector('[data-tk]'); if (!tk) return;
+            tk.classList.toggle('fold', on);
+            const t = el.querySelector('[data-foldtxt]'); if (t) t.textContent = g && g.log.length ? (on ? '展开' : '收起') : '';
+        }
 
-        function addLog(kind, html, raw) {
+        function addRow(html) {
             const box = el.querySelector('[data-log]');
             if (!box) return null;
-            const n = api.el(`<div class="ga-msg ${kind}">${raw ? html : esc(html)}</div>`);
+            const n = api.el(html);
             box.appendChild(n);
             scrollEnd();
             return n;
+        }
+        const qRow = q => addRow(`<div class="sp-q"><div class="sp-qb">${esc(q)}</div></div>`);
+        const aRow = () => addRow(`<div class="sp-a"><span class="sp-stamp wait"><span class="ga-dots"><i></i><i></i><i></i></span></span><span class="sp-say"></span></div>`);
+        function fillA(row, label, cls, say) {
+            row.querySelector('.sp-stamp').className = 'sp-stamp ' + cls;
+            row.querySelector('.sp-stamp').textContent = label;
+            row.querySelector('.sp-say').textContent = say || '';
         }
         function scrollEnd() {
             const body = el.closest('.ga-body');
             if (body) requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
         }
-        function busyRow() { return addLog('ta', '<span class="ga-dots"><i></i><i></i><i></i></span>', true); }
         function setBusy(b) {
             if (!g) return;
             g.busy = b;
+            api.turn(b ? 'ta' : 'me');
             el.querySelectorAll('[data-bar] button, [data-bar] input').forEach(x => { x.disabled = b; });
         }
         function setGuessMode(on) {
             g.guessMode = on;
             const inp = el.querySelector('[data-q]');
             el.querySelector('[data-modetip]').hidden = !on;
+            el.querySelector('[data-bar]').classList.toggle('guess', on);
             inp.placeholder = on ? '真相是……' : '问一个是不是的问题';
             el.querySelector('[data-sp=send]').textContent = on ? '猜' : '问';
             el.querySelector('[data-sp=guess]').hidden = on;
@@ -204,39 +255,41 @@ GA.reg({
             if (!t) { inp.focus(); return; }
             inp.value = '';
             if (g.guessMode) guess(t); else ask(t);
+            fold(true);
         }
 
         async function ask(q) {
             const s = g.s;
             g.asked++;
-            el.querySelector('[data-cnt]').textContent = `问了 ${g.asked} 个`;
-            addLog('me', q);
+            seats();
+            qRow(q);
             setBusy(true); api.think();
-            const row = busyRow();
+            const row = aRow();
             const recent = g.log.slice(-6).map(x => `问：${x.q} 答：${x.a}`).join('\n');
             const o = await aiJ(`你在主持「海龟汤」。\n汤面：${s.q}\n汤底（绝对不能透露）：${s.a}\n${recent ? '之前的问答：\n' + recent + '\n' : ''}对方现在问：「${q}」\n请根据汤底如实判断，a 只能是「是」「不是」「无关」「接近了」之一（问到了关键点附近但不完全对时用「接近了」；问题不是是非题也答「无关」）。再用你的口吻补一句很短的话（15字以内，可以逗对方，但不能泄露汤底）。\n输出 JSON：{"a":"是","say":"..."}`, 160);
             if (!api.alive() || !g) return;
             let a = o && normA(o.a), say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 40) : '';
             if (!a) { a = localAsk(s, q); say = api.rnd(L[a]); }
             g.log.push({ q, a });
-            row.innerHTML = `<b class="sp-a a${ANS.indexOf(a)}">${a}</b>${say ? `<span>${esc(say)}</span>` : ''}`;
+            fillA(row, a, 'a' + ANS.indexOf(a), say);
             api.say(a + (say ? '。' + say.replace(/^[，。,\s]+/, '') : ''));
-            setBusy(false); scrollEnd();
+            setBusy(false); fold(true); scrollEnd();
             el.querySelector('[data-q]')?.focus();
         }
 
         async function guess(t) {
             const s = g.s;
-            addLog('me', '我猜：' + t);
+            qRow('我猜：' + t).classList.add('guess');
             setBusy(true); api.think();
-            const row = busyRow();
+            const row = aRow();
             const o = await aiJ(`「海龟汤」\n汤面：${s.q}\n汤底：${s.a}\n对方猜的真相：「${t}」\n判断对方是否说中了汤底的核心（关键点基本说到就算对，不要求字字相同）。没说中但有一部分对时 close 为 true。say 用你的口吻评价一句（25字以内）；没说中时可以暗示还差哪一块，但绝不能直接说出答案。\n输出 JSON：{"ok":false,"close":false,"say":"..."}`, 200);
             if (!api.alive() || !g) return;
             let ok, close, say;
             if (o && typeof o.ok === 'boolean') { ok = o.ok; close = !!o.close; say = String(o.say || '').trim().slice(0, 60); }
             else { const r = localGuess(s, t); ok = r.ok; close = r.close; say = ''; }
             if (!say) say = api.rnd(ok ? L.win : close ? L.close : L.miss);
-            row.innerHTML = `<b class="sp-a ${ok ? 'a0' : close ? 'a3' : 'a1'}">${ok ? '猜中了' : close ? '接近了' : '不对'}</b><span>${esc(say)}</span>`;
+            g.log.push({ q: '猜：' + t, a: ok ? '猜中' : close ? '接近' : '不对' });
+            fillA(row, ok ? '猜中' : close ? '接近' : '不对', ok ? 'a0 big' : close ? 'a3 big' : 'a1 big', say);
             api.say(say);
             setBusy(false);
             if (ok) { finish('win'); return; }
@@ -248,9 +301,9 @@ GA.reg({
             if (!g || g.over || g.busy) return;
             const b = el.querySelector('[data-sp=peek]');
             if (!peekArm) {
-                peekArm = 1; b.textContent = '确定看？'; b.classList.add('arm');
+                peekArm = 1; b.querySelector('span').textContent = '确定看？'; b.classList.add('arm');
                 clearTimeout(peekTimer);
-                peekTimer = setTimeout(() => { peekArm = 0; if (b.isConnected) { b.textContent = '看汤底'; b.classList.remove('arm'); } }, 3000);
+                peekTimer = setTimeout(() => { peekArm = 0; if (b.isConnected) { b.querySelector('span').textContent = '看汤底'; b.classList.remove('arm'); } }, 3000);
                 return;
             }
             peekArm = 0; clearTimeout(peekTimer);
@@ -267,27 +320,34 @@ GA.reg({
             if (kind === 'win') { st.win++; if (!s.ai && !st.done.includes(s.id)) st.done.push(s.id); }
             else st.peek++;
             saveSt();
+            api.turn(null);
             el.querySelector('[data-bar]').hidden = true;
-            const end = el.querySelector('[data-end]');
-            end.hidden = false;
-            end.innerHTML = `<div class="ga-card sp-bottom"><small>汤底</small><p>${esc(s.a)}</p></div>
-<div class="sp-res"><b>${kind === 'win' ? '你猜中了' : '这碗汤揭晓了'}</b><span class="ga-sub">一共问了 ${g.asked} 个问题</span></div>
-<div class="ga-actions"><button type="button" class="ga-btn" data-sp="again">再来一碗</button></div>`;
-            scrollEnd();
+            fold(false);
+            addRow(`<div class="sp-bottom"><span class="sp-tag dark">汤底</span><p>${esc(s.a)}</p></div>`);
+            api.result({
+                win: kind === 'win' ? true : false,
+                title: kind === 'win' ? '猜中了！' : '汤底揭晓',
+                sub: `${kind === 'win' ? '' : '这碗没喝明白 · '}一共问了 ${g.asked} 个问题`,
+                html: `<div class="ga-g-soup sp-rs"><span class="sp-tag dark">汤底 · ${esc(s.t)}</span><p>${esc(s.a)}</p></div>`,
+                again: () => { if (last === 'ai') { home(); makeAI(); } else { last = 'bank'; play(bankSoup()); } },
+                againText: '再来一碗',
+            });
         }
 
         /* ---------- 事件 ---------- */
         const onClick = e => {
+            const tk = e.target.closest('[data-tk]');
+            if (tk && g && g.log.length && el.contains(tk)) { fold(!tk.classList.contains('fold')); return; }
             const b = e.target.closest('[data-sp]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.sp;
-            if (a === 'ai') makeAI(b);
-            else if (a === 'bank') play(bankSoup());
+            if (a === 'ai') makeAI();
+            else if (a === 'bank') { last = 'bank'; play(bankSoup()); }
+            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
             else if (a === 'send') submit();
             else if (a === 'guess') { if (g && !g.over && !g.busy) setGuessMode(true); }
             else if (a === 'cancel') { if (g && !g.busy) setGuessMode(false); }
             else if (a === 'peek') peek();
-            else if (a === 'again') home();
         };
         el.addEventListener('click', onClick);
         home();

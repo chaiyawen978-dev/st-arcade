@@ -1,50 +1,120 @@
-/* 占卜抽签 */
-#ga_root .ga-g-fortune .ft-wrap{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;margin:0 auto}
-#ga_root .ga-g-fortune .ft-stage{display:flex;justify-content:center;padding:56px 0 4px}
-#ga_root .ga-g-fortune .ft-tube{position:relative;width:100px;height:200px;transform-origin:50% 90%}
-#ga_root .ga-g-fortune .ft-tube.shk{animation:ftShake .28s ease-in-out infinite}
-@keyframes ftShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) translateX(-3px)}75%{transform:rotate(9deg) translateX(3px)}}
-#ga_root .ga-g-fortune .ft-sticks{position:absolute;left:8%;right:8%;top:0;height:50%}
-#ga_root .ga-g-fortune .ft-sticks i{position:absolute;bottom:-30%;width:7px;margin-left:-3.5px;border-radius:3px 3px 1px 1px;background:#e4ded2!important;border:1px solid #cfc7b8!important;transform-origin:50% 100%}
-#ga_root .ga-g-fortune .ft-sticks i.ft-pop{left:50%;height:105%;width:12px;margin-left:-6px;background:#f3efe7!important;border-color:#bdb3a1!important;transition:transform .7s cubic-bezier(.2,.9,.3,1.2);z-index:1;display:flex;justify-content:center;padding-top:5px}
-#ga_root .ga-g-fortune .ft-sticks i.ft-pop b{font-size:9px;font-weight:600;color:#9a5b46!important;line-height:1;writing-mode:vertical-rl}
-#ga_root .ga-g-fortune .ft-sticks i.ft-pop.out{transform:translateY(-46%) rotate(4deg)}
-#ga_root .ga-g-fortune .ft-cup{position:absolute;left:0;right:0;bottom:0;height:58%;z-index:2;border-radius:10px 10px 18px 18px;background:#1d1d1f!important;display:grid;place-items:center;box-shadow:inset 0 0 0 4px #1d1d1f,inset 0 0 0 5px rgba(255,255,255,.18)!important}
-#ga_root .ga-g-fortune .ft-cup span{color:#fff!important;font-size:22px;font-weight:600;letter-spacing:.1em;font-family:"Songti SC","Noto Serif SC","STSong",serif!important}
-#ga_root .ga-g-fortune .ft-lab{font-size:12.5px;color:var(--ga-sub)!important}
-#ga_root .ga-g-fortune .ft-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
-#ga_root .ga-g-fortune .ft-topics button{height:34px;border-radius:10px;border:1px solid var(--ga-line)!important;font-size:13.5px;background:#fff!important;color:#3a3a3c!important}
-#ga_root .ga-g-fortune .ft-topics button.on{background:var(--ga-dk)!important;border-color:var(--ga-dk)!important;color:#fff!important}
-#ga_root .ga-g-fortune .ft-go{flex:none;width:100%}
-#ga_root .ga-g-fortune .ft-note{text-align:center}
+/* 占卜抽签 v1.1：大签筒（按住摇 / 按钮摇）→ 掉签 → 竖排签条 */
+#ga_root .ga-g-fortune{padding:12px 12px 14px;gap:0;--ft-red:#b5534a;--ft-dred:#8f3f38;--ft-wood:#e6d3ac;--ft-paper:#f7f0e2}
+#ga_root .ga-g-fortune .ft-wrap{flex:1;display:flex;flex-direction:column;gap:10px;width:100%;max-width:640px;margin:0 auto;min-height:0}
 
-/* 签 */
-#ga_root .ga-g-fortune .ft-card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 16px;text-align:center;border-top:3px solid #8e8e93!important}
-#ga_root .ga-g-fortune .ft-card.top,#ga_root .ga-g-fortune .ft-card.good{border-top-color:#9a5b46!important}
-#ga_root .ga-g-fortune .ft-card.low{border-top-color:#5a6478!important}
-#ga_root .ga-g-fortune .ft-card.in{animation:ftIn .45s ease}
-@keyframes ftIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#ga_root .ga-g-fortune .ft-top{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:12.5px;color:var(--ga-sub)!important}
-#ga_root .ga-g-fortune .ft-lv{padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--ga-soft)!important;color:#3a3a3c!important}
-#ga_root .ga-g-fortune .ft-card.top .ft-lv,#ga_root .ga-g-fortune .ft-card.good .ft-lv{background:#f6efec!important;color:#9a5b46!important}
-#ga_root .ga-g-fortune .ft-card.low .ft-lv{background:#eef0f4!important;color:#5a6478!important}
-#ga_root .ga-g-fortune .ft-name{font-size:21px;font-weight:600;letter-spacing:.12em;font-family:"Songti SC","Noto Serif SC","STSong",serif!important}
-#ga_root .ga-g-fortune .ft-poem{display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.7;letter-spacing:.06em;color:#2c2c2e!important;font-family:"Songti SC","Noto Serif SC","STSong",serif!important}
-#ga_root .ga-g-fortune .ft-plain{font-size:13px;line-height:1.6;color:#55555a!important;text-align:left;width:100%;padding-top:10px;border-top:1px solid var(--ga-line)!important}
-#ga_root .ga-g-fortune .ft-plain em{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important;margin-right:6px}
-#ga_root .ga-g-fortune .ft-tp{font-size:12px;color:var(--ga-sub)!important}
-#ga_root .ga-g-fortune .ft-jh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-#ga_root .ga-g-fortune .ft-jh .ga-av{width:26px;height:26px;font-size:12px}
-#ga_root .ga-g-fortune .ft-jh b{font-size:13.5px;font-weight:600}
-#ga_root .ga-g-fortune .ft-jt{font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+/* 问什么：一行小签 */
+#ga_root .ga-g-fortune .ft-topics{flex:none;display:block;container-type:inline-size;padding:1px}
+#ga_root .ga-g-fortune .ft-tin{display:flex;align-items:center;gap:5px}
+@container (max-width:330px){#ga_root .ga-g-fortune .ft-tq{display:none}#ga_root .ga-g-fortune .ft-topics button{font-size:12.5px}}
+#ga_root .ga-g-fortune .ft-tq{flex:none;width:30px;height:34px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ft-dred)!important}
+#ga_root .ga-g-fortune .ft-topics button{flex:1 1 0;min-width:0;height:34px;padding:0 4px;border-radius:999px;background:#fff!important;box-shadow:inset 0 0 0 1px #e8e1d6!important;font-size:13px;color:#6d6458!important;white-space:nowrap}
+#ga_root .ga-g-fortune .ft-topics button.on{background:var(--ft-red)!important;color:#fff!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)!important;font-weight:600}
+#ga_root .ga-g-fortune .ft-topics button:disabled{opacity:1}
+#ga_root .ga-g-fortune .ft-topics button:disabled:not(.on){opacity:.5}
 
-/* 往日 */
-#ga_root .ga-g-fortune .ft-hist{display:flex;flex-direction:column;margin-top:4px}
-#ga_root .ga-g-fortune .ft-hist .ft-lab{margin-bottom:4px}
-#ga_root .ga-g-fortune .ft-hrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ga-line)!important}
-#ga_root .ga-g-fortune .ft-hrow>div{flex:1;min-width:0}
-#ga_root .ga-g-fortune .ft-hrow b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-fortune .ft-hrow span{font-size:12px;color:var(--ga-sub)!important}
-#ga_root .ga-g-fortune .ft-dot{flex:none;width:36px;height:36px;border-radius:11px;display:grid!important;place-items:center;font-size:11.5px!important;font-weight:600;background:var(--ga-soft)!important;color:#55555a!important}
-#ga_root .ga-g-fortune .ft-dot.top,#ga_root .ga-g-fortune .ft-dot.good{background:#f6efec!important;color:#9a5b46!important}
-#ga_root .ga-g-fortune .ft-dot.low{background:#eef0f4!important;color:#5a6478!important}
+/* 舞台 */
+#ga_root .ga-g-fortune .ft-stage{--th:220px;flex:1 1 0;min-height:240px;position:relative;border-radius:22px;background:var(--ga-tint)!important;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+ box-shadow:inset 0 -4px 0 rgba(0,0,0,.05)!important}
+#ga_root .ga-g-fortune .ft-stage:active{cursor:grabbing}
+#ga_root .ga-g-fortune .ft-floor{position:absolute;left:0;right:0;bottom:0;height:calc(42px + var(--th) * .06);background:#e3d8ca!important;border-top:1px solid #d8ccbb!important}
+#ga_root .ga-g-fortune .ft-shadow{position:absolute;left:50%;bottom:calc(36px + var(--th) * .03);width:calc(var(--th) * .62);height:calc(var(--th) * .07);border-radius:50%;background:rgba(90,60,40,.16)!important;transform:translateX(-50%)}
+
+/* 签筒 */
+#ga_root .ga-g-fortune .ft-tube{position:absolute;left:50%;bottom:calc(42px + var(--th) * .06);width:calc(var(--th) * .5);height:var(--th);margin-left:calc(var(--th) * -.25);transform-origin:50% 92%;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#ga_root .ga-g-fortune .ft-tube.hold{transition:transform .06s linear}
+#ga_root .ga-g-fortune .ft-tube.shk{animation:ftShake .3s ease-in-out infinite}
+@keyframes ftShake{0%,100%{transform:rotate(0)}25%{transform:translateX(-7%) rotate(-12deg)}75%{transform:translateX(7%) rotate(12deg)}}
+#ga_root .ga-g-fortune .ft-tube.tilt{transform:rotate(16deg) translateY(-3%)}
+#ga_root .ga-g-fortune .ft-sticks{position:absolute;inset:0}
+#ga_root .ga-g-fortune .ft-sticks i{position:absolute;width:8%;height:56%;border-radius:3px 3px 2px 2px;background:var(--ft-wood)!important;box-shadow:inset -1px 0 0 rgba(120,90,50,.18)!important;transform:rotate(var(--r));transform-origin:50% 100%}
+#ga_root .ga-g-fortune .ft-sticks i::before{content:"";position:absolute;left:0;right:0;top:0;height:12%;border-radius:3px 3px 0 0;background:var(--ft-red)}
+#ga_root .ga-g-fortune .ft-tube.jig .ft-sticks i{animation:ftJig .16s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes ftJig{from{transform:rotate(var(--r)) translateY(0)}to{transform:rotate(calc(var(--r) * -1.4)) translateY(-9%)}}
+#ga_root .ga-g-fortune .ft-cup{position:absolute;left:0;right:0;bottom:0;height:63%;background:var(--ft-red)!important;border-radius:6% 6% 16% 16% / 4% 4% 9% 9%;clip-path:polygon(0 0,100% 0,93% 100%,7% 100%);
+ box-shadow:inset calc(var(--th) * -.03) 0 0 rgba(0,0,0,.1)!important;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-fortune .ft-rim{position:absolute;left:-1%;right:-1%;top:0;height:7%;background:var(--ft-dred)!important;border-radius:3px}
+#ga_root .ga-g-fortune .ft-band{position:absolute;left:3%;right:3%;top:16%;height:2.5%;background:var(--ft-dred)!important;opacity:.7}
+#ga_root .ga-g-fortune .ft-band.b2{top:auto;bottom:10%;left:7%;right:7%}
+#ga_root .ga-g-fortune .ft-lab{writing-mode:vertical-rl;background:var(--ft-paper)!important;color:var(--ft-dred)!important;font-size:max(13px,calc(var(--th) * .085));font-weight:700;letter-spacing:.25em;padding:.5em .28em .3em;border-radius:3px;margin-top:6%;
+ box-shadow:0 0 0 2px var(--ft-paper),0 0 0 3px rgba(143,63,56,.4)!important;font-family:"Songti SC","Noto Serif SC","SimSun",serif!important}
+
+/* 掉出来的那支签 */
+#ga_root .ga-g-fortune .ft-fly{position:absolute;left:50%;bottom:calc(42px + var(--th) * .5);width:calc(var(--th) * .075);height:calc(var(--th) * .62);margin-left:calc(var(--th) * -.0375);pointer-events:none;z-index:3}
+#ga_root .ga-g-fortune .ft-fly[hidden]{display:none!important}
+#ga_root .ga-g-fortune .ft-fly i{display:block;width:100%;height:100%;border-radius:4px;background:var(--ft-wood)!important;position:relative;box-shadow:0 2px 6px rgba(80,50,20,.25)!important;transform-origin:50% 50%}
+#ga_root .ga-g-fortune .ft-fly i::before{content:"";position:absolute;left:0;right:0;top:0;height:12%;border-radius:4px 4px 0 0;background:var(--ft-red)}
+#ga_root .ga-g-fortune .ft-fly b{position:absolute;left:0;right:0;top:18%;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:flex-start;font-size:max(10px,calc(var(--th) * .05));font-weight:700;color:var(--ft-dred)!important;opacity:0;letter-spacing:.05em;
+ font-family:"Songti SC","Noto Serif SC","SimSun",serif!important}
+#ga_root .ga-g-fortune .ft-fly.go i{animation:ftOut 1.1s cubic-bezier(.3,.1,.3,1) forwards}
+@keyframes ftOut{
+ 0%{transform:translateY(25%) rotate(16deg);opacity:0}
+ 12%{opacity:1}
+ 36%{transform:translate(calc(var(--th) * .2),calc(var(--th) * -.3)) rotate(40deg)}
+ 74%{transform:translate(calc(var(--th) * .1),calc(20px + var(--th) * .84)) rotate(282deg)}
+ 86%{transform:translate(calc(var(--th) * .1),calc(14px + var(--th) * .84)) rotate(264deg)}
+ 100%{transform:translate(calc(var(--th) * .1),calc(20px + var(--th) * .84)) rotate(270deg);opacity:1}}
+#ga_root .ga-g-fortune .ft-stage.drawn .ft-meter{opacity:0;transition:opacity .2s}
+#ga_root .ga-g-fortune .ft-fly.show b{opacity:1;transition:opacity .3s}
+
+#ga_root .ga-g-fortune .ft-meter{position:absolute;left:50%;bottom:16px;width:min(46%,180px);height:5px;border-radius:9px;background:rgba(143,63,56,.14)!important;transform:translateX(-50%);overflow:hidden}
+#ga_root .ga-g-fortune .ft-meter i{display:block;height:100%;width:0;background:var(--ft-red)!important;border-radius:9px;transition:width .08s linear}
+#ga_root .ga-g-fortune .ft-tip{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:12px;color:#9a8b78!important;letter-spacing:.06em;pointer-events:none}
+#ga_root .ga-g-fortune .ft-tip:empty{display:none}
+
+#ga_root .ga-g-fortune .ft-bar{flex:none;display:flex}
+#ga_root .ga-g-fortune .ft-go{flex:1;height:50px;font-size:16px;letter-spacing:.3em;background:var(--ft-red)!important;padding-left:.3em}
+
+/* ---------- 结果：竖排签条 ---------- */
+#ga_root .ga-g-fortune .ft-wrap.res{gap:12px}
+#ga_root .ga-g-fortune .ft-rstage{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;justify-content:center;background:var(--ga-tint)!important;border-radius:22px;padding:18px 14px}
+#ga_root .ga-g-fortune .ft-rs-slip{flex:none;display:flex;justify-content:center;width:100%;max-width:230px}
+#ga_root .ga-g-fortune .ft-rs-txt{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px}
+#ga_root .ga-g-fortune .ft-slip{position:relative;width:min(100%,196px);background:var(--ft-paper)!important;border-radius:6px 6px 4px 4px;padding:10px 10px 14px;
+ box-shadow:0 1px 0 #e3d6bd,0 6px 16px rgba(90,60,30,.14)!important;display:flex;flex-direction:column;align-items:center;gap:10px}
+#ga_root .ga-g-fortune .ft-slip::before{content:"";position:absolute;inset:5px;border:1px solid rgba(181,83,74,.45);border-radius:4px;pointer-events:none}
+#ga_root .ga-g-fortune .ft-slip::after{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ga-tint);box-shadow:inset 0 0 0 1.5px rgba(181,83,74,.35)}
+#ga_root .ga-g-fortune .ft-slip.in{animation:ftSlip .6s cubic-bezier(.2,1.1,.4,1)}
+@keyframes ftSlip{from{transform:translateY(-30%) rotate(-4deg);opacity:0}}
+#ga_root .ga-g-fortune .ft-sl-hd{padding-top:10px}
+#ga_root .ga-g-fortune .ft-stamp{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2px solid var(--ft-red)!important;color:var(--ft-red)!important;font-size:15px;font-weight:800;letter-spacing:.04em;transform:rotate(-8deg);
+ font-family:"Songti SC","Noto Serif SC","SimSun",serif!important;box-shadow:inset 0 0 0 2px var(--ft-paper),inset 0 0 0 3px rgba(181,83,74,.5)!important}
+#ga_root .ga-g-fortune .ft-slip.low .ft-stamp{border-color:#6f6a63!important;color:#6f6a63!important;box-shadow:inset 0 0 0 2px var(--ft-paper),inset 0 0 0 3px rgba(111,106,99,.5)!important}
+#ga_root .ga-g-fortune .ft-sl-body{writing-mode:vertical-rl;display:flex;flex-direction:column;gap:2px;font-family:"Songti SC","Noto Serif SC","SimSun",serif!important;color:#3a332b!important;max-height:none}
+#ga_root .ga-g-fortune .ft-col{font-size:15px;line-height:1.75;letter-spacing:.12em;white-space:nowrap}
+#ga_root .ga-g-fortune .ft-col.no{font-size:11.5px;color:#9a8b78!important;letter-spacing:.2em}
+#ga_root .ga-g-fortune .ft-col.nm{font-size:20px;font-weight:800;color:var(--ft-dred)!important;letter-spacing:.2em;margin:0 4px 0 2px}
+#ga_root .ga-g-fortune .ft-slip.low .ft-col.nm{color:#4f4a44!important}
+#ga_root .ga-g-fortune .ft-col.tp{font-size:11.5px;color:#9a8b78!important;letter-spacing:.2em;margin-right:6px;align-self:flex-end}
+
+#ga_root .ga-g-fortune .ft-lvbig{display:flex;flex-direction:column;gap:1px}
+#ga_root .ga-g-fortune .ft-lvbig b{font-size:26px;font-weight:800;letter-spacing:.12em;color:var(--ft-red)!important;font-family:"Songti SC","Noto Serif SC","SimSun",serif!important}
+#ga_root .ga-g-fortune .ft-lvbig.low b{color:#4f4a44!important}
+#ga_root .ga-g-fortune .ft-lvbig span{font-size:12.5px;color:#8f8272!important}
+#ga_root .ga-g-fortune .ft-plain{background:rgba(255,255,255,.6)!important;border-radius:14px;padding:10px 12px}
+#ga_root .ga-g-fortune .ft-plain em{font-style:normal;font-size:11px;letter-spacing:.2em;color:#a08f78!important}
+#ga_root .ga-g-fortune .ft-plain p{font-size:13.5px;line-height:1.65;margin-top:2px}
+#ga_root .ga-g-fortune .ft-jie{background:#fff!important;border-radius:14px;padding:11px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)!important;flex:1}
+#ga_root .ga-g-fortune .ft-jh{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+#ga_root .ga-g-fortune .ft-jh svg{width:15px;height:15px;color:var(--ft-red)!important}
+#ga_root .ga-g-fortune .ft-jh b{font-size:12.5px;font-weight:600;color:#6d6458!important}
+#ga_root .ga-g-fortune .ft-jt{font-size:14.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+#ga_root .ga-g-fortune .ft-jt.in{animation:ftIn .4s}
+@keyframes ftIn{from{opacity:0;transform:translateY(4px)}}
+#ga_root .ga-g-fortune .ft-done{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:#9a8b78!important}
+#ga_root .ga-g-fortune .ft-done svg{width:15px;height:15px}
+#ga_root .ga-g-fortune .ft-cnt{font-size:11.5px;color:#9a8b78!important;white-space:nowrap}
+
+/* 往日签文（收起） */
+#ga_root .ga-g-fortune .ft-hist{background:#fff!important;border-radius:16px;box-shadow:inset 0 0 0 1px #ece6dc!important;overflow:hidden}
+#ga_root .ga-g-fortune .ft-hbtn{width:100%;height:42px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;color:#6d6458!important}
+#ga_root .ga-g-fortune .ft-hbtn svg{width:16px;height:16px;transition:transform .2s}
+#ga_root .ga-g-fortune .ft-hist.open .ft-hbtn svg{transform:rotate(180deg)}
+#ga_root .ga-g-fortune .ft-hl{display:none;padding:0 12px 8px}
+#ga_root .ga-g-fortune .ft-hist.open .ft-hl{display:block}
+#ga_root .ga-g-fortune .ft-hrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f1ece4!important}
+#ga_root .ga-g-fortune .ft-hrow b{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-fortune .ft-hrow em{flex:none;font-style:normal;font-size:11.5px;color:#9a8b78!important}
+#ga_root .ga-g-fortune .ft-dot{flex:none;min-width:34px;height:22px;padding:0 5px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#f4e6e2!important;color:var(--ft-red)!important}
+#ga_root .ga-g-fortune .ft-dot.mid{background:#f1ece2!important;color:#8a7350!important}
+#ga_root .ga-g-fortune .ft-dot.low{background:#eeedeb!important;color:#6f6a63!important}
+
