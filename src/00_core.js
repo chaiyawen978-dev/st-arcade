@@ -3,7 +3,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -21,6 +21,7 @@ const IC = {
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     min: '<path d="M5 12h14"/>',
+    chevD: '<path d="M6 9l6 6 6-6"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/>',
 };
@@ -34,13 +35,8 @@ const ART = {
     ddz: ['#ebe5de', `<g transform="rotate(-14 60 60)"><rect x="34" y="14" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="38" y="27" font-size="10" font-weight="700" fill="${K}">A</text></g><g><rect x="47" y="12" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="51" y="25" font-size="10" font-weight="700" fill="#b5534a">K</text><path d="M60 36l-4-4a2.4 2.4 0 0 1 4-2.6 2.4 2.4 0 0 1 4 2.6z" fill="#b5534a"/></g><g transform="rotate(14 60 60)"><rect x="60" y="14" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="64" y="27" font-size="9" font-weight="700" fill="${K}">JOKER</text></g>`],
     uno: ['#e6e7ee', `<g transform="rotate(-12 60 40)"><rect x="34" y="14" width="26" height="40" rx="5" fill="#c46a5c"/><text x="42" y="40" font-size="16" font-weight="700" fill="#fff">7</text></g><g transform="rotate(4 60 40)"><rect x="50" y="12" width="26" height="40" rx="5" fill="#6b8bb0"/><text x="55" y="38" font-size="13" font-weight="700" fill="#fff">+2</text></g><g transform="rotate(16 60 40)"><rect x="64" y="14" width="26" height="40" rx="5" fill="${K}"/><circle cx="77" cy="34" r="7" fill="none" stroke="#fff" stroke-width="2"/></g>`],
     soup: ['#e5eae9', `<ellipse cx="60" cy="56" rx="30" ry="5" fill="#d3dbd9"/><path d="M34 34h52a26 20 0 0 1-52 0z" fill="#fff" stroke="#cfd6d4"/><ellipse cx="60" cy="34" rx="26" ry="5" fill="#9fb5b0"/><path d="M50 26c-3-4 3-6 0-10M60 24c-3-4 3-6 0-10M70 26c-3-4 3-6 0-10" stroke="#9aa" stroke-width="1.6" fill="none" stroke-linecap="round"/><text x="57" y="38" font-size="8" font-weight="700" fill="#fff">?</text>`],
-    room: ['#e8e5df', `<rect x="40" y="8" width="40" height="58" rx="3" fill="#fff" stroke="#d6d0c6"/><rect x="45" y="13" width="30" height="48" rx="2" fill="#cfc4b2"/><circle cx="70" cy="38" r="2.4" fill="${K}"/><g transform="translate(84 40) rotate(-30)"><circle r="5" fill="none" stroke="#b08a4e" stroke-width="2.4"/><path d="M5 0h14M15 0v4M18 0v3" stroke="#b08a4e" stroke-width="2.4" stroke-linecap="round"/></g>`],
     draw: ['#ece8e1', `<rect x="28" y="10" width="64" height="50" rx="6" fill="#fff" stroke="#ddd"/><path d="M38 46c8-18 14 6 22-10s12 8 20-6" stroke="${K}" stroke-width="2" fill="none" stroke-linecap="round"/><g transform="translate(80 18) rotate(40)"><rect width="6" height="30" rx="2" fill="#d2b06b"/><path d="M0 30l3 6 3-6z" fill="${K}"/></g>`],
     idiom: ['#e8e6dd', `${['画','龙','点','睛'].map((c,i)=>`<rect x="${20+i*21}" y="${22+(i%2)*6}" width="18" height="18" rx="4" fill="${i===3?K:'#fff'}" stroke="#d8d4c8"/><text x="${23.5+i*21}" y="${35+(i%2)*6}" font-size="11" fill="${i===3?'#fff':K}">${c}</text>`).join('')}<path d="M98 31h6m-3-3l3 3-3 3" stroke="#999" fill="none"/>`],
-    tarot: ['#e7e5ec', `<g transform="rotate(-10 60 40)"><rect x="36" y="12" width="28" height="44" rx="4" fill="#3a3946"/><path d="M50 26l5 8-5 8-5-8z" fill="none" stroke="#c9b37e"/></g><g transform="rotate(8 60 40)"><rect x="56" y="12" width="28" height="44" rx="4" fill="#fff" stroke="#d6d3de"/><circle cx="70" cy="30" r="6" fill="none" stroke="#c9b37e" stroke-width="1.6"/><path d="M70 40v8M66 44h8" stroke="#c9b37e" stroke-width="1.6"/></g>`],
-    fortune: ['#ede5dc', `<path d="M48 30h24l-3 32H51z" fill="#b5534a"/><rect x="46" y="26" width="28" height="6" rx="2" fill="#8f3f38"/>${[0,1,2,3,4].map(i=>`<rect x="${51+i*4}" y="${10+(i%2)*4}" width="2.6" height="20" rx="1" fill="#e2cfa8"/>`).join('')}<rect x="66" y="4" width="4" height="24" rx="1.5" fill="#d2b06b" transform="rotate(16 68 16)"/><text x="56" y="50" font-size="9" fill="#fff">签</text>`],
-    claw: ['#e4e9ec', `<rect x="34" y="6" width="52" height="60" rx="6" fill="#fff" stroke="#d4dbe0"/><path d="M60 6v20" stroke="${K}" stroke-width="1.6"/><path d="M54 32l6-6 6 6M54 32l-2 5M66 32l2 5" stroke="${K}" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="48" cy="56" r="7" fill="#c9a27e"/><circle cx="62" cy="57" r="6" fill="#8fae9a"/><circle cx="74" cy="56" r="7" fill="#9aa7c4"/>`],
-    mini: ['#ebe6e1', `<g transform="translate(30 22)"><circle cx="10" cy="14" r="11" fill="#fff" stroke="#ddd"/><path d="M5 15h10M10 8v12" stroke="${K}" stroke-width="1.6"/></g><g transform="translate(52 20)"><circle cx="9" cy="16" r="10" fill="#d2b06b"/><text x="5" y="20" font-size="10" fill="#fff">¥</text></g><g transform="translate(74 24) rotate(-10)"><rect width="20" height="20" rx="5" fill="${K}"/><circle cx="6" cy="6" r="1.8" fill="#fff"/><circle cx="14" cy="14" r="1.8" fill="#fff"/><circle cx="10" cy="10" r="1.8" fill="#fff"/></g>`],
 };
 
 /* ---------------- v1.2：图标图片 / 分组 / 人数 ---------------- */
@@ -73,14 +69,13 @@ function probeAssets() {
 }
 // 内置图标（按游戏 id 预先登记；新游戏只要 id 对上就自动用图）
 const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp' };
-const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭'], ['fun', '小玩意']];
+const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭']];
 const META = {
     werewolf: ['party'], spy: ['party'], tacit: ['party'],
     gomoku: ['board'], connect4: ['board'], ludo: ['board'],
     ddz: ['cards'], uno: ['cards'],
-    soup: ['words'], room: ['words'], idiom: ['words'], draw: ['words'],
+    soup: ['words'], idiom: ['words'], draw: ['words'],
     puzzle: ['brain'], tangram: ['brain'],
-    tarot: ['fun'], fortune: ['fun'], claw: ['fun'], mini: ['fun'],
 };
 function iconFile(g) { return g.iconImg || ICON_IMG[g.id] || ''; }
 function iconSrc(g, small) {
@@ -95,7 +90,7 @@ function badgeOf(g) {
     if (p && p.min) return p.max && p.max !== p.min ? `${p.min}–${p.max}人` : `${p.min}人`;
     return '2人';
 }
-function groupOf(g) { return g.group || (META[g.id] && META[g.id][0]) || 'fun'; }
+function groupOf(g) { return g.group || (META[g.id] && META[g.id][0]) || 'more'; }
 /* 图标 HTML：有图用图（加载失败自动换回原来的 svg 插画），没图用原插画 */
 function artHtml(g) {
     const a = ART[g.id];
@@ -267,11 +262,15 @@ async function aiJSON(task, fallback = null, opt = {}) {
 }
 function apiBase(u) { u = String(u || '').trim().replace(/\/+$/, ''); u = u.replace(/\/chat\/completions$/, ''); if (!/\/v\d+$/.test(u) && !/\/v\d+\//.test(u + '/')) u += '/v1'; return u; }
 async function fetchModels(url, key) {
-    const r = await fetch(apiBase(url) + '/models', { headers: key ? { Authorization: 'Bearer ' + key } : {} });
-    if (!r.ok) throw new Error('返回 ' + r.status);
-    const j = await r.json();
-    const arr = Array.isArray(j) ? j : (j.data || j.models || []);
-    return arr.map(m => typeof m === 'string' ? m : (m.id || m.name)).filter(Boolean).sort();
+    let r;
+    try { r = await fetch(apiBase(url) + '/models', { headers: key ? { Authorization: 'Bearer ' + key } : {} }); }
+    catch (e) { throw new Error('连不上接口（' + (e.message || e) + '）'); }
+    if (!r.ok) throw new Error('接口返回 ' + r.status);
+    let j; try { j = await r.json(); } catch (e) { throw new Error('接口返回的不是模型列表'); }
+    // 兼容 {data:[...]} / [...] / {models:[...]}，以及多包一层的 {data:{data:[...]}}
+    const pick = o => Array.isArray(o) ? o : o && typeof o === 'object' ? (Array.isArray(o.data) ? o.data : Array.isArray(o.models) ? o.models : o.data && typeof o.data === 'object' ? pick(o.data) : o.result ? pick(o.result) : []) : [];
+    const arr = pick(j);
+    return [...new Set(arr.map(m => typeof m === 'string' ? m : m && (m.id || m.name || m.model)).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))].sort((a, b) => a.localeCompare(b));
 }
 
 /* ---------------- 提示 ---------------- */
@@ -315,10 +314,20 @@ function applyMode() {
     const _tint = root.style.getPropertyValue('--ga-tint');
     root.style.cssText = '';
     if (_tint) root.style.setProperty('--ga-tint', _tint);
+    const win = root.querySelector('.ga-win');
+    if (win) win.style.cssText = '';
     if (w.mode === 'mini') {
+        // 小窗（同捡手机）：上面一个小横条可拖动/点一下放大，右下角拖动改大小，整体按比例缩小显示
         const vw = window.innerWidth, vh = window.innerHeight;
-        root.style.setProperty('left', clamp(w.bx ?? vw - 70, 4, vw - 56) + 'px', 'important');
-        root.style.setProperty('top', clamp(w.by ?? vh * 0.55, 4, vh - 56) + 'px', 'important');
+        const pw = Math.round(clamp(w.mw || 250, 180, vw - 8)), ph = Math.round(clamp(w.mh || 470, 240, vh - 40));
+        w.mw = pw; w.mh = ph;
+        let x = w.mx, y = w.my;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || (x < 0 && y < 0)) { x = vw - pw - 12; y = 60; }
+        x = clamp(x, 4 - pw * 0.7, vw - pw * 0.3); y = clamp(y, 0, vh - 40);
+        w.mx = x; w.my = y;
+        for (const [k, v] of [['left', x], ['top', y], ['width', pw], ['height', ph + 30]]) root.style.setProperty(k, v + 'px', 'important');
+        const z = clamp(pw / 360, 0.62, 1);
+        if (win) win.style.cssText = `top:30px;left:0;right:auto;bottom:auto;width:${pw / z}px;height:${ph / z}px;transform:scale(${z});transform-origin:0 0;border-radius:${22 / z}px`;
     } else if (w.mode !== 'full') {
         const r = fitRect(w.rect || defaultRect());
         w.rect = r;
@@ -331,7 +340,7 @@ function setMode(m) { S().win.mode = m; save(); applyMode(); }
 
 function shell() {
     return el(`<div id="ga_root" class="ga-root" role="dialog" aria-label="${NAME}">
-  <button type="button" class="ga-bubble" data-ga="restore" aria-label="打开${NAME}">${svg(IC.pad)}</button>
+  <div class="ga-minibar" title="拖动 · 点一下放大 · 长按关闭"><span class="ga-mb-grip"><i></i><i></i><i></i></span></div>
   <div class="ga-win">
     <div class="ga-hd">
       <button type="button" class="ga-ib ga-back" data-ga="back" aria-label="返回">${svg(IC.back)}</button>
@@ -349,6 +358,7 @@ function shell() {
     <div class="ga-sheet" hidden></div>
     <div class="ga-rs" aria-hidden="true"></div>
   </div>
+  <div class="ga-mini-rs" title="拖动调整大小" aria-hidden="true"></div>
 </div>`);
 }
 function open() {
@@ -372,7 +382,6 @@ function onClick(e) {
     const a = b.dataset.ga;
     if (a === 'close') close();
     else if (a === 'min') { S().win.prev = S().win.mode === 'full' ? 'full' : 'float'; setMode('mini'); }
-    else if (a === 'restore') { if (Date.now() - (dragEnd || 0) > 250) setMode(S().win.prev === 'full' ? 'full' : 'float'); }
     else if (a === 'full') setMode(S().win.mode === 'full' ? 'float' : 'full');
     else if (a === 'back') { if (view === 'home') return; renderHome(); }
     else if (a === 'set') renderSettings();
@@ -380,13 +389,13 @@ function onClick(e) {
 }
 let dragEnd = 0;
 function bindDrag() {
-    const hd = root.querySelector('.ga-hd'), rs = root.querySelector('.ga-rs'), bub = root.querySelector('.ga-bubble');
+    const hd = root.querySelector('.ga-hd'), rs = root.querySelector('.ga-rs');
     const drag = (handle, kind) => {
         let st = null;
         handle.addEventListener('pointerdown', e => {
             if (kind === 'move' && e.target.closest('button')) return;
             const w = S().win;
-            if (kind !== 'bubble' && w.mode !== 'float' && w.mode !== undefined) return;
+            if (w.mode !== 'float' && w.mode !== undefined) return;
             const r = root.getBoundingClientRect();
             st = { x: e.clientX, y: e.clientY, r, moved: false };
             try { handle.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
@@ -403,9 +412,6 @@ function bindDrag() {
             } else if (kind === 'size') {
                 root.style.setProperty('width', clamp(st.r.width + dx, 280, vw - st.r.left - 2) + 'px', 'important');
                 root.style.setProperty('height', clamp(st.r.height + dy, 300, vh - st.r.top - 2) + 'px', 'important');
-            } else {
-                root.style.setProperty('left', clamp(st.r.left + dx, 4, vw - 56) + 'px', 'important');
-                root.style.setProperty('top', clamp(st.r.top + dy, 4, vh - 56) + 'px', 'important');
             }
         });
         const end = () => {
@@ -414,13 +420,65 @@ function bindDrag() {
             if (!moved) return;
             dragEnd = Date.now();
             const r = root.getBoundingClientRect(), w = S().win;
-            if (kind === 'bubble') { w.bx = r.left; w.by = r.top; } else w.rect = { x: r.left, y: r.top, w: r.width, h: r.height };
+            w.rect = { x: r.left, y: r.top, w: r.width, h: r.height };
             save();
         };
         handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
     };
-    drag(hd, 'move'); drag(rs, 'size'); drag(bub, 'bubble');
+    drag(hd, 'move'); drag(rs, 'size');
+    miniDrag(root.querySelector('.ga-mb-grip')); miniDrag(hd);
+    miniResize(root.querySelector('.ga-mini-rs'));
+    miniHold();
     hd.addEventListener('dblclick', e => { if (!e.target.closest('button')) setMode(S().win.mode === 'full' ? 'float' : 'full'); });
+}
+const isMini = () => !!root && root.classList.contains('mini');
+const restore = () => setMode(S().win.prev === 'full' ? 'full' : 'float');
+let holdFired = false;
+/* 小窗拖动（同捡手机）：拖横条或标题栏移动；只点一下横条 = 放大回原来的窗口 */
+function miniDrag(h) {
+    if (!h) return;
+    h.addEventListener('pointerdown', e => {
+        if (!isMini() || e.target.closest('button')) return;
+        e.preventDefault(); const w = S().win; const sx = e.clientX, sy = e.clientY, ox = w.mx, oy = w.my;
+        let moved = false;
+        const mv = ev => { if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 6) moved = true; if (!moved) return; w.mx = ox + ev.clientX - sx; w.my = oy + ev.clientY - sy; applyMode(); };
+        const up = ev => {
+            window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+            if (holdFired || !root) return;
+            save();
+            if (!moved && ev.type === 'pointerup' && h.classList.contains('ga-mb-grip')) restore();
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+}
+/* 小窗右下角拖动改大小 */
+function miniResize(h) {
+    if (!h) return;
+    h.addEventListener('pointerdown', e => {
+        if (!isMini()) return;
+        e.preventDefault(); e.stopPropagation(); const w = S().win; const sx = e.clientX, sy = e.clientY, ow = w.mw, oh = w.mh;
+        const mv = ev => { w.mw = ow + ev.clientX - sx; w.mh = oh + ev.clientY - sy; applyMode(); };
+        const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); save(); };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+}
+/* 小窗长按（约 0.6 秒不动）直接关闭，魔棒可再打开（同捡手机 v1.2.1） */
+function miniHold() {
+    let t = 0, sx = 0, sy = 0;
+    const cancel = () => { clearTimeout(t); t = 0; };
+    root.addEventListener('pointerdown', e => {
+        if (!isMini() || e.target.closest('.ga-mini-rs')) return;
+        holdFired = false; sx = e.clientX; sy = e.clientY; cancel();
+        t = setTimeout(() => {
+            t = 0; if (!isMini()) return; holdFired = true;
+            try { navigator.vibrate && navigator.vibrate(20); } catch (er) { /* ignore */ }
+            close();
+            try { window.toastr && window.toastr.info('小窗已关闭，点魔棒可重新打开'); } catch (er) { /* ignore */ }
+        }, 600);
+    }, true);
+    root.addEventListener('pointermove', e => { if (t && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 8) cancel(); }, true);
+    ['pointerup', 'pointercancel'].forEach(k => root.addEventListener(k, cancel, true));
+    ['click', 'contextmenu'].forEach(k => root.addEventListener(k, e => { if (holdFired) { e.preventDefault(); e.stopPropagation(); } }, true));
 }
 window.addEventListener('resize', () => { if (root) applyMode(); });
 
@@ -477,14 +535,14 @@ function renderSettings() {
   <div class="ga-cus" data-cus>
     <label class="ga-f"><span>API 地址</span><input type="url" data-k="url" placeholder="https://xxx.com/v1" value="${esc(a.url)}" autocomplete="off"></label>
     <label class="ga-f"><span>密钥</span><input type="password" data-k="key" placeholder="sk-…" value="${esc(a.key)}" autocomplete="off"></label>
-    <label class="ga-f"><span>模型</span><input type="text" data-k="model" placeholder="手填，或点下面拉取" value="${esc(a.model)}" autocomplete="off"></label>
-    <div class="ga-row2"><button type="button" class="ga-btn" data-act="models">拉取模型</button><button type="button" class="ga-btn" data-act="test">测试</button></div>
-    <div class="ga-models" data-list></div>
-    <label class="ga-f"><span>温度 <em data-tv>${a.temp.toFixed(2)}</em></span><input type="range" min="0" max="2" step="0.05" data-k="temp" value="${a.temp}"></label>
+    <div class="ga-mfield"><span class="ga-mlab">模型</span>
+      <div class="ga-model-row"><div class="ga-mbox"><input type="text" class="ga-model-in" data-k="model" placeholder="模型名" value="${esc(a.model)}" autocomplete="off"><button type="button" class="ga-mdd-t" data-act="mdd" aria-label="选择模型">${svg(IC.chevD)}</button></div><button type="button" class="ga-mpill" data-act="models">拉取模型</button></div>
+      <div class="ga-mdd" hidden><input type="search" class="ga-mdd-q" placeholder="搜索模型" autocomplete="off" hidden><div class="ga-mdd-list"></div></div>
+    </div>
+    <label class="ga-f"><span>温度 <em data-tv>${a.temp}</em></span><input type="range" class="ga-range" min="0" max="1.5" step="0.05" data-k="temp" value="${a.temp}"></label>
     <div class="ga-note">密钥只存在你这台设备的酒馆设置里。</div>
   </div>
-  <div class="ga-row2 ga-test-st" data-st><button type="button" class="ga-btn" data-act="test">测试</button></div>
-  <div class="ga-res" data-res></div>
+  <div class="ga-test-row"><button type="button" class="ga-mpill" data-act="test">测试</button><div class="ga-res" data-res></div></div>
 </div>`;
     const sync = () => {
         const m = S().api.mode;
@@ -493,20 +551,26 @@ function renderSettings() {
         b.querySelectorAll('.ga-seg button').forEach(x => x.classList.toggle('on', x.dataset.m === m));
     };
     sync();
-    const listModels = arr => {
-        const box = b.querySelector('[data-list]');
-        if (!arr.length) { box.innerHTML = ''; return; }
-        box.innerHTML = (arr.length > 12 ? '<input type="search" class="ga-ms" placeholder="搜索模型">' : '') + `<div class="ga-ml">${arr.map(m => `<button type="button" data-model="${esc(m)}" class="${m === S().api.model ? 'on' : ''}">${esc(m)}</button>`).join('')}</div>`;
-        const q = box.querySelector('.ga-ms');
-        if (q) q.addEventListener('input', () => { const v = q.value.toLowerCase(); box.querySelectorAll('[data-model]').forEach(x => { x.hidden = !x.dataset.model.toLowerCase().includes(v); }); });
+    // 模型下拉：页面里的列表（同捡手机，不用系统原生下拉；可搜索，当前模型高亮）
+    const mdd = b.querySelector('.ga-mdd'), mList = mdd.querySelector('.ga-mdd-list'), mQ = mdd.querySelector('.ga-mdd-q'), mIn = b.querySelector('.ga-model-in'), mT = b.querySelector('.ga-mdd-t');
+    const drawM = () => {
+        const ap = S().api, all = ap.models || []; const q = mQ.value.trim().toLowerCase();
+        mQ.hidden = all.length <= 10; mQ.placeholder = `搜索模型（共 ${all.length} 个）`;
+        const list = q ? all.filter(m => m.toLowerCase().includes(q)) : all;
+        mList.innerHTML = all.length ? (list.map(m => `<button type="button" class="ga-mdd-i ${m === ap.model ? 'on' : ''}" data-model="${esc(m)}">${esc(m)}</button>`).join('') || '<div class="ga-mdd-empty">没有匹配的模型</div>') : '<div class="ga-mdd-empty">还没有模型列表，点「拉取模型」</div>';
     };
-    if (a.models.length) listModels(a.models);
+    const openM = on => {
+        mdd.hidden = !on; mT.classList.toggle('on', on);
+        if (on) { drawM(); const cur = mList.querySelector('.on'); if (cur) mList.scrollTop = cur.offsetTop - mList.clientHeight / 2 + cur.offsetHeight / 2; }
+    };
+    mQ.addEventListener('input', drawM);
     const res = (t, ok) => { const r = b.querySelector('[data-res]'); r.textContent = t; r.className = 'ga-res ' + (ok ? 'ok' : ok === false ? 'bad' : ''); };
+    const rg = b.querySelector('.ga-range'); rg.style.setProperty('--p', (clamp(+rg.value, 0, 1.5) / 1.5 * 100) + '%');
     const B = b.firstElementChild;
     B.addEventListener('input', e => {
         const k = e.target.dataset.k; if (!k) return;
         const api = S().api;
-        if (k === 'temp') { api.temp = parseFloat(e.target.value); b.querySelector('[data-tv]').textContent = api.temp.toFixed(2); }
+        if (k === 'temp') { api.temp = +e.target.value; b.querySelector('[data-tv]').textContent = e.target.value; e.target.style.setProperty('--p', (api.temp / 1.5 * 100) + '%'); }
         else api[k] = e.target.value.trim();
         save();
     });
@@ -514,18 +578,28 @@ function renderSettings() {
         const m = e.target.closest('[data-m]');
         if (m) { S().api.mode = m.dataset.m; save(); sync(); res(''); return; }
         const md = e.target.closest('[data-model]');
-        if (md) { S().api.model = md.dataset.model; save(); b.querySelector('[data-k=model]').value = md.dataset.model; b.querySelectorAll('[data-model]').forEach(x => x.classList.toggle('on', x === md)); return; }
-        const act = e.target.closest('[data-act]')?.dataset.act;
-        if (act === 'models') {
+        if (md) { S().api.model = md.dataset.model; save(); mIn.value = md.dataset.model; openM(false); mQ.value = ''; toast('已选择 ' + md.dataset.model); return; }
+        const ab = e.target.closest('[data-act]'), act = ab?.dataset.act;
+        if (act === 'mdd') openM(mdd.hidden);
+        else if (act === 'models') {
+            if (ab.disabled) return;
             const api = S().api;
-            if (!api.url) { res('先填 API 地址', false); return; }
-            res('拉取中…');
-            try { const arr = await fetchModels(api.url, api.key); api.models = arr; save(); listModels(arr); res(arr.length ? `拉到 ${arr.length} 个模型，点一个就用它` : '没拉到模型', !!arr.length); }
-            catch (err) { res('拉取失败：' + (err.message || err) + '（地址、密钥或跨域问题）', false); }
+            ab.disabled = true; ab.textContent = '拉取中…';
+            try {
+                if (!api.url) throw new Error('请先填写 API 地址');
+                const ms = await fetchModels(api.url, api.key);
+                if (!ms.length) throw new Error('接口没有返回任何模型');
+                api.models = ms;
+                if (!api.model && ms[0]) { api.model = ms[0]; mIn.value = api.model; }
+                save(); res(`拉取到 ${ms.length} 个模型`, true); mQ.value = ''; openM(true);
+            } catch (err) { res('拉取失败：' + (err && err.message || err), false); }
+            ab.disabled = false; ab.textContent = '拉取模型';
         } else if (act === 'test') {
-            res('测试中…');
-            try { const t = await callAI('用一句话跟对方打个招呼，十个字以内。', { maxTokens: 60 }); res(t ? '能用 · ' + t.slice(0, 40) : '连上了，但没有返回文字', !!t); }
-            catch (err) { res('失败：' + (err.message || err), false); }
+            if (ab.disabled) return;
+            ab.disabled = true; ab.textContent = '测试中…'; res('');
+            try { const t = await callAI('用一句话跟对方打个招呼，十个字以内。', { maxTokens: 60 }); res(t ? '可以用 · ' + t.replace(/\s+/g, ' ').slice(0, 40) : '连上了，但没有返回文字', !!t); }
+            catch (err) { res('测试失败：' + (err && err.message || err), false); }
+            ab.disabled = false; ab.textContent = '测试';
         }
     });
 }

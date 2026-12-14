@@ -62,7 +62,7 @@ GA.reg({
   - `api.sub('ta'|'me', '剩 7 张')` 名字旁的小字状态
   - `api.info('ta'|'me', html)` 座位右侧的信息位（比分、牌背小图、筹码、计时……短）
   - `api.say(text)` / `api.think()` 台词仍然一样
-  - 注册时可写 `seats:false`（不要两个座位）或 `meSeat:false`（只要上面的 TA 座位），比如塔罗/抽签/抓娃娃这类单人操作的，可以只留 TA 座位。
+  - 注册时可写 `seats:false`（不要两个座位）或 `meSeat:false`（只要上面的 TA 座位），比如单人操作的小游戏，可以只留 TA 座位。
 - 结局统一用 `api.result({ win: true|false|null, title, sub, html, again: fn|false, againText })`：窗口内从下面弹出的结算卡（双方大头像、赢的一方有小皇冠、大标题、按钮「回大厅 / 再来一局」）。不传 again 就是重开本游戏。
 - `api.tint` / CSS 变量 `--ga-tint`：本游戏的主题浅色（首页卡片插画的底色），可用于桌面/棋盘/气泡点缀。
 - 页面底色 `--ga-page:#f5f4f0`，按钮 `.ga-btn` 现在有按下去的厚度感，`.ga-btn.ghost` 白底款。

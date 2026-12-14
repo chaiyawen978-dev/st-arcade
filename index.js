@@ -6,7 +6,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -24,6 +24,7 @@ const IC = {
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     min: '<path d="M5 12h14"/>',
+    chevD: '<path d="M6 9l6 6 6-6"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/>',
 };
@@ -37,13 +38,8 @@ const ART = {
     ddz: ['#ebe5de', `<g transform="rotate(-14 60 60)"><rect x="34" y="14" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="38" y="27" font-size="10" font-weight="700" fill="${K}">A</text></g><g><rect x="47" y="12" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="51" y="25" font-size="10" font-weight="700" fill="#b5534a">K</text><path d="M60 36l-4-4a2.4 2.4 0 0 1 4-2.6 2.4 2.4 0 0 1 4 2.6z" fill="#b5534a"/></g><g transform="rotate(14 60 60)"><rect x="60" y="14" width="26" height="38" rx="4" fill="#fff" stroke="#ddd"/><text x="64" y="27" font-size="9" font-weight="700" fill="${K}">JOKER</text></g>`],
     uno: ['#e6e7ee', `<g transform="rotate(-12 60 40)"><rect x="34" y="14" width="26" height="40" rx="5" fill="#c46a5c"/><text x="42" y="40" font-size="16" font-weight="700" fill="#fff">7</text></g><g transform="rotate(4 60 40)"><rect x="50" y="12" width="26" height="40" rx="5" fill="#6b8bb0"/><text x="55" y="38" font-size="13" font-weight="700" fill="#fff">+2</text></g><g transform="rotate(16 60 40)"><rect x="64" y="14" width="26" height="40" rx="5" fill="${K}"/><circle cx="77" cy="34" r="7" fill="none" stroke="#fff" stroke-width="2"/></g>`],
     soup: ['#e5eae9', `<ellipse cx="60" cy="56" rx="30" ry="5" fill="#d3dbd9"/><path d="M34 34h52a26 20 0 0 1-52 0z" fill="#fff" stroke="#cfd6d4"/><ellipse cx="60" cy="34" rx="26" ry="5" fill="#9fb5b0"/><path d="M50 26c-3-4 3-6 0-10M60 24c-3-4 3-6 0-10M70 26c-3-4 3-6 0-10" stroke="#9aa" stroke-width="1.6" fill="none" stroke-linecap="round"/><text x="57" y="38" font-size="8" font-weight="700" fill="#fff">?</text>`],
-    room: ['#e8e5df', `<rect x="40" y="8" width="40" height="58" rx="3" fill="#fff" stroke="#d6d0c6"/><rect x="45" y="13" width="30" height="48" rx="2" fill="#cfc4b2"/><circle cx="70" cy="38" r="2.4" fill="${K}"/><g transform="translate(84 40) rotate(-30)"><circle r="5" fill="none" stroke="#b08a4e" stroke-width="2.4"/><path d="M5 0h14M15 0v4M18 0v3" stroke="#b08a4e" stroke-width="2.4" stroke-linecap="round"/></g>`],
     draw: ['#ece8e1', `<rect x="28" y="10" width="64" height="50" rx="6" fill="#fff" stroke="#ddd"/><path d="M38 46c8-18 14 6 22-10s12 8 20-6" stroke="${K}" stroke-width="2" fill="none" stroke-linecap="round"/><g transform="translate(80 18) rotate(40)"><rect width="6" height="30" rx="2" fill="#d2b06b"/><path d="M0 30l3 6 3-6z" fill="${K}"/></g>`],
     idiom: ['#e8e6dd', `${['画','龙','点','睛'].map((c,i)=>`<rect x="${20+i*21}" y="${22+(i%2)*6}" width="18" height="18" rx="4" fill="${i===3?K:'#fff'}" stroke="#d8d4c8"/><text x="${23.5+i*21}" y="${35+(i%2)*6}" font-size="11" fill="${i===3?'#fff':K}">${c}</text>`).join('')}<path d="M98 31h6m-3-3l3 3-3 3" stroke="#999" fill="none"/>`],
-    tarot: ['#e7e5ec', `<g transform="rotate(-10 60 40)"><rect x="36" y="12" width="28" height="44" rx="4" fill="#3a3946"/><path d="M50 26l5 8-5 8-5-8z" fill="none" stroke="#c9b37e"/></g><g transform="rotate(8 60 40)"><rect x="56" y="12" width="28" height="44" rx="4" fill="#fff" stroke="#d6d3de"/><circle cx="70" cy="30" r="6" fill="none" stroke="#c9b37e" stroke-width="1.6"/><path d="M70 40v8M66 44h8" stroke="#c9b37e" stroke-width="1.6"/></g>`],
-    fortune: ['#ede5dc', `<path d="M48 30h24l-3 32H51z" fill="#b5534a"/><rect x="46" y="26" width="28" height="6" rx="2" fill="#8f3f38"/>${[0,1,2,3,4].map(i=>`<rect x="${51+i*4}" y="${10+(i%2)*4}" width="2.6" height="20" rx="1" fill="#e2cfa8"/>`).join('')}<rect x="66" y="4" width="4" height="24" rx="1.5" fill="#d2b06b" transform="rotate(16 68 16)"/><text x="56" y="50" font-size="9" fill="#fff">签</text>`],
-    claw: ['#e4e9ec', `<rect x="34" y="6" width="52" height="60" rx="6" fill="#fff" stroke="#d4dbe0"/><path d="M60 6v20" stroke="${K}" stroke-width="1.6"/><path d="M54 32l6-6 6 6M54 32l-2 5M66 32l2 5" stroke="${K}" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="48" cy="56" r="7" fill="#c9a27e"/><circle cx="62" cy="57" r="6" fill="#8fae9a"/><circle cx="74" cy="56" r="7" fill="#9aa7c4"/>`],
-    mini: ['#ebe6e1', `<g transform="translate(30 22)"><circle cx="10" cy="14" r="11" fill="#fff" stroke="#ddd"/><path d="M5 15h10M10 8v12" stroke="${K}" stroke-width="1.6"/></g><g transform="translate(52 20)"><circle cx="9" cy="16" r="10" fill="#d2b06b"/><text x="5" y="20" font-size="10" fill="#fff">¥</text></g><g transform="translate(74 24) rotate(-10)"><rect width="20" height="20" rx="5" fill="${K}"/><circle cx="6" cy="6" r="1.8" fill="#fff"/><circle cx="14" cy="14" r="1.8" fill="#fff"/><circle cx="10" cy="10" r="1.8" fill="#fff"/></g>`],
 };
 
 /* ---------------- v1.2：图标图片 / 分组 / 人数 ---------------- */
@@ -76,14 +72,13 @@ function probeAssets() {
 }
 // 内置图标（按游戏 id 预先登记；新游戏只要 id 对上就自动用图）
 const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp' };
-const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭'], ['fun', '小玩意']];
+const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭']];
 const META = {
     werewolf: ['party'], spy: ['party'], tacit: ['party'],
     gomoku: ['board'], connect4: ['board'], ludo: ['board'],
     ddz: ['cards'], uno: ['cards'],
-    soup: ['words'], room: ['words'], idiom: ['words'], draw: ['words'],
+    soup: ['words'], idiom: ['words'], draw: ['words'],
     puzzle: ['brain'], tangram: ['brain'],
-    tarot: ['fun'], fortune: ['fun'], claw: ['fun'], mini: ['fun'],
 };
 function iconFile(g) { return g.iconImg || ICON_IMG[g.id] || ''; }
 function iconSrc(g, small) {
@@ -98,7 +93,7 @@ function badgeOf(g) {
     if (p && p.min) return p.max && p.max !== p.min ? `${p.min}–${p.max}人` : `${p.min}人`;
     return '2人';
 }
-function groupOf(g) { return g.group || (META[g.id] && META[g.id][0]) || 'fun'; }
+function groupOf(g) { return g.group || (META[g.id] && META[g.id][0]) || 'more'; }
 /* 图标 HTML：有图用图（加载失败自动换回原来的 svg 插画），没图用原插画 */
 function artHtml(g) {
     const a = ART[g.id];
@@ -270,11 +265,15 @@ async function aiJSON(task, fallback = null, opt = {}) {
 }
 function apiBase(u) { u = String(u || '').trim().replace(/\/+$/, ''); u = u.replace(/\/chat\/completions$/, ''); if (!/\/v\d+$/.test(u) && !/\/v\d+\//.test(u + '/')) u += '/v1'; return u; }
 async function fetchModels(url, key) {
-    const r = await fetch(apiBase(url) + '/models', { headers: key ? { Authorization: 'Bearer ' + key } : {} });
-    if (!r.ok) throw new Error('返回 ' + r.status);
-    const j = await r.json();
-    const arr = Array.isArray(j) ? j : (j.data || j.models || []);
-    return arr.map(m => typeof m === 'string' ? m : (m.id || m.name)).filter(Boolean).sort();
+    let r;
+    try { r = await fetch(apiBase(url) + '/models', { headers: key ? { Authorization: 'Bearer ' + key } : {} }); }
+    catch (e) { throw new Error('连不上接口（' + (e.message || e) + '）'); }
+    if (!r.ok) throw new Error('接口返回 ' + r.status);
+    let j; try { j = await r.json(); } catch (e) { throw new Error('接口返回的不是模型列表'); }
+    // 兼容 {data:[...]} / [...] / {models:[...]}，以及多包一层的 {data:{data:[...]}}
+    const pick = o => Array.isArray(o) ? o : o && typeof o === 'object' ? (Array.isArray(o.data) ? o.data : Array.isArray(o.models) ? o.models : o.data && typeof o.data === 'object' ? pick(o.data) : o.result ? pick(o.result) : []) : [];
+    const arr = pick(j);
+    return [...new Set(arr.map(m => typeof m === 'string' ? m : m && (m.id || m.name || m.model)).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))].sort((a, b) => a.localeCompare(b));
 }
 
 /* ---------------- 提示 ---------------- */
@@ -318,10 +317,20 @@ function applyMode() {
     const _tint = root.style.getPropertyValue('--ga-tint');
     root.style.cssText = '';
     if (_tint) root.style.setProperty('--ga-tint', _tint);
+    const win = root.querySelector('.ga-win');
+    if (win) win.style.cssText = '';
     if (w.mode === 'mini') {
+        // 小窗（同捡手机）：上面一个小横条可拖动/点一下放大，右下角拖动改大小，整体按比例缩小显示
         const vw = window.innerWidth, vh = window.innerHeight;
-        root.style.setProperty('left', clamp(w.bx ?? vw - 70, 4, vw - 56) + 'px', 'important');
-        root.style.setProperty('top', clamp(w.by ?? vh * 0.55, 4, vh - 56) + 'px', 'important');
+        const pw = Math.round(clamp(w.mw || 250, 180, vw - 8)), ph = Math.round(clamp(w.mh || 470, 240, vh - 40));
+        w.mw = pw; w.mh = ph;
+        let x = w.mx, y = w.my;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || (x < 0 && y < 0)) { x = vw - pw - 12; y = 60; }
+        x = clamp(x, 4 - pw * 0.7, vw - pw * 0.3); y = clamp(y, 0, vh - 40);
+        w.mx = x; w.my = y;
+        for (const [k, v] of [['left', x], ['top', y], ['width', pw], ['height', ph + 30]]) root.style.setProperty(k, v + 'px', 'important');
+        const z = clamp(pw / 360, 0.62, 1);
+        if (win) win.style.cssText = `top:30px;left:0;right:auto;bottom:auto;width:${pw / z}px;height:${ph / z}px;transform:scale(${z});transform-origin:0 0;border-radius:${22 / z}px`;
     } else if (w.mode !== 'full') {
         const r = fitRect(w.rect || defaultRect());
         w.rect = r;
@@ -334,7 +343,7 @@ function setMode(m) { S().win.mode = m; save(); applyMode(); }
 
 function shell() {
     return el(`<div id="ga_root" class="ga-root" role="dialog" aria-label="${NAME}">
-  <button type="button" class="ga-bubble" data-ga="restore" aria-label="打开${NAME}">${svg(IC.pad)}</button>
+  <div class="ga-minibar" title="拖动 · 点一下放大 · 长按关闭"><span class="ga-mb-grip"><i></i><i></i><i></i></span></div>
   <div class="ga-win">
     <div class="ga-hd">
       <button type="button" class="ga-ib ga-back" data-ga="back" aria-label="返回">${svg(IC.back)}</button>
@@ -352,6 +361,7 @@ function shell() {
     <div class="ga-sheet" hidden></div>
     <div class="ga-rs" aria-hidden="true"></div>
   </div>
+  <div class="ga-mini-rs" title="拖动调整大小" aria-hidden="true"></div>
 </div>`);
 }
 function open() {
@@ -375,7 +385,6 @@ function onClick(e) {
     const a = b.dataset.ga;
     if (a === 'close') close();
     else if (a === 'min') { S().win.prev = S().win.mode === 'full' ? 'full' : 'float'; setMode('mini'); }
-    else if (a === 'restore') { if (Date.now() - (dragEnd || 0) > 250) setMode(S().win.prev === 'full' ? 'full' : 'float'); }
     else if (a === 'full') setMode(S().win.mode === 'full' ? 'float' : 'full');
     else if (a === 'back') { if (view === 'home') return; renderHome(); }
     else if (a === 'set') renderSettings();
@@ -383,13 +392,13 @@ function onClick(e) {
 }
 let dragEnd = 0;
 function bindDrag() {
-    const hd = root.querySelector('.ga-hd'), rs = root.querySelector('.ga-rs'), bub = root.querySelector('.ga-bubble');
+    const hd = root.querySelector('.ga-hd'), rs = root.querySelector('.ga-rs');
     const drag = (handle, kind) => {
         let st = null;
         handle.addEventListener('pointerdown', e => {
             if (kind === 'move' && e.target.closest('button')) return;
             const w = S().win;
-            if (kind !== 'bubble' && w.mode !== 'float' && w.mode !== undefined) return;
+            if (w.mode !== 'float' && w.mode !== undefined) return;
             const r = root.getBoundingClientRect();
             st = { x: e.clientX, y: e.clientY, r, moved: false };
             try { handle.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
@@ -406,9 +415,6 @@ function bindDrag() {
             } else if (kind === 'size') {
                 root.style.setProperty('width', clamp(st.r.width + dx, 280, vw - st.r.left - 2) + 'px', 'important');
                 root.style.setProperty('height', clamp(st.r.height + dy, 300, vh - st.r.top - 2) + 'px', 'important');
-            } else {
-                root.style.setProperty('left', clamp(st.r.left + dx, 4, vw - 56) + 'px', 'important');
-                root.style.setProperty('top', clamp(st.r.top + dy, 4, vh - 56) + 'px', 'important');
             }
         });
         const end = () => {
@@ -417,13 +423,65 @@ function bindDrag() {
             if (!moved) return;
             dragEnd = Date.now();
             const r = root.getBoundingClientRect(), w = S().win;
-            if (kind === 'bubble') { w.bx = r.left; w.by = r.top; } else w.rect = { x: r.left, y: r.top, w: r.width, h: r.height };
+            w.rect = { x: r.left, y: r.top, w: r.width, h: r.height };
             save();
         };
         handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
     };
-    drag(hd, 'move'); drag(rs, 'size'); drag(bub, 'bubble');
+    drag(hd, 'move'); drag(rs, 'size');
+    miniDrag(root.querySelector('.ga-mb-grip')); miniDrag(hd);
+    miniResize(root.querySelector('.ga-mini-rs'));
+    miniHold();
     hd.addEventListener('dblclick', e => { if (!e.target.closest('button')) setMode(S().win.mode === 'full' ? 'float' : 'full'); });
+}
+const isMini = () => !!root && root.classList.contains('mini');
+const restore = () => setMode(S().win.prev === 'full' ? 'full' : 'float');
+let holdFired = false;
+/* 小窗拖动（同捡手机）：拖横条或标题栏移动；只点一下横条 = 放大回原来的窗口 */
+function miniDrag(h) {
+    if (!h) return;
+    h.addEventListener('pointerdown', e => {
+        if (!isMini() || e.target.closest('button')) return;
+        e.preventDefault(); const w = S().win; const sx = e.clientX, sy = e.clientY, ox = w.mx, oy = w.my;
+        let moved = false;
+        const mv = ev => { if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 6) moved = true; if (!moved) return; w.mx = ox + ev.clientX - sx; w.my = oy + ev.clientY - sy; applyMode(); };
+        const up = ev => {
+            window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+            if (holdFired || !root) return;
+            save();
+            if (!moved && ev.type === 'pointerup' && h.classList.contains('ga-mb-grip')) restore();
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+}
+/* 小窗右下角拖动改大小 */
+function miniResize(h) {
+    if (!h) return;
+    h.addEventListener('pointerdown', e => {
+        if (!isMini()) return;
+        e.preventDefault(); e.stopPropagation(); const w = S().win; const sx = e.clientX, sy = e.clientY, ow = w.mw, oh = w.mh;
+        const mv = ev => { w.mw = ow + ev.clientX - sx; w.mh = oh + ev.clientY - sy; applyMode(); };
+        const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); save(); };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+}
+/* 小窗长按（约 0.6 秒不动）直接关闭，魔棒可再打开（同捡手机 v1.2.1） */
+function miniHold() {
+    let t = 0, sx = 0, sy = 0;
+    const cancel = () => { clearTimeout(t); t = 0; };
+    root.addEventListener('pointerdown', e => {
+        if (!isMini() || e.target.closest('.ga-mini-rs')) return;
+        holdFired = false; sx = e.clientX; sy = e.clientY; cancel();
+        t = setTimeout(() => {
+            t = 0; if (!isMini()) return; holdFired = true;
+            try { navigator.vibrate && navigator.vibrate(20); } catch (er) { /* ignore */ }
+            close();
+            try { window.toastr && window.toastr.info('小窗已关闭，点魔棒可重新打开'); } catch (er) { /* ignore */ }
+        }, 600);
+    }, true);
+    root.addEventListener('pointermove', e => { if (t && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 8) cancel(); }, true);
+    ['pointerup', 'pointercancel'].forEach(k => root.addEventListener(k, cancel, true));
+    ['click', 'contextmenu'].forEach(k => root.addEventListener(k, e => { if (holdFired) { e.preventDefault(); e.stopPropagation(); } }, true));
 }
 window.addEventListener('resize', () => { if (root) applyMode(); });
 
@@ -480,14 +538,14 @@ function renderSettings() {
   <div class="ga-cus" data-cus>
     <label class="ga-f"><span>API 地址</span><input type="url" data-k="url" placeholder="https://xxx.com/v1" value="${esc(a.url)}" autocomplete="off"></label>
     <label class="ga-f"><span>密钥</span><input type="password" data-k="key" placeholder="sk-…" value="${esc(a.key)}" autocomplete="off"></label>
-    <label class="ga-f"><span>模型</span><input type="text" data-k="model" placeholder="手填，或点下面拉取" value="${esc(a.model)}" autocomplete="off"></label>
-    <div class="ga-row2"><button type="button" class="ga-btn" data-act="models">拉取模型</button><button type="button" class="ga-btn" data-act="test">测试</button></div>
-    <div class="ga-models" data-list></div>
-    <label class="ga-f"><span>温度 <em data-tv>${a.temp.toFixed(2)}</em></span><input type="range" min="0" max="2" step="0.05" data-k="temp" value="${a.temp}"></label>
+    <div class="ga-mfield"><span class="ga-mlab">模型</span>
+      <div class="ga-model-row"><div class="ga-mbox"><input type="text" class="ga-model-in" data-k="model" placeholder="模型名" value="${esc(a.model)}" autocomplete="off"><button type="button" class="ga-mdd-t" data-act="mdd" aria-label="选择模型">${svg(IC.chevD)}</button></div><button type="button" class="ga-mpill" data-act="models">拉取模型</button></div>
+      <div class="ga-mdd" hidden><input type="search" class="ga-mdd-q" placeholder="搜索模型" autocomplete="off" hidden><div class="ga-mdd-list"></div></div>
+    </div>
+    <label class="ga-f"><span>温度 <em data-tv>${a.temp}</em></span><input type="range" class="ga-range" min="0" max="1.5" step="0.05" data-k="temp" value="${a.temp}"></label>
     <div class="ga-note">密钥只存在你这台设备的酒馆设置里。</div>
   </div>
-  <div class="ga-row2 ga-test-st" data-st><button type="button" class="ga-btn" data-act="test">测试</button></div>
-  <div class="ga-res" data-res></div>
+  <div class="ga-test-row"><button type="button" class="ga-mpill" data-act="test">测试</button><div class="ga-res" data-res></div></div>
 </div>`;
     const sync = () => {
         const m = S().api.mode;
@@ -496,20 +554,26 @@ function renderSettings() {
         b.querySelectorAll('.ga-seg button').forEach(x => x.classList.toggle('on', x.dataset.m === m));
     };
     sync();
-    const listModels = arr => {
-        const box = b.querySelector('[data-list]');
-        if (!arr.length) { box.innerHTML = ''; return; }
-        box.innerHTML = (arr.length > 12 ? '<input type="search" class="ga-ms" placeholder="搜索模型">' : '') + `<div class="ga-ml">${arr.map(m => `<button type="button" data-model="${esc(m)}" class="${m === S().api.model ? 'on' : ''}">${esc(m)}</button>`).join('')}</div>`;
-        const q = box.querySelector('.ga-ms');
-        if (q) q.addEventListener('input', () => { const v = q.value.toLowerCase(); box.querySelectorAll('[data-model]').forEach(x => { x.hidden = !x.dataset.model.toLowerCase().includes(v); }); });
+    // 模型下拉：页面里的列表（同捡手机，不用系统原生下拉；可搜索，当前模型高亮）
+    const mdd = b.querySelector('.ga-mdd'), mList = mdd.querySelector('.ga-mdd-list'), mQ = mdd.querySelector('.ga-mdd-q'), mIn = b.querySelector('.ga-model-in'), mT = b.querySelector('.ga-mdd-t');
+    const drawM = () => {
+        const ap = S().api, all = ap.models || []; const q = mQ.value.trim().toLowerCase();
+        mQ.hidden = all.length <= 10; mQ.placeholder = `搜索模型（共 ${all.length} 个）`;
+        const list = q ? all.filter(m => m.toLowerCase().includes(q)) : all;
+        mList.innerHTML = all.length ? (list.map(m => `<button type="button" class="ga-mdd-i ${m === ap.model ? 'on' : ''}" data-model="${esc(m)}">${esc(m)}</button>`).join('') || '<div class="ga-mdd-empty">没有匹配的模型</div>') : '<div class="ga-mdd-empty">还没有模型列表，点「拉取模型」</div>';
     };
-    if (a.models.length) listModels(a.models);
+    const openM = on => {
+        mdd.hidden = !on; mT.classList.toggle('on', on);
+        if (on) { drawM(); const cur = mList.querySelector('.on'); if (cur) mList.scrollTop = cur.offsetTop - mList.clientHeight / 2 + cur.offsetHeight / 2; }
+    };
+    mQ.addEventListener('input', drawM);
     const res = (t, ok) => { const r = b.querySelector('[data-res]'); r.textContent = t; r.className = 'ga-res ' + (ok ? 'ok' : ok === false ? 'bad' : ''); };
+    const rg = b.querySelector('.ga-range'); rg.style.setProperty('--p', (clamp(+rg.value, 0, 1.5) / 1.5 * 100) + '%');
     const B = b.firstElementChild;
     B.addEventListener('input', e => {
         const k = e.target.dataset.k; if (!k) return;
         const api = S().api;
-        if (k === 'temp') { api.temp = parseFloat(e.target.value); b.querySelector('[data-tv]').textContent = api.temp.toFixed(2); }
+        if (k === 'temp') { api.temp = +e.target.value; b.querySelector('[data-tv]').textContent = e.target.value; e.target.style.setProperty('--p', (api.temp / 1.5 * 100) + '%'); }
         else api[k] = e.target.value.trim();
         save();
     });
@@ -517,18 +581,28 @@ function renderSettings() {
         const m = e.target.closest('[data-m]');
         if (m) { S().api.mode = m.dataset.m; save(); sync(); res(''); return; }
         const md = e.target.closest('[data-model]');
-        if (md) { S().api.model = md.dataset.model; save(); b.querySelector('[data-k=model]').value = md.dataset.model; b.querySelectorAll('[data-model]').forEach(x => x.classList.toggle('on', x === md)); return; }
-        const act = e.target.closest('[data-act]')?.dataset.act;
-        if (act === 'models') {
+        if (md) { S().api.model = md.dataset.model; save(); mIn.value = md.dataset.model; openM(false); mQ.value = ''; toast('已选择 ' + md.dataset.model); return; }
+        const ab = e.target.closest('[data-act]'), act = ab?.dataset.act;
+        if (act === 'mdd') openM(mdd.hidden);
+        else if (act === 'models') {
+            if (ab.disabled) return;
             const api = S().api;
-            if (!api.url) { res('先填 API 地址', false); return; }
-            res('拉取中…');
-            try { const arr = await fetchModels(api.url, api.key); api.models = arr; save(); listModels(arr); res(arr.length ? `拉到 ${arr.length} 个模型，点一个就用它` : '没拉到模型', !!arr.length); }
-            catch (err) { res('拉取失败：' + (err.message || err) + '（地址、密钥或跨域问题）', false); }
+            ab.disabled = true; ab.textContent = '拉取中…';
+            try {
+                if (!api.url) throw new Error('请先填写 API 地址');
+                const ms = await fetchModels(api.url, api.key);
+                if (!ms.length) throw new Error('接口没有返回任何模型');
+                api.models = ms;
+                if (!api.model && ms[0]) { api.model = ms[0]; mIn.value = api.model; }
+                save(); res(`拉取到 ${ms.length} 个模型`, true); mQ.value = ''; openM(true);
+            } catch (err) { res('拉取失败：' + (err && err.message || err), false); }
+            ab.disabled = false; ab.textContent = '拉取模型';
         } else if (act === 'test') {
-            res('测试中…');
-            try { const t = await callAI('用一句话跟对方打个招呼，十个字以内。', { maxTokens: 60 }); res(t ? '能用 · ' + t.slice(0, 40) : '连上了，但没有返回文字', !!t); }
-            catch (err) { res('失败：' + (err.message || err), false); }
+            if (ab.disabled) return;
+            ab.disabled = true; ab.textContent = '测试中…'; res('');
+            try { const t = await callAI('用一句话跟对方打个招呼，十个字以内。', { maxTokens: 60 }); res(t ? '可以用 · ' + t.replace(/\s+/g, ' ').slice(0, 40) : '连上了，但没有返回文字', !!t); }
+            catch (err) { res('测试失败：' + (err && err.message || err), false); }
+            ab.disabled = false; ab.textContent = '测试';
         }
     });
 }
@@ -3255,545 +3329,6 @@ GA.reg({
 });
 })();
 
-/* ===== 21_room.js ===== */
-// 游戏厅 · 密室逃脱：AI 现编一个小密室（或用内置的），你点物件 / 输入行动，和角色一起找线索、开锁、逃出去。
-(function () {
-'use strict';
-if (!window.GA) return;
-
-/* 密室格式：
-   { n 名字, intro 开场, door 门的描述, code 门的密码 或 needDoor 开门要的道具, win 逃出时的描述,
-     o: [{ id, n 名字, t 调查结果, give 得到的道具, f 得到的线索标记, need 需要的道具, nt 缺道具时的描述,
-           lock 物件自己的密码, lt 上锁时的描述, ta 角色看到后说的话 }],
-     hints: [[条件, 提示]]   条件 '!x'：还没有 x（线索标记 / 道具 / 看过的物件 id）时给这条；'' 为最后一条 } */
-const ROOMS = [
-    { id: 'study', n: '旧书房', intro: '你和 TA 醒来时，被锁在一间满是灰尘的旧书房里。', code: '749', door: '门上有一把三位数的密码锁。', win: '咔哒——门开了！走廊的风吹进来。',
-      o: [{ id: 'clock', n: '挂钟', t: '挂钟早就停了，指针停在 7 点整。钟的背面用小刀刻着一个「一」字。', f: 'clock', ta: '7 点……这个钟背后怎么刻了个「一」？' },
-          { id: 'photo', n: '相框', t: '一张泛黄的全家福，照片里有 4 个人。相框背面写着一个「二」字。', f: 'photo', ta: '四个人……背面又是一个数字，「二」。' },
-          { id: 'rug', n: '地毯', t: '你掀开地毯，地板上用粉笔写着一个 9，旁边写着「三」。', f: 'rug', ta: '一、二、三……我好像懂了点什么。' },
-          { id: 'lamp', n: '台灯', t: '台灯的底座松了，你拧开它，里面掉出一把小钥匙。', give: '小钥匙', ta: '钥匙！肯定能开什么东西。' },
-          { id: 'desk', n: '书桌抽屉', need: '小钥匙', nt: '抽屉锁着，需要一把小钥匙。', t: '用小钥匙打开抽屉，里面有张纸条：「密码按 一、二、三 的顺序，数字藏在它们身上。」', f: 'note', ta: '一二三……钟、相框、地毯！' },
-          { id: 'shelf', n: '书架', t: '书架上的书都很旧，有一本《时间简史》被翻得很烂，但里面什么也没有。', ta: '这个好像只是摆设。' }],
-      hints: [['!lamp', '先看看台灯，底座好像松了。'], ['!note', '钥匙能开书桌的抽屉。'], ['!clock', '挂钟背面好像刻着字。'], ['!photo', '相框背面也有字，数数照片里有几个人。'], ['!rug', '地毯下面是不是藏了东西？'], ['', '按纸条说的：一是钟的 7，二是照片的 4，三是地毯的 9。']] },
-    { id: 'store', n: '雨夜便利店仓库', intro: '雨夜，你和 TA 在便利店躲雨，回过神来发现被锁在了后面的仓库。', door: '卷帘门紧闭，旁边写着：遥控器在储物柜里。', needDoor: '遥控器', win: '嘀——卷帘门缓缓升起，外面的雨停了。',
-      o: [{ id: 'box', n: '纸箱', t: '一堆纸箱里翻出一个手电筒，还有电。', give: '手电筒', ta: '有手电了，那边那个角落好黑。' },
-          { id: 'dark', n: '黑暗的角落', need: '手电筒', nt: '太黑了，什么都看不见。', t: '手电照过去，墙上贴着一张便利贴：「储物柜密码 = 最后一笔交易的时间」。', f: 'memo', ta: '最后一笔交易……收银台会有记录吧？' },
-          { id: 'till', n: '收银台', t: '收银机吐出一张小票，最后一笔交易时间：23:05。', f: 'receipt', ta: '23:05，这么晚还有人来买东西。' },
-          { id: 'locker', n: '储物柜', lock: '2305', lt: '储物柜上有一把四位数的密码锁。', t: '储物柜打开了，里面放着卷帘门的遥控器。', give: '遥控器', ta: '遥控器！我们可以出去了。' },
-          { id: 'fridge', n: '冰柜', t: '冰柜里全是冰淇淋，冷气扑面而来。', ta: '出去之后我请你吃一根。' }],
-      hints: [['!手电筒', '纸箱里说不定有能用的东西。'], ['!memo', '有手电了，去照照那个黑角落。'], ['!receipt', '收银台会记录最后一笔交易的时间。'], ['!遥控器', '储物柜的密码就是小票上的时间，四位数。'], ['', '用遥控器开卷帘门。']] },
-    { id: 'green', n: '天台花房', intro: '你们在天台的玻璃花房里看星星，门却自己锁上了。', code: '251', door: '玻璃门上有一把三位数的密码锁。', win: '门开了，夜风很凉，星星还在。',
-      o: [{ id: 'bench', n: '长椅', t: '长椅下面有个工具箱，里面有一副园艺手套。', give: '手套', ta: '手套，拨花的时候用得上吧。' },
-          { id: 'rose', n: '红玫瑰', need: '手套', nt: '玫瑰的刺太多了，不戴手套没法拨开数。', t: '戴上手套拨开叶子，红玫瑰一共开了 2 朵。', f: 'red', ta: '红的 2 朵。' },
-          { id: 'daisy', n: '黄雏菊', t: '黄雏菊开了 5 朵。', f: 'yellow', ta: '黄的 5 朵。' },
-          { id: 'hya', n: '蓝风信子', t: '蓝风信子只开了 1 朵。', f: 'blue', ta: '蓝的只有 1 朵，好可怜。' },
-          { id: 'can', n: '喷壶', t: '喷壶是空的，壶底贴着一张字条：「按彩虹的颜色顺序」。', f: 'rainbow', ta: '彩虹的顺序……红、橙、黄、绿、蓝？' },
-          { id: 'tele', n: '望远镜', t: '望远镜对着一颗很亮的星星。', ta: '那颗星星，好像一直在看着我们。' }],
-      hints: [['!rainbow', '喷壶底下好像贴着东西。'], ['!手套', '长椅下面的工具箱看过了吗？'], ['!red', '有手套就能去数玫瑰了。'], ['!yellow', '数数雏菊开了几朵。'], ['!blue', '风信子也要数。'], ['', '彩虹顺序是红、黄、蓝：2、5、1。']] },
-    { id: 'cabin', n: '雪夜小木屋', intro: '大雪封山，你们躲进一间小木屋取暖，醒来时门被人从里面挂上了锁。', door: '木门上挂着一把铜锁，需要钥匙。', needDoor: '铜钥匙', win: '铜锁「咔」地弹开，门外的雪地亮得晃眼。',
-      o: [{ id: 'cal', n: '日历', t: '墙上的日历停在 12 月，24 日被红笔圈了起来，旁边写着「她的生日」。', f: 'date', ta: '平安夜生日，好浪漫。' },
-          { id: 'album', n: '相册', t: '相册最后一页写着：「铁盒的密码是她的生日，月在前，日在后。」', f: 'rule', ta: '她的生日……刚才好像在哪儿看到过。' },
-          { id: 'tin', n: '铁盒', lock: '1224', lt: '壁炉边有个铁盒，挂着一把四位数的密码锁。', t: '铁盒打开了，里面有一把铜钥匙，还有一张写着「生日快乐」的卡片。', give: '铜钥匙', ta: '铜钥匙！门上的锁也是铜的。' },
-          { id: 'window', n: '窗户', t: '窗外大雪纷飞，窗框被冻住了，怎么也推不开。', ta: '从窗户出去是没戏了。' },
-          { id: 'pot', n: '茶壶', t: '茶壶里的茶还温着，好像主人刚离开不久。', ta: '……有点怪，但茶挺香的。' }],
-      hints: [['!date', '墙上的日历好像圈了什么日子。'], ['!rule', '翻翻相册，也许写着密码的规则。'], ['!铜钥匙', '铁盒密码：月在前日在后，12 月 24 日。'], ['', '用铜钥匙开门。']] },
-];
-
-const L = {
-    open: ['别慌，我们一起找找。', '先四处看看吧，线索肯定就在这屋里。', '好吧，看来得动动脑子了。'],
-    need: ['好像缺点什么东西。', '这个得先找到别的东西才行。', '打不开……先去别处看看？'],
-    bad: ['不对，锁没动。', '嗯……不是这个数。', '错了，再想想。'],
-    nothing: ['好像没什么发现。', '这个……没什么用吧？', '我觉得线索不在这儿。'],
-    seen: ['这个刚才看过了。', '还是老样子。'],
-    hint: ['我觉得……', '给你个提示：', '要不试试这个：'],
-    win: ['出来了！跟你一起，好像也没那么可怕。', '我们逃出来啦！', '搞定！下次换我带路。'],
-    quit: ['我们……还是先放弃吧。', '算了，下次一定能出去。'],
-};
-
-/* 校验 AI 编的密室能不能玩通 */
-function sanitize(o) {
-    if (!o || typeof o !== 'object') return null;
-    const s = v => typeof v === 'string' ? v.trim() : (typeof v === 'number' ? String(v) : '');
-    const objs = Array.isArray(o.o) ? o.o : Array.isArray(o.objects) ? o.objects : null;
-    if (!objs || objs.length < 3) return null;
-    const out = { id: 'ai', ai: 1, n: s(o.n || o.name).slice(0, 14) || '神秘房间', intro: s(o.intro).slice(0, 160), door: s(o.door).slice(0, 80) || '门锁着。', win: s(o.win).slice(0, 80) || '门开了，我们出来了！', say: s(o.say).slice(0, 40), o: [], hints: [] };
-    const ids = new Set();
-    objs.slice(0, 6).forEach((x, i) => {
-        if (!x || typeof x !== 'object') return;
-        let id = s(x.id).replace(/[^\w\u4e00-\u9fff]/g, '') || 'o' + i;
-        if (ids.has(id)) id += i;
-        ids.add(id);
-        const it = { id, n: s(x.n || x.name).slice(0, 8), t: s(x.t || x.text).slice(0, 140) };
-        if (!it.n || !it.t) return;
-        for (const k of ['give', 'f', 'need', 'nt', 'lock', 'lt', 'ta']) { const v = s(x[k]); if (v) it[k] = v.slice(0, k === 'nt' || k === 'lt' || k === 'ta' ? 60 : 16); }
-        if (it.lock) it.lock = it.lock.replace(/\s/g, '');
-        out.o.push(it);
-    });
-    if (out.o.length < 3) return null;
-    const code = s(o.code).replace(/\s/g, ''), need = s(o.needDoor);
-    if (code && /^[0-9A-Za-z]{2,8}$/.test(code)) out.code = code;
-    else if (need) out.needDoor = need.slice(0, 16);
-    else return null;
-    // 模拟一遍：能拿到的道具 / 能打开的物件
-    const have = new Set();
-    let grow = true, n = 0;
-    while (grow && n++ < 10) {
-        grow = false;
-        for (const x of out.o) {
-            if (x.need && !have.has(x.need)) continue;
-            if (x.give && !have.has(x.give)) { have.add(x.give); grow = true; }
-        }
-    }
-    if (out.needDoor && !have.has(out.needDoor)) return null;
-    if (out.o.some(x => x.need && !have.has(x.need))) return null;
-    // 密码要在线索里出现（整串或每一位数字）
-    const allText = out.o.map(x => x.t).join(' ');
-    const numTexts = out.o.filter(x => /[0-9零一二三四五六七八九十两]/.test(x.t)).length;
-    const codeOk = c => allText.includes(c) || [...c].every(d => allText.includes(d)) || numTexts >= 2;
-    if (out.code && !codeOk(out.code)) return null;
-    if (out.o.some(x => x.lock && !codeOk(x.lock))) return null;
-    if (Array.isArray(o.hints)) {
-        o.hints.slice(0, 8).forEach(h => {
-            if (Array.isArray(h) && h.length >= 2) out.hints.push([s(h[0]), s(h[1]).slice(0, 80)]);
-            else if (typeof h === 'string') out.hints.push(['', h.slice(0, 80)]);
-        });
-    }
-    out.hints = out.hints.filter(h => h[1]);
-    if (!out.hints.length) {
-        out.o.filter(x => x.f || x.give).forEach(x => out.hints.push(['!' + x.id, `仔细看看「${x.n}」。`]));
-        out.hints.push(['', out.code ? `把找到的线索拼起来，门的密码是 ${out.code.length} 位。` : `用「${out.needDoor}」开门。`]);
-    }
-    return out;
-}
-
-const ICON = '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3.5 21h17"/><circle cx="14.5" cy="12.5" r=".9"/>';
-
-/* 物件 / 道具的小图标（按名字里的关键字挑，挑不到就用放大镜） */
-const OBJ = [
-    [/钟|表/, '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
-    [/相册|日记|本子|笔记|信封|书信/, '<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11h4"/>'],
-    [/相框|照片|画像|海报|挂画|油画/, '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 16l5-5 4 4 2.5-2.5 5.5 5"/><circle cx="15.5" cy="9.5" r="1.3"/>'],
-    [/毯|垫/, '<rect x="5" y="4" width="14" height="16" rx="1"/><path d="M5 2.5v1.5M9 2.5v1.5M13 2.5v1.5M17 2.5v1.5M5 20v1.5M9 20v1.5M13 20v1.5M17 20v1.5M8.5 12l3.5-4 3.5 4-3.5 4z"/>'],
-    [/灯|蜡烛/, '<path d="M8 3.5h8l3 7H5z"/><path d="M12 10.5V19M8 20.5h8"/>'],
-    [/抽屉|桌/, '<rect x="3.5" y="6" width="17" height="5" rx="1"/><path d="M5 11v8.5M19 11v8.5M8 11v4h8v-4M11 13h2"/>'],
-    [/书架|书/, '<path d="M4 20.5h16M5 4h3v16.5H5zM9.5 6h3v14.5h-3zM14 5.5l2.8-.8 3.4 15-2.8.8z"/>'],
-    [/保险|铁盒|密码箱|宝箱/, '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8v1M12 14.2v1M8.8 12h1M14.2 12h1M6.5 19v1.5M17.5 19v1.5"/>'],
-    [/箱|盒|袋|包裹/, '<path d="M3.5 8l8.5-4 8.5 4v9l-8.5 4-8.5-4z"/><path d="M3.5 8l8.5 4 8.5-4M12 12v9"/>'],
-    [/角落|黑暗|阴影|暗处|床底/, '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'],
-    [/收银|机器|电脑|终端/, '<rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M6.5 11V6.5h7V11M9 3.5h5M8 14.5h1M11.5 14.5h1M15 14.5h1M8 17h8"/>'],
-    [/冰柜|冰箱/, '<rect x="5.5" y="3" width="13" height="18" rx="2"/><path d="M5.5 10h13M8.5 6v2M8.5 13v3"/>'],
-    [/柜|橱/, '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M12 3.5v17M9.5 11v2M14.5 11v2"/>'],
-    [/椅|凳|沙发/, '<path d="M4 11h16M5 11V7.5h14V11M5.5 11l-1 7M18.5 11l1 7M4.5 15h15"/>'],
-    [/床/, '<path d="M3.5 18.5V7M3.5 14h17v4.5M20.5 14v-2.5a2.5 2.5 0 0 0-2.5-2.5h-7v5M6.5 11.5h2.5"/>'],
-    [/花|玫瑰|菊|风信子|草|植|树|盆栽/, '<circle cx="12" cy="7.6" r="2"/><circle cx="12" cy="4.2" r="1.7"/><circle cx="15.2" cy="7" r="1.7"/><circle cx="8.8" cy="7" r="1.7"/><circle cx="13.9" cy="10.6" r="1.7"/><circle cx="10.1" cy="10.6" r="1.7"/><path d="M12 12.5v8M12 17c-1.6-.2-3-1.2-3.5-2.8M12 16c1.6-.2 3-1.2 3.5-2.8"/>'],
-    [/喷壶|水壶/, '<path d="M6 9.5h9v9a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 6 18.5z"/><path d="M15 12l5-4M6 11.5H4.5a1.5 1.5 0 0 0 0 3H6M8 9.5V7.5h5v2"/>'],
-    [/茶|杯|咖啡|碗/, '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.5M9 3.5c0 1.5 1.5 1.5 1.5 3M12.5 3.5c0 1.5 1.5 1.5 1.5 3"/>'],
-    [/瓶|罐/, '<path d="M9 3.5h6M10 3.5v3c-2.5 1.5-4 3.8-4 6.8A6 6 0 0 0 12 20.5a6 6 0 0 0 6-7.2c0-3-1.5-5.3-4-6.8v-3"/>'],
-    [/望远镜/, '<path d="M4 13.5l12-6 1.8 3.6-12 6z"/><path d="M16 7.5l2.6-1.3 1.8 3.6-2.6 1.3M11 14.5l-3 6M11 14.5l3 6"/>'],
-    [/镜/, '<ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M12 17.5v3M9 20.5h6M9.5 7.5l2-2"/>'],
-    [/日历|月历/, '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14h2v2H9z"/>'],
-    [/窗/, '<rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M12 3.5v17M5 12h14"/>'],
-    [/画架/, '<path d="M12 3v2M5 5h14v10H5zM8 15l-2.5 6M16 15l2.5 6M12 15v4"/>'],
-    [/黑板|白板|板/, '<rect x="3.5" y="4.5" width="17" height="12" rx="1"/><path d="M8 20.5l2-4M16 20.5l-2-4M7 9h6M7 12h9"/>'],
-    [/琴|钢琴/, '<rect x="3.5" y="7" width="17" height="10" rx="1"/><path d="M7.5 7v6M11 7v6M14.5 7v6M18 7v6"/>'],
-    [/电话|手机/, '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>'],
-];
-const ITEM = [
-    [/钥匙|钥/, '<circle cx="7.5" cy="12" r="3.5"/><path d="M11 12h9.5M17.5 12v3M20 12v2.5"/>'],
-    [/手电|电筒/, '<path d="M7 3.5h10l-2 5v11.5h-6V8.5z"/><path d="M12 12.5v2"/>'],
-    [/遥控/, '<rect x="8" y="3" width="8" height="18" rx="2.5"/><circle cx="12" cy="8" r="1.6"/><path d="M10.5 13h3M10.5 16h3"/>'],
-    [/手套/, '<path d="M8 21v-4l-2.6-4.4a1.4 1.4 0 0 1 2.5-1.4L9 13V5.3a1.3 1.3 0 0 1 2.6 0V10V4.3a1.3 1.3 0 0 1 2.6 0V10V5.3a1.3 1.3 0 0 1 2.6 0V14c0 2.6-.9 4.5-2 5.5V21z"/>'],
-    [/纸|条|信|卡|地图|照片/, '<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M14 3.5V7.5h4M9 12h6M9 15.5h6"/>'],
-    [/刀|剪/, '<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8.3 15.7L18 4M15.7 15.7L6 4"/>'],
-    [/电池/, '<rect x="4" y="8" width="15" height="8" rx="1.5"/><path d="M19 10.5h1.5v3H19M8 12h4M10 10v4"/>'],
-];
-const ICO = {
-    look: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
-    box: '<path d="M3.5 8l8.5-4 8.5 4v9l-8.5 4-8.5-4z"/><path d="M3.5 8l8.5 4 8.5-4M12 12v9"/>',
-    bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
-    flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
-    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/>',
-    back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
-    list: '<path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01"/>',
-    close: '<path d="M6 6l12 12M18 6L6 18"/>',
-    del: '<path d="M9 5.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L3 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
-    kbd: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/>',
-    gift: '<rect x="4" y="9" width="16" height="11.5" rx="1.5"/><path d="M3 9h18M12 9v11.5M12 9c-1.5-4-6-4-5-1.5.5 1.2 3 1.5 5 1.5zM12 9c1.5-4 6-4 5-1.5-.5 1.2-3 1.5-5 1.5z"/>',
-};
-const pickIco = (list, name, def) => (list.find(([re]) => re.test(name || '')) || [0, def])[1];
-const ROOM_ICO = { study: OBJ[6][1], store: OBJ[10][1], green: OBJ[15][1], cabin: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>' };
-
-/* 开始页舞台：一面墙、一扇锁着的门、一把钥匙 */
-const STAGE = `<svg viewBox="0 0 240 150" class="rm-art" aria-hidden="true">
-  <rect x="0" y="120" width="240" height="30" fill="#ddd6ca"/>
-  <path d="M0 120h240" stroke="#cfc6b6" stroke-width="2"/>
-  <rect x="86" y="22" width="68" height="100" rx="4" fill="#fff" stroke="#d6cec0" stroke-width="2"/>
-  <rect x="94" y="30" width="52" height="92" rx="2" fill="#bfae94"/>
-  <rect x="100" y="38" width="40" height="34" rx="2" fill="none" stroke="#ad9a7e" stroke-width="2"/>
-  <rect x="100" y="80" width="40" height="34" rx="2" fill="none" stroke="#ad9a7e" stroke-width="2"/>
-  <circle cx="136" cy="78" r="3.6" fill="#2b2b2e"/>
-  <rect x="152" y="66" width="16" height="22" rx="3" fill="#2b2b2e"/>
-  <g fill="#fff"><circle cx="157" cy="72" r="1.3"/><circle cx="163" cy="72" r="1.3"/><circle cx="157" cy="77" r="1.3"/><circle cx="163" cy="77" r="1.3"/><circle cx="157" cy="82" r="1.3"/><circle cx="163" cy="82" r="1.3"/></g>
-  <g class="rm-clock"><circle cx="44" cy="44" r="15" fill="#fff" stroke="#cfc6b6" stroke-width="2"/><path d="M44 35v9l6 4" stroke="#2b2b2e" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-  <rect x="24" y="76" width="34" height="26" rx="2" fill="#fff" stroke="#cfc6b6" stroke-width="2"/><path d="M27 99l9-9 7 6 5-4 8 7" stroke="#b8ad9a" stroke-width="2" fill="none"/>
-  <rect x="182" y="40" width="38" height="80" rx="2" fill="#fff" stroke="#d6cec0" stroke-width="2"/><path d="M182 66h38M182 92h38" stroke="#d6cec0" stroke-width="2"/>
-  <rect x="188" y="48" width="6" height="18" fill="#a8b9b2"/><rect x="196" y="52" width="5" height="14" fill="#c9a27e"/><rect x="203" y="46" width="7" height="20" fill="#9aa7c4"/>
-  <rect x="190" y="76" width="16" height="16" rx="2" fill="#e6dccb"/>
-  <g class="rm-key"><circle cx="70" cy="132" r="6" fill="none" stroke="#b08a4e" stroke-width="3.4"/><path d="M76 132h18M89 132v5M93 132v4" stroke="#b08a4e" stroke-width="3.4" stroke-linecap="round"/></g>
-</svg>`;
-function doorSvg(code, open) {
-    return `<svg viewBox="0 0 60 92" class="rm-dsvg${open ? ' open' : ''}" aria-hidden="true">
-  <rect x="3" y="3" width="54" height="86" rx="3" fill="#fff" stroke="#d6cec0" stroke-width="2"/>
-  <rect x="9" y="9" width="42" height="80" fill="#fff4d6"/>
-  <g class="rm-leaf"><rect x="9" y="9" width="42" height="80" rx="1.5" fill="#bfae94"/>
-  <rect x="14" y="15" width="32" height="28" rx="1.5" fill="none" stroke="#ad9a7e" stroke-width="1.6"/><rect x="14" y="49" width="32" height="34" rx="1.5" fill="none" stroke="#ad9a7e" stroke-width="1.6"/>
-  <circle cx="44" cy="47" r="2.6" fill="#2b2b2e"/>
-  ${code ? '<rect x="36" y="53" width="11" height="15" rx="2" fill="#2b2b2e"/><g fill="#fff"><circle cx="39.5" cy="57" r=".9"/><circle cx="43.5" cy="57" r=".9"/><circle cx="39.5" cy="60.5" r=".9"/><circle cx="43.5" cy="60.5" r=".9"/><circle cx="39.5" cy="64" r=".9"/><circle cx="43.5" cy="64" r=".9"/></g>'
-        : '<circle cx="44" cy="56" r="3.4" fill="#2b2b2e"/><path d="M44 57v5" stroke="#2b2b2e" stroke-width="2.4" stroke-linecap="round"/>'}</g>
-</svg>`;
-}
-
-GA.reg({
-    id: 'room', name: '密室逃脱', desc: '一起找线索逃出去', icon: ICON, order: 21,
-    mount(el, api) {
-        const { esc, svg } = api;
-        const ch = api.char.name;
-        let st = api.store.get('st', null);
-        if (!st || typeof st !== 'object') st = { play: 0, win: 0, hints: 0, done: [] };
-        if (!Array.isArray(st.done)) st.done = [];
-        const saveSt = () => api.store.set('st', st);
-        let quiet = false, making = false;
-        let R = null; // 当前对局
-        let quitArm = 0, quitTimer = 0, winTimer = 0;
-
-        /* ---------- 开始页 ---------- */
-        function home() {
-            R = null; making = false;
-            el.classList.add('rm-fit');
-            api.turn(null); api.sub('ta', ''); api.info('me', ''); api.sub('me', `逃出 ${st.win} 次`);
-            el.innerHTML = `<div class="rm-menu">
-  <div class="rm-stage">${STAGE}<span class="rm-chip">逃出 ${st.win} / 进过 ${st.play}</span></div>
-  <button type="button" class="ga-btn rm-go" data-rm="ai">${svg(ICO.spark)}<span>让 ${esc(ch)} 设计一间密室</span></button>
-  <div class="rm-rooms">${ROOMS.map(r => `<button type="button" class="rm-rc${st.done.includes(r.id) ? ' done' : ''}" data-rm="pick" data-id="${r.id}"><i>${svg(ROOM_ICO[r.id] || ICO.box)}</i><b>${esc(r.n)}</b>${st.done.includes(r.id) ? `<em>${svg(ICO.check)}</em>` : ''}</button>`).join('')}</div>
-  <div class="rm-rule"><span>点房间里的东西调查，拿道具、找密码</span><button type="button" data-rm="rules">规则</button></div>
-  <div class="rm-rules" data-rules hidden><p>你和 ${esc(ch)} 被关在一个房间里。点物件调查，有的会给你道具（进背包），有的要用道具或密码才能打开。凑齐线索后点门开锁。也可以打字行动，比如「翻翻抽屉」「输入密码 123」。卡住了就点「提示」。</p></div>
-</div>`;
-            api.say(api.rnd(['今天想被关在哪儿？', '我设计了几个房间，敢不敢进？', '密室嘛，我可不怕。']));
-        }
-
-        async function makeAI() {
-            if (making) return;
-            making = true;
-            const btn = el.querySelector('[data-rm=ai]');
-            if (btn) { el.querySelectorAll('.rm-go,.rm-rc').forEach(b => { b.disabled = true; }); btn.classList.add('busy'); btn.innerHTML = `<span class="ga-dots"><i></i><i></i><i></i></span><span>${esc(ch)} 正在布置房间</span>`; }
-            api.think(); api.turn('ta');
-            const o = await api.aiJSON(`请设计一个能在几分钟内解开的小密室，你和对方一起被关在里面。场景温和有趣，不要血腥恐怖。要求：
-1. 4~5 个可调查的物件，每个物件 t 是调查后看到的内容（要写出具体的数字或文字线索）。
-2. 线索链：至少一个物件给出道具（give），另一个物件需要这个道具才能调查（need，nt 是缺道具时的描述）；可以有一个物件带自己的密码锁（lock 为密码，lt 为上锁时的描述），开了以后给出道具或线索。
-3. 出口：要么门是密码锁（code，3~4 位数字，必须能从物件的线索里推出来），要么需要某个道具开门（needDoor，必须是某个物件 give 的道具）。
-4. ta 是你看到这个物件时说的一句话（15字内，用你的口吻，可以吐槽）。hints 是由浅到深的提示，条件写 "!物件id" 表示还没看过这个物件时给这条，最后一条条件为空、直接点破答案。
-输出 JSON：{"n":"房间名","intro":"开场描述，60字内","say":"你的开场白，20字内","door":"门的样子","code":"749","needDoor":"","win":"开门那一刻的描述","o":[{"id":"英文短id","n":"物件名","t":"调查结果","give":"","f":"","need":"","nt":"","lock":"","lt":"","ta":""}],"hints":[["!clock","提示"],["","最后的提示"]]}`, null, { maxTokens: 1400, quiet });
-            if (!api.alive()) return;
-            making = false;
-            const r = sanitize(o);
-            if (!r) { if (o == null) quiet = true; api.toast('这个密室没设计好，先进一个内置的'); }
-            play(r || bankRoom());
-        }
-        function bankRoom() {
-            const left = ROOMS.filter(r => !st.done.includes(r.id));
-            return api.rnd(left.length ? left : ROOMS);
-        }
-
-        /* ---------- 对局 ---------- */
-        function play(room) {
-            clearTimeout(winTimer);
-            R = { r: room, items: [], flags: new Set(), seen: new Set(), open: new Set(), tried: new Set(), steps: 0, hints: 0, wrong: 0, over: false, busy: false, mode: null, code: '', t0: Date.now(), log: [], fresh: '' };
-            st.play++; saveSt();
-            el.classList.add('rm-fit');
-            el.innerHTML = `<div class="rm-play">
-  <div class="rm-note" data-note></div>
-  <div class="rm-scene" data-scene></div>
-  <div class="rm-dock" data-dock>
-    <div class="rm-bagrow"><span class="rm-baglab">背包</span><div class="rm-bag" data-bag></div>
-      <button type="button" class="rm-ib" data-rm="type" aria-label="打字行动">${svg(ICO.kbd)}<span>打字</span></button>
-      <button type="button" class="rm-ib" data-rm="hint" aria-label="提示">${svg(ICO.bulb)}<span>提示</span></button>
-      <button type="button" class="rm-ib ghost" data-rm="quit" aria-label="放弃">${svg(ICO.flag)}<span>放弃</span></button></div>
-    <div class="rm-in" data-inrow hidden><input type="text" maxlength="60" enterkeyhint="send" autocomplete="off" data-q placeholder="想做什么？比如：翻翻抽屉"><button type="button" class="ga-btn rm-send" data-rm="send">行动</button></div>
-  </div>
-</div>`;
-            api.sub('ta', room.n + (room.ai ? ' · 现编' : ''));
-            api.sub('me', '');
-            api.turn('me');
-            note('scene', room.intro || '你们被锁在了这个房间里。');
-            drawScene(); drawBag(); stepInfo();
-            api.say(room.say || api.rnd(L.open));
-            const body = el.closest('.ga-body');
-            if (body && body.clientHeight > 600) showType(true);
-            el.querySelector('[data-q]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
-        }
-        const has = x => !!x && (R.flags.has(x) || R.items.includes(x) || R.seen.has(x));
-        const stepInfo = () => api.info('me', `第 ${R.steps} 步`);
-
-        /* 场景：门 + 物件卡片 */
-        function drawScene() {
-            const sc = el.querySelector('[data-scene]');
-            if (!sc || !R) return;
-            if (R.mode) { drawLock(sc); return; }
-            sc.classList.remove('locking');
-            el.querySelector('.rm-play')?.classList.remove('locking');
-            sc.innerHTML = `<div class="rm-grid">
-  <button type="button" class="rm-door${R.over ? ' opened' : ''}" data-rm="door"><span class="rm-dimg">${doorSvg(!!R.r.code, R.over)}</span><b>门</b><small>${R.over ? '打开了' : R.r.code ? `${R.r.code.length} 位密码` : '要钥匙'}</small></button>
-  ${R.r.o.map(x => {
-                const locked = x.lock && !R.open.has(x.id);
-                const needs = x.need && !R.items.includes(x.need) && R.tried.has(x.id);
-                const seen = R.seen.has(x.id);
-                return `<button type="button" class="rm-obj${seen ? ' seen' : ''}${R.fresh === x.id ? ' fresh' : ''}" data-rm="obj" data-id="${esc(x.id)}">
-    <i>${svg(pickIco(OBJ, x.n, ICO.look))}</i><b>${esc(x.n)}</b>
-    ${locked ? `<em class="rm-badge lk">${svg(ICO.lock)}</em>` : needs ? `<em class="rm-badge nd">${svg(ICO.lock)}</em>` : seen ? `<em class="rm-badge ok">${svg(ICO.check)}</em>` : '<em class="rm-badge q">?</em>'}
-  </button>`;
-            }).join('')}
-</div>`;
-            R.fresh = '';
-        }
-        /* 密码锁面板 */
-        function drawLock(sc) {
-            const isDoor = R.mode === 'door';
-            const x = isDoor ? null : R.r.o.find(o => o.id === R.mode);
-            const code = String(isDoor ? R.r.code : (x && x.lock) || '');
-            const digits = /^\d+$/.test(code);
-            const n = code.length || 4;
-            sc.classList.add('locking');
-            el.querySelector('.rm-play')?.classList.add('locking');
-            sc.innerHTML = `<div class="rm-lock">
-  <div class="rm-lk-h">${svg(ICO.lock)}<b>${esc(isDoor ? '门' : (x ? x.n : ''))} · ${n} 位密码</b><button type="button" class="rm-lk-x" data-rm="cancel" aria-label="取消">${svg(ICO.close)}</button></div>
-  <div class="rm-slots" data-slots>${Array.from({ length: n }, (_, i) => `<span class="${R.code[i] ? 'on' : ''}">${esc(R.code[i] || '')}</span>`).join('')}</div>
-  ${digits ? `<div class="rm-pad">${[1, 2, 3, 4, 5].map(d => `<button type="button" data-rm="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="fn" data-rm="del" aria-label="删除">${svg(ICO.del)}</button>${[6, 7, 8, 9, 0].map(d => `<button type="button" data-rm="key" data-k="${d}">${d}</button>`).join('')}<button type="button" class="go" data-rm="unlock">开</button></div>`
-                : '<div class="rm-sub">在下面输入密码，点「开锁」</div>'}
-</div>`;
-            const row = el.querySelector('[data-inrow]');
-            if (row) row.hidden = digits ? true : false;
-        }
-        function drawBag() {
-            const b = el.querySelector('[data-bag]');
-            if (!b) return;
-            const slots = Math.max(3, R.items.length);
-            b.innerHTML = Array.from({ length: slots }, (_, i) => {
-                const it = R.items[i];
-                return it ? `<span class="rm-it${R.newItem === it ? ' new' : ''}" title="${esc(it)}">${svg(pickIco(ITEM, it, ICO.box))}<small>${esc(it)}</small></span>` : '<span class="rm-it empty"></span>';
-            }).join('');
-            R.newItem = '';
-        }
-        /* 旁白卡：显示最新发现；点「记录」可以看全部 */
-        const NOTE_IC = { scene: ICO.look, find: ICO.look, item: ICO.gift, lock: ICO.lock, hint: ICO.bulb, sys: ICO.look, bad: ICO.lock, win: ICO.check };
-        function note(kind, text, act) {
-            R.log.push({ kind, text, act: act || '' });
-            const n = el.querySelector('[data-note]');
-            if (!n) return;
-            n.className = 'rm-note k-' + kind;
-            void n.offsetWidth;
-            n.classList.add('pop');
-            n.innerHTML = `<i>${svg(NOTE_IC[kind] || ICO.look)}</i><div class="rm-nt">${act ? `<small>${esc(act)}</small>` : ''}<p>${esc(text)}</p></div>${R.log.length > 1 ? `<button type="button" class="rm-logb" data-rm="log" aria-label="记录">${svg(ICO.list)}</button>` : ''}`;
-        }
-        function showLog() {
-            const n = el.querySelector('[data-note]');
-            if (!n || !R) return;
-            if (n.classList.contains('all')) { const l = R.log[R.log.length - 1]; R.log.pop(); note(l.kind, l.text, l.act); return; }
-            n.className = 'rm-note all';
-            n.innerHTML = `<div class="rm-hist">${R.log.map(l => `<div class="k-${l.kind}">${l.act ? `<small>${esc(l.act)}</small>` : ''}${esc(l.text)}</div>`).join('')}</div><button type="button" class="rm-logb on" data-rm="log" aria-label="收起记录">${svg(ICO.close)}</button>`;
-            const h = n.querySelector('.rm-hist'); h.scrollTop = h.scrollHeight;
-        }
-        function step() { R.steps++; stepInfo(); }
-        function showType(on) {
-            R.typing = on;
-            const row = el.querySelector('[data-inrow]'), b = el.querySelector('[data-rm=type]');
-            if (row) row.hidden = !on;
-            if (b) b.classList.toggle('on', on);
-        }
-        function setMode(m) {
-            R.mode = m; R.code = '';
-            const inp = el.querySelector('[data-q]'), row = el.querySelector('[data-inrow]');
-            if (row) row.hidden = !R.typing;
-            if (m) { inp.placeholder = '输入密码'; el.querySelector('[data-rm=send]').textContent = '开锁'; }
-            else { inp.placeholder = '想做什么？比如：翻翻抽屉'; el.querySelector('[data-rm=send]').textContent = '行动'; }
-            drawScene();
-        }
-        function setBusy(b) { R.busy = b; api.turn(b ? 'ta' : 'me'); el.querySelectorAll('[data-dock] button,[data-dock] input,[data-scene] button').forEach(x => { x.disabled = b; }); }
-        function flash(id) { const b = el.querySelector(`[data-rm=obj][data-id="${id}"]`) || (id === 'door' && el.querySelector('[data-rm=door]')); if (b) { b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); } }
-        function shake() { const s = el.querySelector('[data-slots]'); if (s) { s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); } }
-
-        function examine(id) {
-            const x = R.r.o.find(o => o.id === id);
-            if (!x || R.over) return;
-            step(); flash(id);
-            const act = '调查「' + x.n + '」';
-            if (x.need && !R.items.includes(x.need)) { R.tried.add(x.id); note('bad', x.nt || `需要「${x.need}」。`, act); api.say(api.rnd(L.need)); drawScene(); return; }
-            if (x.lock && !R.open.has(x.id)) { note('lock', x.lt || `「${x.n}」上了锁。`, act); api.say(`这个要密码，${R.flags.size ? '线索里找找？' : '先找找线索吧。'}`); setMode(x.id); return; }
-            if (R.seen.has(x.id) && !x.give) { note('find', x.t, act); api.say(api.rnd(L.seen)); return; }
-            reveal(x, act);
-        }
-        function reveal(x, act) {
-            const first = !R.seen.has(x.id);
-            R.seen.add(x.id);
-            if (x.f) R.flags.add(x.f);
-            let t = x.t;
-            if (x.give && !R.items.includes(x.give)) { R.items.push(x.give); R.newItem = x.give; t += `\n得到道具「${x.give}」`; drawBag(); note('item', t, act); }
-            else note('find', t, act);
-            api.say(first && x.ta ? x.ta : api.rnd(L.seen));
-            R.fresh = x.id;
-            if (R.mode) { R.mode = null; setMode(null); } else drawScene();
-        }
-        function door() {
-            if (R.over) return;
-            step(); flash('door');
-            if (R.r.code) { note('lock', R.r.door, '去开门'); setMode('door'); api.say('密码是多少来着？'); return; }
-            if (R.items.includes(R.r.needDoor)) { note('win', `用「${R.r.needDoor}」开门……`, '去开门'); win(); return; }
-            note('bad', R.r.door || `需要「${R.r.needDoor}」。`, '去开门');
-            api.say(api.rnd(L.need));
-        }
-        function tryCode(code) {
-            code = String(code).replace(/\s/g, '');
-            const target = R.mode;
-            step();
-            const act = '输入密码 ' + code;
-            if (target === 'door') {
-                if (code.toLowerCase() === String(R.r.code).toLowerCase()) { R.mode = null; setMode(null); note('win', '咔哒——密码对了！', act); win(); return; }
-            } else {
-                const x = R.r.o.find(o => o.id === target);
-                if (x && code.toLowerCase() === String(x.lock).toLowerCase()) { R.open.add(x.id); R.mode = null; setMode(null); reveal(x, act + ' · 锁开了'); return; }
-            }
-            R.wrong++;
-            note('bad', '密码不对，锁纹丝不动。', act);
-            api.say(R.wrong >= 3 ? '要不……点一下提示？' : api.rnd(L.bad));
-            R.code = '';
-            if (R.mode) { drawScene(); shake(); }
-        }
-        function key(k) {
-            if (!R || !R.mode) return;
-            const code = String(R.mode === 'door' ? R.r.code : R.r.o.find(o => o.id === R.mode)?.lock || '');
-            if (R.code.length >= code.length) return;
-            R.code += k;
-            const sl = el.querySelectorAll('[data-slots] span');
-            sl.forEach((s, i) => { s.textContent = R.code[i] || ''; s.classList.toggle('on', !!R.code[i]); });
-            if (R.code.length === code.length) setTimeout(() => { if (R && R.mode && R.code.length === code.length) tryCode(R.code); }, 220);
-        }
-
-        async function action(t) {
-            // 直接说密码
-            const m = t.match(/([0-9]{2,8})/);
-            if (m) {
-                const code = m[1];
-                if (R.r.code && code === R.r.code) { R.mode = 'door'; tryCode(code); return; }
-                const lockObj = R.r.o.find(x => x.lock && !R.open.has(x.id) && code === x.lock);
-                if (lockObj) { R.mode = lockObj.id; tryCode(code); return; }
-                const locked = R.r.o.find(x => x.lock && !R.open.has(x.id) && R.seen.has(x.id)) || R.r.o.find(x => x.lock && !R.open.has(x.id));
-                if (!R.r.code && !locked) { step(); note('sys', '这里好像没有要输密码的地方。', t); return; }
-                R.mode = R.r.code ? 'door' : locked.id;
-                tryCode(code); return;
-            }
-            // 提到了物件或门
-            const hit = R.r.o.find(x => t.includes(x.n) || (x.n.length >= 2 && t.includes(x.n.slice(-2))) || (x.n.length >= 2 && t.includes(x.n.slice(0, 2))));
-            if (hit) { examine(hit.id); return; }
-            if (/门|出口|出去/.test(t)) { door(); return; }
-            // 交给 TA 说一句
-            step();
-            setBusy(true); api.think();
-            const state = `房间：${R.r.n}。物件：${R.r.o.map(x => x.n + (R.seen.has(x.id) ? '(已看：' + x.t + ')' : '')).join('；')}。门：${R.r.door}。已有道具：${R.items.join('、') || '无'}。`;
-            const o = await api.aiJSON(`你们在玩密室逃脱。${state}\n对方想：「${t}」。如果这个行动其实是在调查某个物件，obj 填那个物件名，否则留空。say 用你的口吻回应一句（25字内，可以吐槽或给点方向，但不要直接说出密码）。\n输出 JSON：{"obj":"","say":"..."}`, null, { maxTokens: 160, quiet });
-            if (!api.alive() || !R) return;
-            setBusy(false);
-            if (o == null) quiet = true;
-            const obj = o && typeof o.obj === 'string' && o.obj.trim() ? R.r.o.find(x => x.n === o.obj.trim() || o.obj.includes(x.n)) : null;
-            const say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 60) : '';
-            if (obj) { R.steps--; examine(obj.id); return; }
-            note('sys', '没有什么特别的发现。', t);
-            api.say(say || api.rnd(L.nothing));
-        }
-
-        function hint() {
-            if (!R || R.over) return;
-            const h = R.r.hints.find(([c]) => !c || (c[0] === '!' ? !has(c.slice(1)) : false));
-            const text = h ? h[1] : R.r.hints[R.r.hints.length - 1]?.[1] || '再四处看看吧。';
-            R.hints++; st.hints++; saveSt();
-            note('hint', text, `提示 · 第 ${R.hints} 次`);
-            api.say(api.rnd(L.hint) + text);
-        }
-
-        function submit() {
-            if (!R || R.over || R.busy) return;
-            const inp = el.querySelector('[data-q]');
-            const t = inp.value.trim();
-            if (!t) { inp.focus(); return; }
-            inp.value = '';
-            if (R.mode) tryCode(t); else action(t);
-        }
-
-        const timeStr = () => { const sec = Math.round((Date.now() - R.t0) / 1000); return (sec >= 60 ? Math.floor(sec / 60) + ' 分 ' : '') + (sec % 60) + ' 秒'; };
-        async function win() {
-            R.over = true;
-            st.win++; if (!R.r.ai && !st.done.includes(R.r.id)) st.done.push(R.r.id);
-            saveSt();
-            api.turn(null);
-            lockAll();
-            drawScene();
-            const r = R.r, steps = R.steps, hints = R.hints, ts = timeStr();
-            winTimer = setTimeout(() => {
-                if (!api.alive()) return;
-                api.result({ win: true, title: '逃出来了！', sub: `${steps} 步 · ${hints} 次提示 · ${ts}`, html: `<div class="ga-g-room rm-rs"><i>${svg(ICO.check)}</i><p>${esc(r.win)}</p></div>`, again: home, againText: '再来一间' });
-            }, 900);
-            api.think();
-            const t = await api.ai(`你们刚刚一起逃出了密室「${r.n}」，一共 ${steps} 步，用了 ${hints} 次提示。用你的口吻说一句庆祝或调侃对方的话，25字以内。`, { maxTokens: 90, quiet: true });
-            if (!api.alive()) return;
-            api.say(t || api.rnd(L.win));
-        }
-        function lockAll() { const row = el.querySelector('[data-dock]'); if (row) row.hidden = true; }
-        function quit() {
-            const b = el.querySelector('[data-rm=quit]');
-            if (!quitArm) {
-                quitArm = 1; b.classList.add('arm'); b.querySelector('span').textContent = '确定？';
-                clearTimeout(quitTimer);
-                quitTimer = setTimeout(() => { quitArm = 0; if (b.isConnected) { b.classList.remove('arm'); b.querySelector('span').textContent = '放弃'; } }, 3000);
-                return;
-            }
-            quitArm = 0; clearTimeout(quitTimer);
-            R.over = true; R.mode = null;
-            const ans = R.r.hints.slice(-2).map(h => h[1]).join(' ');
-            note('sys', '答案：' + ans, '放弃');
-            api.turn(null); lockAll(); drawScene();
-            el.querySelectorAll('[data-scene] button').forEach(x => { x.disabled = true; });
-            api.result({ win: false, title: '没逃出去', sub: `${R.steps} 步 · ${R.hints} 次提示 · ${timeStr()}`, html: `<div class="ga-g-room rm-rs"><i>${svg(ICO.bulb)}</i><p>${esc(ans)}</p></div>`, again: home, againText: '再来一间' });
-            api.say(api.rnd(L.quit));
-        }
-
-        const onClick = e => {
-            const b = e.target.closest('[data-rm]');
-            if (!b || !el.contains(b) || b.disabled) return;
-            const a = b.dataset.rm;
-            if (a === 'ai') makeAI();
-            else if (a === 'pick') play(ROOMS.find(r => r.id === b.dataset.id) || bankRoom());
-            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
-            else if (!R) return;
-            else if (a === 'log') showLog();
-            else if (R.over || R.busy) return;
-            else if (a === 'obj') { if (R.mode) setMode(null); examine(b.dataset.id); }
-            else if (a === 'door') { if (R.mode) setMode(null); door(); }
-            else if (a === 'key') key(b.dataset.k);
-            else if (a === 'del') { R.code = R.code.slice(0, -1); key(''); }
-            else if (a === 'unlock') { if (R.code) tryCode(R.code); else shake(); }
-            else if (a === 'send') submit();
-            else if (a === 'type') { showType(!R.typing); if (R.typing) el.querySelector('[data-q]').focus(); }
-            else if (a === 'cancel') setMode(null);
-            else if (a === 'hint') hint();
-            else if (a === 'quit') quit();
-        };
-        el.addEventListener('click', onClick);
-        home();
-        return () => { clearTimeout(quitTimer); clearTimeout(winTimer); el.removeEventListener('click', onClick); R = null; };
-    },
-});
-})();
-
 /* ===== 22_draw.js ===== */
 // 游戏厅 · 你画我猜：①你画 TA 猜（画板 + 你给提示词，TA 一步步猜）②TA 出题你猜（TA 想一个词，一条条给描述）。
 (function () {
@@ -4823,1266 +4358,6 @@ GA.reg({
         el.addEventListener('click', onClick);
         home();
         return () => { stopTimers(); clearArm(); el.removeEventListener('click', onClick); G = null; };
-    },
-});
-})();
-
-/* ===== 30_tarot.js ===== */
-// 游戏厅 · 塔罗：78 张牌，单张 / 三张牌阵，正逆位，角色用自己口吻解牌
-(function () {
-'use strict';
-if (!window.GA) return;
-
-/* ---------- 大阿卡纳：名、关键词、正位、逆位、图形 ---------- */
-const MAJOR = [
-    ['愚者', '开始·自由·冒险', '新的旅程刚刚开始。带着好奇和单纯出发，不必把一切想清楚，勇敢迈出第一步就好。', '冲动、轻率或者迟迟不敢开始。看清脚下再走，别把天真当成理由。', '<circle cx="12" cy="7" r="2.5"/><path d="M12 9.5V15M8 21l4-6 4 6M7.5 12.5h9"/><path d="M3 21h18"/>'],
-    ['魔术师', '创造·行动·资源', '你手里的资源已经够用了。把想法变成行动，专注、自信，就能把事情做成。', '能力没有用对地方，或者有人在耍小聪明。小心空谈和操控。', '<path d="M12 12c-2-3-6.5-3-6.5 0s4.5 3 6.5 0 6.5-3 6.5 0-4.5 3-6.5 0z"/><path d="M12 15.5V21M9 21h6"/>'],
-    ['女祭司', '直觉·静默·秘密', '答案藏在安静里。少说多看，相信你的第一感觉，时机到了真相自然浮现。', '忽视了直觉，或者被表面信息迷惑。有些事被藏着，需要你更诚实地面对自己。', '<path d="M6 3.5v17M18 3.5v17"/><path d="M13.5 8.5a3.5 3.5 0 1 0 0 7 4.5 4.5 0 0 1 0-7z"/>'],
-    ['皇后', '丰盛·滋养·美', '生活正在变得丰盛。适合照顾自己、照顾所爱，也适合创作和孕育新的东西。', '过度付出或者过度依赖，忘了自己的需要。先把自己照顾好。', '<circle cx="12" cy="8.5" r="4.5"/><path d="M12 13v8M8.5 17.5h7"/>'],
-    ['皇帝', '秩序·掌控·责任', '需要建立规则和结构。理性、有担当，用稳定的方式把局面掌控住。', '控制欲太强或者太固执，也可能是缺乏方向。刚柔要并济。', '<rect x="5" y="5" width="14" height="14" rx="1"/><path d="M8.5 15.5L12 8.5l3.5 7"/>'],
-    ['教皇', '传统·指引·信念', '向有经验的人请教，遵循可靠的方法。也可能有一段需要承诺的关系或学习。', '被规矩束缚，或者盲从权威。可以按自己的方式来。', '<path d="M12 3v18M7.5 7h9M8.5 10.5h7M9.5 14h5"/>'],
-    ['恋人', '选择·契合·爱', '一段真诚的联结，或者一个需要用心做的选择。跟随真正的价值观，而不只是一时心动。', '关系失衡、价值观不合，或者在选择前犹豫不决。', '<circle cx="9.5" cy="12" r="4.5"/><circle cx="14.5" cy="12" r="4.5"/>'],
-    ['战车', '意志·前进·胜利', '目标明确就全速前进。控制好互相拉扯的力量，你能赢。', '方向混乱、用力过猛或者失去控制。先停下来校准。', '<rect x="5" y="7.5" width="14" height="8" rx="1"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/><path d="M12 3.5v4"/>'],
-    ['力量', '勇气·温柔·耐心', '真正的力量是温柔的。用耐心和包容去面对困难，而不是硬碰硬。', '自我怀疑、缺乏底气，或者情绪压不住。给自己多一点信心。', '<path d="M12 7.5c-2-3-6.5-3-6.5 0s4.5 3 6.5 0 6.5-3 6.5 0-4.5 3-6.5 0z"/><circle cx="12" cy="16" r="3.5"/>'],
-    ['隐士', '独处·内省·寻找', '需要一点独处的时间。往内看，你要找的灯其实就在自己手里。', '过度孤立，或者逃避和别人交流。也可能是不肯听内心的声音。', '<path d="M12 3v3M9 6h6l-1 7h-4z"/><path d="M10.5 13l-.5 3h4l-.5-3"/><path d="M7 21h10"/>'],
-    ['命运之轮', '转折·周期·机遇', '运势在转动，变化正在到来。顺势而为，抓住出现的机会。', '暂时的低谷或者不顺。周期总会过去，别和潮水对着干。', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 4v5.8M12 14.2V20M4 12h5.8M14.2 12H20"/>'],
-    ['正义', '公平·因果·决断', '事情会按它该有的方式得到结果。诚实、公正地做决定，种什么因得什么果。', '不公平、偏见，或者在逃避责任。重新审视自己的立场。', '<path d="M12 3.5v16M8 20.5h8M5 7.5h14"/><path d="M5 7.5l-2.5 5h5zM19 7.5l-2.5 5h5z"/>'],
-    ['倒吊人', '暂停·换位·牺牲', '换个角度看问题。暂时停下来、放下执念，反而会有新的领悟。', '无意义的拖延和牺牲，或者不肯改变视角。该动了。', '<path d="M5 3.5h14M12 3.5v6"/><path d="M12 9.5l-4.5 9h9z"/>'],
-    ['死神', '结束·转化·新生', '一段旧的东西要结束了。放手不是失去，是为新的开始腾出地方。', '害怕改变、紧抓着该结束的东西不放。拖着只会更累。', '<path d="M7 21L16.5 4"/><path d="M16.5 4C12 4 8 6.5 7 11"/>'],
-    ['节制', '平衡·调和·耐心', '找到中间的平衡点。慢一点、调和各方，事情会自然流动起来。', '失衡、过度或者急躁。哪里用力过头了，就收一收。', '<path d="M4.5 5h6l-1 5.5h-4zM13.5 13.5h6l-1 5.5h-4z"/><path d="M8 10.5c1 3.5 5 4 8 3"/>'],
-    ['恶魔', '欲望·束缚·执着', '看见那些让你上瘾或被困住的东西。锁链其实是松的，你可以自己解开。', '正在挣脱束缚，或者终于看清了某种执念。是好转的信号。', '<path d="M6.5 3.5c0 4.5 2.5 7 5.5 7s5.5-2.5 5.5-7"/><circle cx="12" cy="15.5" r="4.5"/>'],
-    ['高塔', '突变·崩塌·觉醒', '突如其来的变化会打破旧局面。虽然震动，但不稳的东西本来就该倒。', '躲过了一次危机，或者变化被推迟。与其等它塌，不如主动修。', '<path d="M9 21V8.5h6V21M8 8.5l1-3h6l1 3"/><path d="M18.5 2.5l-2 4h3l-2 4"/>'],
-    ['星星', '希望·疗愈·灵感', '风雨过后的平静和希望。相信未来，慢慢疗愈，愿望会被听见。', '暂时失去信心，觉得前路渺茫。星星还在，只是被云遮住了。', '<path d="M12 3l2.6 6 6.4.6-4.8 4.3 1.4 6.3L12 17l-5.6 3.2 1.4-6.3L3 9.6 9.4 9z"/>'],
-    ['月亮', '迷惘·幻象·潜意识', '事情还看不清，有不安和猜疑。别急着下结论，留意梦和直觉给的提示。', '迷雾正在散去，误会慢慢解开。真相会比你想的简单。', '<path d="M15 3.5a8.5 8.5 0 1 0 5.5 14 7 7 0 0 1-5.5-14z"/>'],
-    ['太阳', '成功·快乐·坦诚', '明亮、温暖、一切顺利。大方地展现自己，快乐会传染给身边的人。', '快乐打了折扣，或者有点过于乐观。但底色仍然是好的。', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'],
-    ['审判', '召唤·复苏·反思', '一个重新开始的机会在召唤你。回顾过去、原谅自己，然后回应它。', '自我批判太重，或者对召唤充耳不闻。别再拿过去惩罚自己。', '<path d="M4 9.5v5l10 4V5.5z"/><path d="M14 8.5c3 0 5 1.5 5 3.5s-2 3.5-5 3.5"/>'],
-    ['世界', '完成·圆满·整合', '一个阶段圆满完成。你走完了一整圈，可以好好庆祝，然后迎接下一程。', '还差最后一步，或者迟迟不肯结束。把尾巴收好。', '<ellipse cx="12" cy="12" rx="6.5" ry="8.5"/><circle cx="12" cy="12" r="2"/>'],
-];
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
-
-/* ---------- 小阿卡纳：花色 × 点数 ---------- */
-const SUITS = [
-    { n: '权杖', d: '行动和热情', g: '<path d="M7 20.5L17 3.5"/><path d="M15.2 6.6c1.6-.6 2.8-.1 3.4 1M11.4 13c-1.6.3-2.6 1.2-2.8 2.4"/>' },
-    { n: '圣杯', d: '感情和关系', g: '<path d="M6 4h12c0 6-3 9-6 9s-6-3-6-9z"/><path d="M12 13v5M8 20.5h8"/>' },
-    { n: '宝剑', d: '想法和沟通', g: '<path d="M12 2.5l1.6 3V16h-3.2V5.5z"/><path d="M7.5 16h9M12 16v5"/>' },
-    { n: '星币', d: '金钱和现实', g: '<circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l1.9 4.2 4.4.4-3.4 2.9 1 4.4L12 15.1l-3.9 2.3 1-4.4-3.4-2.9 4.4-.4z"/>' },
-];
-const RANKS = [
-    ['王牌', '开端', '新的机会和源头正在出现', '机会还没成熟，开局受阻'],
-    ['二', '抉择', '需要在两者之间找到平衡', '犹豫不决，难以取舍'],
-    ['三', '合作', '合作带来初步的成果', '配合不顺，进展被耽搁'],
-    ['四', '稳定', '可以稍作休整，享受安稳', '停滞不前，或者守得太紧'],
-    ['五', '冲突', '有摩擦和失去，要学会面对', '矛盾渐渐平息，开始放下'],
-    ['六', '和解', '关系缓和，事情往前走', '回头看太多，前进变慢'],
-    ['七', '坚持', '会有考验，守住立场就好', '信心动摇，想要放弃'],
-    ['八', '变化', '节奏加快，变化来得很快', '节奏被打乱，进退两难'],
-    ['九', '临近', '快要收获了，再撑一下', '疲惫或焦虑到了临界点'],
-    ['十', '终章', '一个循环走到了尽头', '负担太重，该卸下一些了'],
-    ['侍从', '消息', '新的消息，和一颗想学习的心', '消息延误，或者有点孩子气'],
-    ['骑士', '行动', '主动出击，去追求目标', '冲得太快，或者半途而废'],
-    ['王后', '体贴', '成熟、体贴地照顾局面', '情绪化，过度保护或依赖'],
-    ['国王', '掌控', '有权威，能做出稳妥的决定', '固执专断，或者失去分寸'],
-];
-
-const DECK = [];
-MAJOR.forEach((m, i) => DECK.push({ id: 'M' + i, major: true, name: m[0], no: ROMAN[i], kw: m[1], up: m[2], rev: m[3], g: m[4] }));
-SUITS.forEach((s, si) => RANKS.forEach((r, ri) => DECK.push({
-    id: 'S' + si + '_' + ri, major: false, suit: si,
-    name: s.n + r[0], no: ri < 10 ? (ri === 0 ? 'A' : String(ri + 1)) : ['侍', '骑', '后', '王'][ri - 10],
-    kw: `${s.d.replace('和', ' · ')} · ${r[1]}`, up: `${r[2]}。这股力量主要落在${s.d}上。`, rev: `${r[3]}。要多留意${s.d}方面。`, g: s.g,
-})));
-
-const SPREADS = {
-    one: { n: '单张指引', pos: ['指引'] },
-    three: { n: '过去 · 现在 · 未来', pos: ['过去', '现在', '未来'] },
-};
-const OPEN_LINES = ['我来看看牌怎么说。', '别紧张，我陪你一起看。', '想问什么，心里默念一下。', '牌已经准备好了。'];
-
-GA.reg({
-    id: 'tarot',
-    name: '塔罗',
-    desc: '抽牌，让 TA 为你解读',
-    icon: '<rect x="4" y="3.5" width="11" height="16" rx="1.8"/><path d="M9 20.5h8.2a1.8 1.8 0 0 0 1.8-1.8V7"/><path d="M9.5 8.5l1 2.2 2.2.2-1.7 1.5.5 2.2-2-1.2-2 1.2.5-2.2-1.7-1.5 2.2-.2z"/>',
-    order: 30,
-    meSeat: false,
-    mount(el, api) {
-        const { esc, svg } = api;
-        const C = api.char.name, U = api.user.name;
-        el.style.setProperty('--ga-tint', api.tint || '#ede5dc'); // 外壳切全屏会清掉根上的变量，这里自己挂一份
-        // phase: idle（等洗牌）/ shuffle / deal / flip（等翻牌）/ read（解读）
-        let st = { q: '', sp: api.store.get('sp', 'three'), cards: [], phase: 'idle', reading: '' };
-        let dead = false, ro = null, fullH = 0;
-        const ok = () => api.alive() && !dead;
-
-        const BACK = `<div class="tr-back"><div class="tr-bin">${svg('<path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z"/><path d="M12 7.5l4.5 4.5-4.5 4.5L7.5 12z"/><circle cx="12" cy="12" r="1.2"/>')}</div></div>`;
-        const EMB = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="34"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a); return `<line x1="${100 + c * 80}" y1="${100 + s * 80}" x2="${100 + c * (i % 3 ? 88 : 96)}" y2="${100 + s * (i % 3 ? 88 : 96)}"/>`; }).join('')}<path d="M100 40l14 46 46 14-46 14-14 46-14-46-46-14 46-14z"/></svg>`;
-        const face = c => `<div class="tr-face"><div class="tr-in${c.rev ? ' rev' : ''}${c.card.major ? ' major' : ''}">
-  <span class="tr-no">${esc(c.card.no)}</span>
-  <i class="tr-g">${svg(c.card.g)}</i>
-  <b class="tr-nm">${esc(c.card.name)}</b>
-</div></div>`;
-        const ori = c => `<span class="tr-ori${c.rev ? ' r' : ''}">${c.rev ? '逆位' : '正位'}</span>`;
-
-        function infos() {
-            const n = api.store.get('count', 0);
-            api.sub('ta', '占卜师');
-            api.info('ta', n ? `第 ${n + (st.phase === 'read' ? 0 : 1)} 次` : '');
-        }
-
-        function render() {
-            const pos = SPREADS[st.sp].pos;
-            el.innerHTML = `<div class="tr-wrap ph-${st.phase}">
-  <div class="tr-qrow">
-    <label class="tr-qin">${svg('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.6" r=".5" fill="currentColor"/>')}<input type="text" maxlength="60" placeholder="心里想问的事（可不写）" data-q value="${esc(st.q)}"${st.phase === 'idle' ? '' : ' disabled'}></label>
-    <div class="tr-seg">${Object.keys(SPREADS).map(k => `<button type="button" data-sp="${k}" class="${st.sp === k ? 'on' : ''}"${st.phase === 'idle' ? '' : ' disabled'}>${k === 'one' ? '单张' : '三张'}</button>`).join('')}</div>
-  </div>
-  <div class="tr-table n${pos.length}" data-table>
-    <div class="tr-cloth"></div>
-    <div class="tr-emb">${EMB}</div>
-    <div class="tr-slots" data-slots>${pos.map((p, i) => slotHtml(p, i)).join('')}</div>
-    <div class="tr-deck" data-deck>${st.phase === 'idle' || st.phase === 'shuffle' ? [0, 1, 2, 3, 4, 5].map(i => `<div class="tr-dc" style="--i:${i}">${BACK}</div>`).join('') : ''}</div>
-    <div class="tr-tip" data-tip>${tipText()}</div>
-  </div>
-  <div class="tr-bar" data-bar>${barHtml()}</div>
-  <div class="tr-read" data-read></div>
-</div>`;
-            bindFit();
-            infos();
-        }
-        function slotHtml(p, i) {
-            const c = st.cards[i];
-            return `<div class="tr-slot" data-slot="${i}">
-  <div class="tr-pos">${esc(p)}</div>
-  <div class="tr-frame">${c ? `<button type="button" class="tr-card${c.open ? ' open' : ''}" data-flip="${i}" aria-label="翻开${esc(p)}"><div class="tr-flip">${BACK}${face(c)}</div></button>` : ''}</div>
-  <div class="tr-cap" data-cap="${i}">${c && c.open ? `<b>${esc(c.card.name)}</b>${ori(c)}` : ''}</div>
-</div>`;
-        }
-        function tipText() {
-            if (st.phase === 'idle') return '78 张牌 · 正逆位随机';
-            if (st.phase === 'flip') return st.cards.length > 1 ? '点牌翻开' : '点牌翻开';
-            return '';
-        }
-        function barHtml() {
-            if (st.phase === 'idle') return `<button type="button" class="ga-btn tr-go" data-act="shuffle">洗牌 · 抽${st.sp === 'one' ? '一' : '三'}张</button>`;
-            if (st.phase === 'flip') return st.cards.length > 1 ? '<button type="button" class="ga-btn ghost tr-go" data-act="all">全部翻开</button>' : '';
-            return '';
-        }
-
-        /* 牌的尺寸跟着牌桌大小走 */
-        function fit() {
-            const t = el.querySelector('[data-table]');
-            if (!t) return;
-            const n = SPREADS[st.sp].pos.length;
-            const W = t.clientWidth, H = t.clientHeight;
-            const pad = Math.max(12, Math.min(W, H) * 0.06);
-            const gap = Math.max(10, W * 0.045);
-            const lab = 46; // 上面位置名 + 下面牌名
-            let cw = Math.min((W - pad * 2 - gap * (n - 1)) / n, (H - pad * 2 - lab) / 1.68, n === 1 ? 190 : 170);
-            cw = Math.max(48, Math.floor(cw));
-            t.style.setProperty('--cw', cw + 'px');
-            t.style.setProperty('--gap', gap + 'px');
-        }
-        function bindFit() {
-            if (ro) ro.disconnect();
-            const t = el.querySelector('[data-table]');
-            if (!t) return;
-            if (st.phase === 'read' && fullH) t.style.height = Math.max(200, Math.round(fullH * 0.62)) + 'px';
-            fit();
-            if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(t); }
-        }
-
-        async function doShuffle() {
-            if (st.phase !== 'idle') return;
-            const qi = el.querySelector('[data-q]');
-            st.q = qi ? qi.value.trim() : '';
-            st.phase = 'shuffle';
-            el.querySelectorAll('[data-q],[data-sp]').forEach(x => { x.disabled = true; });
-            const bar = el.querySelector('[data-bar]'); if (bar) bar.innerHTML = '<button type="button" class="ga-btn tr-go" disabled>洗牌中…</button>';
-            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
-            const deck = el.querySelector('[data-deck]');
-            if (deck) deck.classList.add('shuf');
-            api.say(st.q ? '想着你的问题……' : '洗牌中，心里默念就好。');
-            await api.sleep(1300);
-            if (!ok()) return;
-            const pos = SPREADS[st.sp].pos;
-            st.cards = api.shuffle(DECK).slice(0, pos.length).map((card, i) => ({ card, rev: Math.random() < 0.38, pos: pos[i], open: false }));
-            st.phase = 'deal';
-            await deal();
-            if (!ok()) return;
-            st.phase = 'flip';
-            const b2 = el.querySelector('[data-bar]'); if (b2) b2.innerHTML = barHtml();
-            const t2 = el.querySelector('[data-tip]'); if (t2) t2.textContent = tipText();
-            el.querySelector('[data-table]')?.classList.add('ready');
-            api.say(pos.length > 1 ? '三张牌，一张一张翻开吧。' : '就是这张了，翻开看看。');
-        }
-
-        // 牌从牌堆飞到牌阵的虚线框里
-        async function deal() {
-            const deck = el.querySelector('[data-deck]');
-            const dr = deck ? deck.getBoundingClientRect() : null;
-            deck?.classList.remove('shuf');
-            for (let i = 0; i < st.cards.length; i++) {
-                const fr = el.querySelector(`[data-slot="${i}"] .tr-frame`);
-                if (!fr) continue;
-                fr.innerHTML = `<button type="button" class="tr-card" data-flip="${i}" aria-label="翻开${esc(st.cards[i].pos)}"><div class="tr-flip">${BACK}${face(st.cards[i])}</div></button>`;
-                const card = fr.firstElementChild;
-                if (dr) {
-                    const r = fr.getBoundingClientRect();
-                    card.style.setProperty('--dx', (dr.left + dr.width / 2 - r.left - r.width / 2) + 'px');
-                    card.style.setProperty('--dy', (dr.top + dr.height / 2 - r.top - r.height / 2) + 'px');
-                }
-                card.classList.add('deal');
-                const top = deck && deck.lastElementChild; if (top) top.remove();
-                await api.sleep(230);
-                if (!ok()) return;
-            }
-            if (deck) { deck.classList.add('gone'); }
-            await api.sleep(320);
-            if (deck && ok()) deck.innerHTML = '';
-        }
-
-        async function flip(i) {
-            if (st.phase !== 'flip') return;
-            const c = st.cards[i];
-            if (!c || c.open) return;
-            c.open = true;
-            const b = el.querySelector(`[data-flip="${i}"]`);
-            if (b) { b.classList.remove('deal'); b.classList.add('open'); }
-            const cap = el.querySelector(`[data-cap="${i}"]`);
-            setTimeout(() => { if (ok() && cap) cap.innerHTML = `<b>${esc(c.card.name)}</b>${ori(c)}`; }, 380);
-            if (st.cards.every(x => x.open)) {
-                st.phase = 'reveal';
-                const bar = el.querySelector('[data-bar]'); if (bar) bar.innerHTML = '';
-                const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
-                el.querySelector('[data-table]')?.classList.remove('ready');
-                await api.sleep(900);
-                if (!ok()) return;
-                read();
-            } else if (st.cards.length > 1) {
-                const left = st.cards.filter(x => !x.open).length;
-                const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = `还有 ${left} 张`;
-            }
-        }
-
-        function fallbackReading() {
-            const parts = st.cards.map(c => `${st.cards.length > 1 ? c.pos + '是' : '这张是'}「${c.card.name}」${c.rev ? '逆位' : '正位'}——${c.rev ? c.card.rev : c.card.up}`);
-            const ups = st.cards.filter(c => !c.rev).length;
-            const end = ups * 2 >= st.cards.length
-                ? api.rnd(['整体是往好的方向走的，放心去做吧。', '牌面挺温柔的，别太担心。', '大方向没问题，照着自己的节奏来。'])
-                : api.rnd(['有点小阻力，但不是坏事，慢一点就好。', '牌在提醒你先照顾好自己，再去解决问题。', '别着急，逆位多只是说时机还没到。']);
-            return parts.join('\n') + '\n' + end;
-        }
-
-        async function read() {
-            const t0 = el.querySelector('[data-table]');
-            fullH = t0 ? t0.clientHeight : 0;
-            st.phase = 'read';
-            const wrap = el.querySelector('.tr-wrap');
-            if (wrap) { wrap.classList.remove('ph-reveal', 'ph-flip'); wrap.classList.add('ph-read'); }
-            bindFit();
-            const box = el.querySelector('[data-read]');
-            if (!box) return;
-            box.innerHTML = `<div class="tr-rcard">
-  ${st.q ? `<div class="tr-rq">「${esc(st.q)}」</div>` : ''}
-  <div class="tr-rows">${st.cards.map(c => `<div class="tr-mrow"><i class="tr-th${c.rev ? ' rev' : ''}">${svg(c.card.g)}</i><div class="tr-mb">
-    <div class="tr-mh"><em>${esc(c.pos)}</em><b>${esc(c.card.name)}</b>${ori(c)}</div>
-    <div class="tr-kw">${esc(c.card.kw)}</div>
-    <p>${esc(c.rev ? c.card.rev : c.card.up)}</p>
-  </div></div>`).join('')}</div>
-  <div class="tr-say"><div class="tr-sh">${svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')}<b>${esc(C)} 的解读</b></div><div class="tr-rt" data-rt><span class="ga-dots"><i></i><i></i><i></i></span></div></div>
-  <button type="button" class="ga-btn tr-go" data-act="again">再抽一次</button>
-</div>`;
-            setTimeout(() => { if (ok()) box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
-            api.think();
-            const desc = st.cards.map(c => `${c.pos}：${c.card.name}（${c.rev ? '逆位' : '正位'}，${c.card.kw}；牌义：${c.rev ? c.card.rev : c.card.up}）`).join('\n');
-            const task = `${U}请你帮忙看塔罗。${st.q ? `问题是：「${st.q}」。` : '没有具体问题，想看看最近的运势。'}\n用的是「${SPREADS[st.sp].n}」牌阵，抽到：\n${desc}\n` +
-                `请用你自己的口吻和性格给${U}解牌：${st.cards.length > 1 ? '按顺序每张牌说一两句，再把三张串起来' : '说说这张牌对这个问题意味着什么'}，最后给一句贴心的建议。总共 150 字以内，纯文字，不要标题、列表符号和 markdown。`;
-            let t = await api.ai(task, { maxTokens: 600 });
-            if (!ok()) return;
-            t = (t || '').replace(/[*#>`]/g, '').trim();
-            if (!t) t = fallbackReading();
-            st.reading = t;
-            const rt = el.querySelector('[data-rt]');
-            if (rt) { rt.textContent = t; rt.classList.add('in'); }
-            api.say(api.rnd(['解好了，你看看。', '这就是牌想告诉你的。', '我说的你要记住哦。']));
-            const h = api.store.get('hist', []);
-            h.unshift({ q: st.q, cards: st.cards.map(c => c.card.name + (c.rev ? '(逆)' : '')).join(' · '), t: Date.now() });
-            api.store.set('hist', h.slice(0, 20));
-            api.store.set('count', api.store.get('count', 0) + 1);
-            infos();
-        }
-
-        function again() {
-            st.cards = []; st.phase = 'idle'; st.reading = ''; fullH = 0;
-            render();
-            const b = el.closest('.ga-body'); if (b) b.scrollTop = 0;
-            api.say(api.rnd(['再来一次？洗牌吧。', '换个问题也可以。', '牌重新准备好了。']));
-        }
-
-        el.addEventListener('click', e => {
-            const sp = e.target.closest('[data-sp]');
-            if (sp) {
-                if (st.phase !== 'idle' || sp.dataset.sp === st.sp) return;
-                const qi = el.querySelector('[data-q]'); st.q = qi ? qi.value.trim() : st.q;
-                st.sp = sp.dataset.sp; api.store.set('sp', st.sp); render(); return;
-            }
-            const f = e.target.closest('[data-flip]');
-            if (f) { flip(+f.dataset.flip); return; }
-            const a = e.target.closest('[data-act]')?.dataset.act;
-            if (a === 'shuffle') doShuffle();
-            else if (a === 'all') st.cards.forEach((c, i) => { if (!c.open) setTimeout(() => ok() && flip(i), i * 260); });
-            else if (a === 'again') again();
-        });
-        el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-q]')) doShuffle(); });
-
-        render();
-        api.say(api.rnd(OPEN_LINES));
-        return () => { dead = true; if (ro) ro.disconnect(); };
-    },
-});
-})();
-
-/* ===== 31_fortune.js ===== */
-// 游戏厅 · 占卜抽签：摇签筒，上上签 ~ 下下签，角色解签；每个角色每天一次
-(function () {
-'use strict';
-if (!window.GA) return;
-
-const LV = [['上上签', 8, 'top'], ['上吉签', 20, 'good'], ['中吉签', 26, 'mid'], ['中平签', 24, 'mid'], ['下签', 14, 'low'], ['下下签', 8, 'low']];
-// [等级下标, 签名, 签诗(四句用，分隔), 白话]
-const STICKS = [
-    [0, '鹏程万里', '春风得意马蹄轻，万里晴空一鹤鸣，莫问前程多少事，花开自有好音声', '运势正旺。想做的事可以大胆去做，好消息会自己找上门。'],
-    [0, '云开见月', '云开月出照前川，一叶轻舟到岸边，昨日愁思今已散，良缘佳信喜相连', '烦恼即将散去，心里挂念的事会有好结果，感情和消息都顺。'],
-    [0, '鱼跃龙门', '金鳞出水跃龙门，紫气东来满院春，所求诸事皆如意，贵人相助福星临', '有贵人相助，考试、求职、升迁都有好机会，要把握住。'],
-    [0, '桃李成蹊', '桃李无言自成蹊，枝头喜鹊报佳期，心诚所愿终能遂，莫负春光好景时', '踏实的付出会被看见，愿望能成，别辜负眼下的好时机。'],
-    [0, '旭日东升', '一轮红日出东山，照彻千峰万壑间，旧日阴霾都散尽，前程锦绣在眼前', '低谷已经过去，新的开始非常明亮，适合开启新计划。'],
-    [0, '双喜临门', '门前喜鹊叫双双，好事成双福满堂，行人归来财亦至，家和事顺乐无疆', '好事接连而来，家人、财运、出行都吉利。'],
-    [1, '细雨耕耘', '细雨春风润物新，耕耘自有满仓春，只须守得心中定，不怕前途少故人', '持续努力就会有收成。心定下来，身边自然有人相伴。'],
-    [1, '渐入佳境', '山前路转见青松，渐入佳境步步通，小有波折休挂念，回头一笑月明中', '事情越来越顺，中间的小波折不用放在心上。'],
-    [1, '清茶慢斟', '一盏清茶慢慢斟，窗前梅蕊吐芳心，今朝种下真心意，他日花开自有音', '真心付出不会白费，耐心等一等，会有回应。'],
-    [1, '顺风行舟', '舟行水阔趁东风，前路虽遥势可通，且把烦忧都放下，好音多在不言中', '大势对你有利，路虽然远但走得通，放下多余的担心。'],
-    [1, '梅开二度', '寒梅数点报春回，旧事重提喜自来，莫道当初多错过，今番缘分又重开', '错过的事有机会重来，旧缘、旧计划都值得再试一次。'],
-    [1, '灯下读书', '十年灯火伴书声，一举成名天下惊，功夫不负勤学子，莫因小挫废前程', '利于学业和考试，之前的积累会兑现，别因一时失利泄气。'],
-    [1, '春燕归巢', '春燕衔泥绕画梁，归来旧垒好安藏，家中自有温存在，何必他乡觅暖阳', '身边的人是你最大的依靠，回到熟悉的地方就能安稳。'],
-    [2, '守得云开', '半阴半晴天未定，行人莫急且安心，守得云开终见日，平常心里有黄金', '局势还没定，别着急，保持平常心，终会转晴。'],
-    [2, '莲叶田田', '池中莲叶正田田，花未开时且耐闲，凡事三思方落子，静中自得一分天', '时机未到，先沉住气，想清楚再出手。'],
-    [2, '秋水长天', '秋水长天一色同，欲行还止意朦胧，且将心事交明月，缓步徐行路自通', '心里有些犹豫，不用逼自己马上决定，慢慢走路会清晰。'],
-    [2, '一灯在心', '门前小径草青青，得失由来未可评，莫向他方寻答案，一灯常在此心明', '答案不在别人那里，相信自己的判断。'],
-    [2, '种瓜得瓜', '种瓜得瓜豆得豆，此中道理最分明，眼前收获虽然小，日积月累自成林', '回报和付出相当。眼下收获不大，但方向对了，慢慢积累。'],
-    [2, '半山听泉', '登山才到半山腰，忽听清泉响石桥，歇脚喝茶休嫌慢，山顶风光自不遥', '事情进行到一半，可以稍作休息，不必急于求成。'],
-    [2, '风筝借力', '纸鸢欲上碧云霄，全凭东风一线牵，手中线索休放松，高低进退在心田', '可以借别人或时机的力，但主导权要握在自己手里。'],
-    [3, '平湖无波', '平湖如镜不生波，日日寻常奈若何，无忧无喜皆是福，粗茶淡饭也安和', '近来平淡无大事。平安就是福，不必强求起伏。'],
-    [3, '雾里看花', '雾里看花花未真，隔窗听雨雨难分，且等日出雾消散，是非真假自然闻', '眼前看不清，先别下判断，等信息明朗再决定。'],
-    [3, '老马徐行', '老马徐行过小桥，不疾不徐路迢迢，前头未必多风雨，只是归期稍嫌遥', '进展慢但稳当，结果会来，只是比预期晚一些。'],
-    [3, '歧路相望', '路逢歧口两相望，东也茫茫西也茫，问取心中真所愿，莫随旁人乱商量', '面临选择，别被别人的意见左右，问问自己真正想要什么。'],
-    [3, '月有圆缺', '月到十五方才圆，十六清辉已半残，得意之时须谨慎，失意之时莫心寒', '起伏是常态，顺的时候别骄傲，低的时候别灰心。'],
-    [3, '闲庭信步', '庭前花开又花落，天上云卷复云舒，凡事随缘休执念，心宽何处不安居', '不必太执着，放宽心，事情自有安排。'],
-    [4, '逆水行舟', '风急天高雁影斜，小舟逆水暂停槎，且收锋芒藏心事，待到春来再看花', '眼下阻力大，先收一收，等时机好转再行动。'],
-    [4, '乌云遮月', '乌云遮月夜沉沉，莫把闲言挂在心，今日宜静不宜动，添衣早睡养精神', '今天宜静不宜动，别被闲话影响，好好休息。'],
-    [4, '枯枝待春', '枯枝犹待雪消融，此刻艰难莫怨风，退一步时天地阔，否极终有泰来逢', '现在比较难，但退一步会轻松很多，坏运总会到头。'],
-    [4, '雨中暂歇', '路遇泥泞步难行，不如暂歇听雨声，凡事慢些休强求，下签亦是转运灵', '路不好走就先歇一歇，不要强求，慢下来反而是转机。'],
-    [4, '画饼充饥', '画饼原来不充饥，空谈万事总成虚，不如脚下行一步，胜过空想十年余', '想得多、做得少，容易落空。从一件小事开始落实。'],
-    [4, '口舌是非', '闲言碎语满街头，是是非非莫强求，少说多听心自静，风波过后自然休', '容易有口舌和误会，少争辩，事情会自己过去。'],
-    [5, '竹篮打水', '竹篮打水一场空，费尽心机总不同，莫怨天公不作美，回头检点在心中', '方法不对会白费力气，停下来想想方向，比硬撑重要。'],
-    [5, '夜行无灯', '夜行山路月无光，荆棘丛中步步伤，且住且停休冒进，天明自有好时光', '近期诸事不宜冒进，先保护好自己，等天亮。'],
-    [5, '船漏逢风', '船漏偏逢打头风，屋漏偏遇雨连宵，莫慌莫乱先补漏，雨过天晴浪自消', '麻烦可能接连来，先处理最要紧的，稳住就能渡过。'],
-    [5, '镜花水月', '镜里看花水底月，看来分明摸却无，劝君早把痴心放，换个方向好前途', '所求的可能只是空想，早点放下、换个方向反而更好。'],
-];
-const TOPICS = ['综合', '感情', '学业', '事业', '财运', '健康'];
-const JIE = {
-    top: ['是支好签！想做的事放心去做，好运要你自己伸手去接。', '上上签哎，今天的你运气很好，记得分我一点。'],
-    good: ['挺好的签，大方向是对的，小坎别慌，慢慢走就到了。', '吉签，说明你最近的努力没白费，继续保持。'],
-    mid: ['不好不坏，说明主动权在你手里。别急着要结果，先把眼前的事做好。', '中签最实在，平平稳稳也是一种福气。'],
-    low: ['下签别怕，只是提醒你最近慢一点、多休息。坏运气会过去的，有我在。', '签只是提醒，不是定数。这几天小心一点，我陪着你。'],
-};
-
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const lvOf = i => LV[STICKS[i][0]];
-
-const CN = n => { const d = '零一二三四五六七八九'; if (n < 10) return d[n]; if (n < 20) return '十' + (n % 10 ? d[n % 10] : ''); return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : ''); };
-const SHAKE_NEED = 1400; // 拖动摇签需要的「力气」（像素累计）
-
-GA.reg({
-    id: 'fortune',
-    name: '占卜抽签',
-    desc: '摇签筒，请 TA 解签',
-    icon: '<path d="M6.5 10h11l-1.3 10.2a1.5 1.5 0 0 1-1.5 1.3H9.3a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10L8 3.5M11.5 10V2.5M14 10l1.5-6"/>',
-    order: 31,
-    meSeat: false,
-    mount(el, api) {
-        const { esc, svg } = api;
-        const C = api.char.name, U = api.user.name, cid = api.char.id || C;
-        el.style.setProperty('--ga-tint', api.tint || '#ede5dc'); // 外壳切全屏会清掉根上的变量，这里自己挂一份
-        let topic = '综合', busy = false, dead = false, ro = null, energy = 0, drag = null, showHist = false;
-        const ok = () => api.alive() && !dead;
-
-        const days = () => api.store.get('days', {});
-        const todayRec = () => { const r = days()[cid]; return r && r.d === today() ? r : null; };
-        const saveRec = r => { const all = days(); all[cid] = r; api.store.set('days', all); };
-        const hist = () => api.store.get('hist', []).filter(x => x.cid === cid);
-
-        function seat(drawn) {
-            api.sub('ta', drawn ? '今天已解签' : '帮你解签');
-            const n = hist().length;
-            api.info('ta', n ? `求过 ${n} 次` : '');
-        }
-
-        const STK = [[18, 9, -9], [28, 2, -5], [39, 8, -2], [50, 0, 1], [61, 7, 4], [72, 3, 8], [33, 16, -6], [56, 15, 5], [45, 21, 0]];
-        const tubeHtml = () => `<div class="ft-tube" data-tube>
-  <div class="ft-sticks">${STK.map(([l, t, r], i) => `<i style="left:${l}%;top:${t}%;--r:${r}deg;--d:${(i * 0.07).toFixed(2)}s"></i>`).join('')}</div>
-  <div class="ft-cup"><i class="ft-rim"></i><i class="ft-band"></i><span class="ft-lab">灵签</span><i class="ft-band b2"></i></div>
-</div>`;
-
-        /* ---------- 摇签页 ---------- */
-        function home() {
-            const r = todayRec();
-            if (r) { result(r, false); return; }
-            energy = 0;
-            el.innerHTML = `<div class="ft-wrap">
-  <div class="ft-topics" role="tablist"><div class="ft-tin"><span class="ft-tq">问</span>${TOPICS.map(t => `<button type="button" data-tp="${t}" class="${t === topic ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-  <div class="ft-stage" data-stage>
-    <div class="ft-floor"></div>
-    <div class="ft-shadow" data-shadow></div>
-    ${tubeHtml()}
-    <div class="ft-fly" data-fly hidden><i><b></b></i></div>
-    <div class="ft-meter"><i data-meter></i></div>
-    <div class="ft-tip" data-tip>按住签筒左右摇</div>
-  </div>
-  <div class="ft-bar"><button type="button" class="ga-btn ft-go" data-act="shake">摇 签</button></div>
-</div>`;
-            bindFit();
-            seat(false);
-            api.say(api.rnd(['心里想着要问的事，然后摇一摇。', '来，我陪你求一支。', '别紧张，好签坏签我都在。']));
-        }
-
-        function fit() {
-            const sg = el.querySelector('[data-stage]');
-            if (!sg) return;
-            const W = sg.clientWidth, H = sg.clientHeight;
-            const th = Math.max(140, Math.min((H - 42) * 0.84, W * 1.1, 440));
-            sg.style.setProperty('--th', Math.round(th) + 'px');
-        }
-        function bindFit() {
-            if (ro) ro.disconnect();
-            const sg = el.querySelector('[data-stage]');
-            if (!sg) return;
-            fit();
-            if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(sg); }
-        }
-
-        function setEnergy(v) {
-            energy = Math.min(SHAKE_NEED, v);
-            const m = el.querySelector('[data-meter]');
-            if (m) m.style.width = (energy / SHAKE_NEED * 100) + '%';
-        }
-
-        /* 拖动签筒：跟手倾斜，摇够了掉签 */
-        function onDown(e) {
-            if (busy || todayRec()) return;
-            const tb = e.target.closest('[data-stage]');
-            if (!tb || e.target.closest('button')) return;
-            e.preventDefault();
-            drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId };
-            try { tb.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-            const tube = el.querySelector('[data-tube]');
-            if (tube) tube.classList.add('hold');
-            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '用力摇……';
-        }
-        function onMove(e) {
-            if (!drag || e.pointerId !== drag.id) return;
-            const tube = el.querySelector('[data-tube]');
-            if (!tube) return;
-            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-            const mv = Math.abs(e.clientX - drag.lx) + Math.abs(e.clientY - drag.ly);
-            drag.lx = e.clientX; drag.ly = e.clientY;
-            tube.style.transform = `translate(${api.clamp(dx * 0.35, -30, 30)}px,${api.clamp(dy * 0.25, -16, 16)}px) rotate(${api.clamp(dx * 0.22, -20, 20)}deg)`;
-            if (mv > 2) {
-                tube.classList.add('jig');
-                clearTimeout(drag.t); drag.t = setTimeout(() => tube.classList.remove('jig'), 140);
-            }
-            setEnergy(energy + mv);
-            if (energy >= SHAKE_NEED) { endDrag(); draw(); }
-        }
-        function endDrag() {
-            if (!drag) return;
-            clearTimeout(drag.t); drag = null;
-            const tube = el.querySelector('[data-tube]');
-            if (tube) { tube.classList.remove('hold', 'jig'); tube.style.transform = ''; }
-            const tip = el.querySelector('[data-tip]');
-            if (tip && !busy) tip.textContent = energy > 0 ? '再摇一会儿' : '按住签筒左右摇';
-        }
-
-        function pick() {
-            let r = Math.random() * 100, li = 2;
-            for (let i = 0; i < LV.length; i++) { r -= LV[i][1]; if (r < 0) { li = i; break; } }
-            const pool = STICKS.map((s, i) => [s, i]).filter(x => x[0][0] === li);
-            return api.rnd(pool)[1];
-        }
-
-        async function autoShake() {
-            if (busy || todayRec()) return;
-            busy = true;
-            const tube = el.querySelector('[data-tube]');
-            const btn = el.querySelector('[data-act=shake]'); if (btn) btn.disabled = true;
-            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '哗啦哗啦……';
-            if (tube) tube.classList.add('shk', 'jig');
-            const t0 = Date.now(), from = energy;
-            while (Date.now() - t0 < 1500) {
-                setEnergy(from + (SHAKE_NEED - from) * ((Date.now() - t0) / 1500));
-                await api.sleep(50);
-                if (!ok()) return;
-            }
-            if (tube) tube.classList.remove('shk', 'jig');
-            busy = false;
-            draw();
-        }
-
-        async function draw() {
-            if (busy || todayRec()) return;
-            busy = true;
-            setEnergy(SHAKE_NEED);
-            const btn = el.querySelector('[data-act=shake]'); if (btn) btn.disabled = true;
-            el.querySelectorAll('[data-tp]').forEach(b => { b.disabled = true; });
-            const tip = el.querySelector('[data-tip]'); if (tip) tip.textContent = '';
-            api.say('……');
-            const i = pick();
-            const tube = el.querySelector('[data-tube]');
-            if (tube) { tube.style.transform = ''; tube.classList.add('tilt'); }
-            await api.sleep(260);
-            if (!ok()) return;
-            el.querySelector('[data-stage]')?.classList.add('drawn');
-            const fly = el.querySelector('[data-fly]');
-            if (fly) { fly.hidden = false; fly.querySelector('b').textContent = CN(i + 1); void fly.offsetWidth; fly.classList.add('go'); }
-            await api.sleep(1150);
-            if (!ok()) return;
-            if (tube) tube.classList.remove('tilt');
-            if (fly) fly.classList.add('show');
-            api.say(`第${CN(i + 1)}签。`);
-            await api.sleep(900);
-            if (!ok()) return;
-            const rec = { d: today(), i, topic, jie: '', t: Date.now() };
-            saveRec(rec);
-            const h = api.store.get('hist', []);
-            h.unshift({ cid, d: rec.d, i, topic });
-            api.store.set('hist', h.slice(0, 60));
-            busy = false;
-            result(rec, true);
-        }
-
-        /* ---------- 签文 ---------- */
-        function slipHtml(r, fresh) {
-            const s = STICKS[r.i] || STICKS[0], l = LV[s[0]];
-            const lines = s[2].split('，');
-            return `<div class="ft-slip ${l[2]}${fresh ? ' in' : ''}">
-  <div class="ft-sl-hd"><span class="ft-stamp">${esc(l[0].replace('签', ''))}</span></div>
-  <div class="ft-sl-body">
-    <div class="ft-col no">第${esc(CN(r.i + 1))}签</div>
-    <div class="ft-col nm">${esc(s[1])}</div>
-    ${lines.map(x => `<div class="ft-col pm">${esc(x)}</div>`).join('')}
-    <div class="ft-col tp">问${esc(r.topic)}</div>
-  </div>
-</div>`;
-        }
-        function result(r, fresh) {
-            const s = STICKS[r.i] || STICKS[0], l = LV[s[0]];
-            if (ro) { ro.disconnect(); ro = null; }
-            el.innerHTML = `<div class="ft-wrap res">
-  <div class="ft-rstage">
-    <div class="ft-rs-slip">${slipHtml(r, fresh)}</div>
-    <div class="ft-rs-txt">
-      <div class="ft-lvbig ${l[2]}"><b>${esc(l[0])}</b><span>第 ${r.i + 1} 签 · ${esc(s[1])}</span></div>
-      <div class="ft-plain"><em>白话</em><p>${esc(s[3])}</p></div>
-      <div class="ft-jie"><div class="ft-jh">${svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>')}<b>${esc(C)} 解签</b></div><div class="ft-jt" data-jie>${r.jie ? esc(r.jie) : '<span class="ga-dots"><i></i><i></i><i></i></span>'}</div></div>
-    </div>
-  </div>
-  <div class="ft-done">${svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}<span>今天的签已经求过了，明天再来</span></div>
-  ${histHtml()}
-</div>`;
-            seat(true);
-            if (!r.jie) loadJie(r);
-            else api.say(api.rnd(['今天的签在这里，忘了就回来看看。', '签我已经解过啦，再看一遍？', '明天再来，我还在这儿。']));
-        }
-        function histHtml() {
-            const h = hist().filter(x => x.d !== today()).slice(0, 10);
-            if (!h.length) return '';
-            return `<div class="ft-hist${showHist ? ' open' : ''}"><button type="button" class="ft-hbtn" data-act="hist">往日签文 · ${h.length}${svg('<path d="M7 10l5 5 5-5"/>')}</button>
-  <div class="ft-hl">${h.map(x => { const s = STICKS[x.i] || STICKS[0]; const l = LV[s[0]]; return `<div class="ft-hrow"><span class="ft-dot ${l[2]}">${esc(l[0].replace('签', ''))}</span><b>第 ${x.i + 1} 签 · ${esc(s[1])}</b><em>${esc(x.topic)} · ${esc(String(x.d).slice(5))}</em></div>`; }).join('')}</div></div>`;
-        }
-
-        async function loadJie(r) {
-            const s = STICKS[r.i], l = LV[s[0]];
-            api.think();
-            const task = `${U}在签筒前求了一支签，问的是「${r.topic}」：第${r.i + 1}签「${s[1]}」，${l[0]}。签诗：${s[2]}。白话：${s[3]}\n` +
-                `请你用自己的身份和说话方式给${U}解签：先用一两句结合「${r.topic}」说说签意，再说点贴心的话或叮嘱。80 到 130 字，纯文字，不要 markdown，不要动作描写。`;
-            let t = await api.ai(task, { maxTokens: 500 });
-            if (!ok()) return;
-            t = (t || '').replace(/[*#>`]/g, '').trim();
-            if (!t) t = `${s[3]}${r.topic === '综合' ? '' : `问${r.topic}的话，`}${api.rnd(JIE[l[2]])}`;
-            r.jie = t;
-            const cur = todayRec();
-            if (cur && cur.t === r.t) saveRec(r);
-            const n = el.querySelector('[data-jie]');
-            if (n) { n.textContent = t; n.classList.add('in'); }
-            api.say(l[2] === 'low' ? api.rnd(['别往心里去，签而已。', '有我在呢。']) : api.rnd(['好签就要好好收着。', '今天会是不错的一天。', '记住我说的话哦。']));
-        }
-
-        el.addEventListener('click', e => {
-            const tp = e.target.closest('[data-tp]');
-            if (tp) { if (busy) return; topic = tp.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === tp)); return; }
-            const a = e.target.closest('[data-act]')?.dataset.act;
-            if (a === 'shake') autoShake();
-            else if (a === 'hist') { showHist = !showHist; el.querySelector('.ft-hist')?.classList.toggle('open', showHist); }
-        });
-        el.addEventListener('pointerdown', onDown);
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', endDrag);
-        el.addEventListener('pointercancel', endDrag);
-        el.addEventListener('lostpointercapture', endDrag);
-
-        home();
-        return () => { dead = true; busy = false; if (ro) ro.disconnect(); };
-    },
-});
-})();
-
-/* ===== 32_claw.js ===== */
-// 游戏厅 · 抓娃娃：左右移动爪子，按下去抓；抓到的进收藏，可以送给 TA。每天 10 次免费。
-(function () {
-'use strict';
-if (!window.GA) return;
-
-const K = 'stroke="#3a3a3c" stroke-width="1.1" stroke-linejoin="round"';
-const EYES = (y = 20, a = 16, b = 24) => `<circle cx="${a}" cy="${y}" r="1.4" fill="#2c2c2e" stroke="none"/><circle cx="${b}" cy="${y}" r="1.4" fill="#2c2c2e" stroke="none"/>`;
-const BLUSH = (y = 23) => `<ellipse cx="13" cy="${y}" rx="1.8" ry="1" fill="#d9a9a0" stroke="none" opacity=".55"/><ellipse cx="27" cy="${y}" rx="1.8" ry="1" fill="#d9a9a0" stroke="none" opacity=".55"/>`;
-const DOLLS = [
-    { id: 'bear', n: '小熊', d: '圆耳朵的棕色小熊', s: `<g ${K} fill="#c9b49a"><circle cx="11" cy="10" r="4.5"/><circle cx="29" cy="10" r="4.5"/><ellipse cx="20" cy="32" rx="10" ry="6.5"/><circle cx="20" cy="19" r="10.5"/><ellipse cx="20" cy="23" rx="4" ry="3" fill="#efe6d8"/></g>${EYES(18)}<circle cx="20" cy="22" r="1.1" fill="#2c2c2e"/>` },
-    { id: 'cat', n: '猫猫', d: '灰色的尖耳朵猫', s: `<g ${K} fill="#bfc5cc"><path d="M10 16L11 4.5l7 6.5z"/><path d="M30 16L29 4.5l-7 6.5z"/><ellipse cx="20" cy="32" rx="9.5" ry="6.5"/><circle cx="20" cy="19" r="10.5"/></g>${EYES(19)}<path d="M18.5 22.5q1.5 1.3 3 0" stroke="#2c2c2e" stroke-width="1" fill="none"/><path d="M7 21h5M7.5 24l4.5-1M28 21h5M28 23l4.5 1" stroke="#8e8e93" stroke-width=".8"/>` },
-    { id: 'bunny', n: '兔兔', d: '长耳朵的米白兔子', s: `<g ${K} fill="#ece7de"><ellipse cx="15" cy="8.5" rx="3.2" ry="7.5"/><ellipse cx="25" cy="8.5" rx="3.2" ry="7.5"/><ellipse cx="20" cy="33" rx="9" ry="5.5"/><circle cx="20" cy="22" r="9.5"/></g><ellipse cx="15" cy="9" rx="1.3" ry="4.5" fill="#e4c8c0"/><ellipse cx="25" cy="9" rx="1.3" ry="4.5" fill="#e4c8c0"/>${EYES(21)}${BLUSH(25)}` },
-    { id: 'chick', n: '小鸡', d: '一团黄色的小鸡', s: `<g ${K} fill="#e6d59c"><path d="M18 9c0-3 3-4 4-2-2 0-2 2-1 3"/><ellipse cx="20" cy="24" rx="12.5" ry="11.5"/></g><path d="M18 22.5l2 2.5 2-2.5z" fill="#c99a5a" stroke="#3a3a3c" stroke-width=".9"/>${EYES(19)}${BLUSH(24)}` },
-    { id: 'frog', n: '青蛙', d: '笑眯眯的绿青蛙', s: `<g ${K} fill="#a9bfa3"><circle cx="13" cy="13" r="5"/><circle cx="27" cy="13" r="5"/><ellipse cx="20" cy="25" rx="14" ry="10"/></g><circle cx="13" cy="13" r="2.6" fill="#fff"/><circle cx="27" cy="13" r="2.6" fill="#fff"/><circle cx="13" cy="13.5" r="1.3" fill="#2c2c2e"/><circle cx="27" cy="13.5" r="1.3" fill="#2c2c2e"/><path d="M14 25q6 5 12 0" stroke="#2c2c2e" stroke-width="1.1" fill="none"/>${BLUSH(25)}` },
-    { id: 'ghost', n: '小幽灵', d: '软乎乎的白色小幽灵', s: `<path d="M9 35V18a11 11 0 0 1 22 0v17l-3.7-3-3.6 3-3.7-3-3.6 3-3.7-3z" fill="#f7f7f8" stroke="#8e8e93" stroke-width="1.1" stroke-linejoin="round"/>${EYES(18)}<ellipse cx="20" cy="23" rx="1.8" ry="2.2" fill="#2c2c2e"/>${BLUSH(21)}` },
-    { id: 'penguin', n: '企鹅', d: '黑白小企鹅', s: `<g ${K}><ellipse cx="20" cy="22" rx="12" ry="14" fill="#48484c"/><ellipse cx="20" cy="25" rx="8" ry="10" fill="#f7f7f8"/><path d="M18 18l2 2.5 2-2.5z" fill="#d1a35f"/></g><circle cx="16.5" cy="15" r="1.4" fill="#fff"/><circle cx="23.5" cy="15" r="1.4" fill="#fff"/><path d="M14 36h4M22 36h4" stroke="#d1a35f" stroke-width="2" stroke-linecap="round"/>` },
-    { id: 'cloud', n: '云朵', d: '蓝灰色的小云朵', s: `<path d="M10 31a6.5 6.5 0 0 1-.6-13A9 9 0 0 1 26.5 14 7.5 7.5 0 0 1 31 31z" fill="#dfe6ee" stroke="#3a3a3c" stroke-width="1.1" stroke-linejoin="round"/>${EYES(23, 16, 24)}<path d="M18.5 26q1.5 1.2 3 0" stroke="#2c2c2e" stroke-width="1" fill="none"/>` },
-    { id: 'star', n: '星星', d: '暖黄色的五角星', s: `<path d="M20 4l4.4 9.3 10.1 1.3-7.4 7 1.9 10L20 26.8l-9 4.8 1.9-10-7.4-7 10.1-1.3z" fill="#dcc98f" stroke="#3a3a3c" stroke-width="1.1" stroke-linejoin="round"/>${EYES(18, 17, 23)}<path d="M18.5 21.5q1.5 1.2 3 0" stroke="#2c2c2e" stroke-width="1" fill="none"/>` },
-    { id: 'shroom', n: '蘑菇', d: '红帽子小蘑菇', s: `<g ${K}><rect x="13" y="19" width="14" height="16" rx="5" fill="#efe6d8"/><path d="M5 21a15 13 0 0 1 30 0z" fill="#c4887c"/></g><circle cx="13" cy="15" r="2" fill="#f7f1ea"/><circle cx="22" cy="10" r="2.4" fill="#f7f1ea"/><circle cx="28" cy="17" r="1.6" fill="#f7f1ea"/>${EYES(26, 17, 23)}` },
-    { id: 'whale', n: '小鲸鱼', d: '会喷水的蓝鲸', s: `<g ${K} fill="#a3b6c9"><path d="M5 25c0-7 6-11 14-11 7 0 12 4 13 9l4-4 1 1-2 6 2 6-1 1-4-4c-2 5-7 8-14 8C10 37 5 32 5 25z"/></g><path d="M8 28q9 6 22 0" stroke="#3a3a3c" stroke-width="1" fill="none"/><circle cx="14" cy="23" r="1.4" fill="#2c2c2e"/><path d="M17 11c0-3 2-4 2-6M17 11c0-3-2-4-2-6" stroke="#8fb0c6" stroke-width="1.2" fill="none"/>` },
-    { id: 'mochi', n: '团子', d: '淡紫色的软团子', s: `<path d="M5 31c0-11 6-19 15-19s15 8 15 19c0 3-3 4-15 4S5 34 5 31z" fill="#c4bdd8" stroke="#3a3a3c" stroke-width="1.1"/><ellipse cx="12" cy="20" rx="2.5" ry="1.5" fill="#fff" opacity=".7"/>${EYES(25)}<path d="M18.5 28q1.5 1.2 3 0" stroke="#2c2c2e" stroke-width="1" fill="none"/>${BLUSH(28)}` },
-    { id: 'pup', n: '小狗', d: '耷拉耳朵的小狗', s: `<g ${K} fill="#dcc8ad"><ellipse cx="20" cy="32" rx="9.5" ry="6"/><circle cx="20" cy="19" r="10.5"/><path d="M9.5 13c-3 1-4 7-2 10 2 1 4-2 4-5z" fill="#a8896a"/><path d="M30.5 13c3 1 4 7 2 10-2 1-4-2-4-5z" fill="#a8896a"/></g>${EYES(18)}<ellipse cx="20" cy="22.5" rx="1.6" ry="1.2" fill="#2c2c2e"/><path d="M20 24v1.5" stroke="#2c2c2e" stroke-width=".9"/>` },
-];
-const DMAP = Object.fromEntries(DOLLS.map(d => [d.id, d]));
-const FREE = 10;
-const MIN_X = 24, MAX_X = 92, CHUTE_X = 10;
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const dollSvg = d => `<svg viewBox="0 0 40 40" class="cw-svg">${d.s}</svg>`;
-const CLAW_SVG = '<svg viewBox="0 0 40 30" class="cw-hand"><rect x="13" y="0" width="14" height="7" rx="2" fill="#1d1d1f" stroke="none"/><path class="cw-l" d="M16 7L8 18l5 9" stroke="#1d1d1f" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="cw-r" d="M24 7l8 11-5 9" stroke="#1d1d1f" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-GA.reg({
-    id: 'claw',
-    name: '抓娃娃',
-    desc: '抓个娃娃送给 TA',
-    icon: '<path d="M12 3v5"/><path d="M8 13l-2 4 3 3M16 13l2 4-3 3"/><path d="M8 13a4 4 0 0 1 8 0"/><path d="M4 3h16"/>',
-    order: 32,
-    mount(el, api) {
-        const { esc, svg } = api;
-        const C = api.char.name, U = api.user.name;
-        el.style.setProperty('--ga-tint', api.tint || '#e4e9ec');
-        let x = 52, busy = false, moveT = null, moveDir = 0, dolls = [], uid = 0, dead = false, ro = null, shelf = false, joy = null;
-        const ok = () => api.alive() && !dead;
-
-        const day = () => { const d = api.store.get('day', null); return d && d.d === today() ? d : { d: today(), used: 0 }; };
-        const left = () => Math.max(0, FREE - day().used);
-        const col = () => api.store.get('col', {});
-        const stat = () => api.store.get('stat', { tries: 0, wins: 0, gifts: 0 });
-
-        function spawn(n) {
-            while (dolls.length < n) {
-                let px = 0, tries = 0;
-                do { px = MIN_X + 2 + Math.random() * (MAX_X - MIN_X - 4); tries++; } while (tries < 20 && dolls.some(d => Math.abs(d.x - px) < 9 && d.row === 0));
-                const row = dolls.filter(d => Math.abs(d.x - px) < 9).length ? 1 : 0;
-                dolls.push({ k: ++uid, t: api.rnd(DOLLS).id, x: px, row, tilt: Math.round((Math.random() - 0.5) * 16) });
-            }
-        }
-        const dollEl = d => `<div class="cw-doll r${d.row}" data-k="${d.k}" style="left:${d.x}%;--tl:${d.tilt || 0}deg">${dollSvg(DMAP[d.t])}</div>`;
-        const deco = Array.from({ length: 6 }, (_, i) => ({ t: api.rnd(DOLLS).id, x: MIN_X + 4 + i * (MAX_X - MIN_X - 6) / 5 + (Math.random() - 0.5) * 6, tilt: Math.round((Math.random() - 0.5) * 30) }));
-        const decoHtml = () => deco.map(d => `<div class="cw-doll r2" style="left:${d.x}%;--tl:${d.tilt}deg">${dollSvg(DMAP[d.t])}</div>`).join('');
-        const floorHtml = () => decoHtml() + dolls.map(dollEl).join('');
-        const bulbs = n => Array.from({ length: n }, (_, i) => `<i style="--b:${i}"></i>`).join('');
-
-        function render() {
-            el.innerHTML = `<div class="cw-wrap">
-  <div class="cw-stage" data-stage>
-    <div class="cw-mach" data-mach>
-      <div class="cw-sign"><span class="cw-bulbs">${bulbs(4)}</span><b>抓娃娃</b><span class="cw-bulbs">${bulbs(4)}</span></div>
-      <div class="cw-glass" data-glass>
-        <div class="cw-rail"></div>
-        <div class="cw-shine"></div>
-        <div class="cw-chute"><span>出口</span></div>
-        <div class="cw-plat"></div>
-        <div class="cw-floor" data-floor>${floorHtml()}</div>
-        <div class="cw-claw" data-claw style="left:${x}%"><i class="cw-cable"></i><div class="cw-head">${CLAW_SVG}<div class="cw-hold" data-hold></div></div></div>
-        <div class="cw-out" data-out hidden><b>今天的次数用完了</b><span>明天再来陪 ${esc(C)} 抓吧</span></div>
-        <div class="cw-shelf" data-shelf hidden></div>
-      </div>
-      <div class="cw-con">
-        <div class="cw-pad">
-          <button type="button" class="cw-key" data-mv="-1" aria-label="向左">${svg('<path d="M14.5 6l-6 6 6 6"/>')}</button>
-          <div class="cw-joy" data-joy><i class="cw-joy-base"></i><i class="cw-joy-stick" data-knob><b></b></i></div>
-          <button type="button" class="cw-key" data-mv="1" aria-label="向右">${svg('<path d="M9.5 6l6 6-6 6"/>')}</button>
-        </div>
-        <button type="button" class="cw-colbtn" data-act="shelf">${svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5c-1.5-3-5-3.2-5-1.2 0 1.6 3 1.2 5 1.2zm0 0c1.5-3 5-3.2 5-1.2 0 1.6-3 1.2-5 1.2z"/>')}<em data-coln></em></button>
-        <button type="button" class="cw-grab" data-grab><span>抓</span></button>
-      </div>
-    </div>
-  </div>
-</div>`;
-            bindFit();
-            seats();
-            el.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('pointerleave', () => stopMove()));
-        }
-
-        /* 机器尺寸：高度撑满，宽度按比例，窄窗就贴满宽 */
-        function fit() {
-            const sg = el.querySelector('[data-stage]'), m = el.querySelector('[data-mach]');
-            if (!sg || !m) return;
-            const W = sg.clientWidth, H = sg.clientHeight;
-            const mw = Math.round(Math.min(W, Math.max(Math.min(300, W), H * 0.8), 560));
-            m.style.width = mw + 'px';
-            m.style.setProperty('--mw', mw + 'px');
-            const g = el.querySelector('[data-glass]');
-            if (!g) return;
-            const gw = g.clientWidth, gh = g.clientHeight;
-            const dw = Math.max(26, Math.min(gw * 0.15, gh * 0.24, 90));
-            g.style.setProperty('--gw', gw + 'px');
-            g.style.setProperty('--gh', gh + 'px');
-            g.style.setProperty('--dw', Math.round(dw) + 'px');
-        }
-        function bindFit() {
-            if (ro) ro.disconnect();
-            fit();
-            const sg = el.querySelector('[data-stage]'), g = el.querySelector('[data-glass]');
-            if (window.ResizeObserver && sg) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(sg); if (g) ro.observe(g); }
-        }
-
-        function seats() {
-            const l = left(), s = stat();
-            api.sub('me', l ? `今天还能抓 ${l} 次` : '今天的次数用完了');
-            api.info('me', s.wins ? `抓到 ${s.wins} 个` : '');
-            api.sub('ta', s.gifts ? `收到你 ${s.gifts} 个娃娃` : '在旁边看着');
-            api.info('ta', '');
-            const g = el.querySelector('[data-grab]');
-            if (g) g.disabled = busy || !l;
-            el.querySelectorAll('[data-mv]').forEach(m => { m.disabled = busy || !l; });
-            el.querySelector('[data-joy]')?.classList.toggle('off', busy || !l);
-            const out = el.querySelector('[data-out]'); if (out) out.hidden = !!l || busy;
-            const n = Object.values(col()).reduce((a, b) => a + b, 0);
-            const cn = el.querySelector('[data-coln]'); if (cn) { cn.textContent = n || ''; cn.hidden = !n; }
-            if (shelf) renderShelf();
-        }
-
-        function renderShelf() {
-            const box = el.querySelector('[data-shelf]');
-            if (!box) return;
-            box.hidden = !shelf;
-            if (!shelf) return;
-            const c = col();
-            const have = DOLLS.filter(d => c[d.id] > 0);
-            box.innerHTML = `<div class="cw-sh-hd"><b>我的收藏</b><span>点娃娃送给 ${esc(C)}</span><button type="button" class="cw-sh-x" data-act="shelf" aria-label="收起">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>
-<div class="cw-sh-grid">${have.length ? have.map(d => `<button type="button" class="cw-item" data-give="${d.id}"${busy ? ' disabled' : ''}>
-  <span class="cw-ip">${dollSvg(d)}${c[d.id] > 1 ? `<em>×${c[d.id]}</em>` : ''}</span><b>${esc(d.n)}</b><span class="cw-send">送</span></button>`).join('') : `<div class="cw-sh-empty">还没抓到娃娃，先去抓一个吧</div>`}</div>`;
-        }
-
-        const setX = v => { x = api.clamp(v, MIN_X, MAX_X); const c = el.querySelector('[data-claw]'); if (c) c.style.left = x + '%'; };
-        const stopMove = () => { if (moveT) { clearInterval(moveT); moveT = null; } moveDir = 0; el.querySelector('[data-joy]')?.classList.remove('l', 'r'); };
-        function startMove(dir) {
-            if (busy || !left()) return;
-            if (moveDir === dir && moveT) return;
-            stopMove();
-            moveDir = dir;
-            el.querySelector('[data-joy]')?.classList.add(dir < 0 ? 'l' : 'r');
-            setX(x + dir * 2);
-            moveT = setInterval(() => { if (!ok()) { stopMove(); return; } setX(x + dir * 1.1); }, 30);
-        }
-
-        async function anim(ms) { await api.sleep(ms); return ok(); }
-        const blink = on => el.querySelector('[data-mach]')?.classList.toggle('lit', !!on);
-
-        async function grab() {
-            if (busy || !left()) return;
-            busy = true; stopMove();
-            if (shelf) { shelf = false; renderShelf(); }
-            const d0 = day(); d0.used++; api.store.set('day', d0);
-            const s = stat(); s.tries++; api.store.set('stat', s);
-            seats();
-            api.turn(null);
-            el.querySelector('[data-grab]')?.classList.add('hit');
-            setTimeout(() => el.querySelector('[data-grab]')?.classList.remove('hit'), 200);
-            const claw = el.querySelector('[data-claw]'), hold = el.querySelector('[data-hold]');
-            claw.classList.add('open', 'down');
-            if (!await anim(900)) return;
-            claw.classList.remove('open');
-            if (!await anim(300)) return;
-            // 找最近的娃娃（前排优先）
-            let best = null, bd = 99;
-            dolls.forEach(d => { const dx = Math.abs(d.x - x) + d.row * 1.5; if (dx < bd) { bd = dx; best = d; } });
-            let got = null;
-            if (best && bd < 7 && Math.random() < 0.82 - bd * 0.07) {
-                got = best;
-                dolls = dolls.filter(d => d !== best);
-                el.querySelector(`[data-k="${best.k}"]`)?.remove();
-                hold.innerHTML = dollSvg(DMAP[best.t]);
-            }
-            claw.classList.remove('down');
-            let dropped = false;
-            if (got && Math.random() < 0.3) {
-                if (!await anim(450)) return;
-                dropped = true;
-                hold.innerHTML = '';
-                claw.classList.add('open');
-                got.x = x; got.row = dolls.some(d => Math.abs(d.x - x) < 9 && d.row === 0) ? 1 : 0;
-                dolls.push(got);
-                el.querySelector('[data-floor]')?.appendChild(api.el(dollEl(got).replace('cw-doll ', 'cw-doll fall ')));
-                if (!await anim(520)) return;
-                claw.classList.remove('open');
-                if (!await anim(450)) return;
-            } else if (!await anim(950)) return;
-            if (got && !dropped) {
-                claw.classList.add('slow');
-                claw.style.left = CHUTE_X + '%';
-                if (!await anim(900)) return;
-                claw.classList.add('open');
-                hold.classList.add('drop');
-                if (!await anim(480)) return;
-                hold.innerHTML = ''; hold.classList.remove('drop');
-                claw.classList.remove('open');
-                const c = col(); c[got.t] = (c[got.t] || 0) + 1; api.store.set('col', c);
-                const s2 = stat(); s2.wins++; api.store.set('stat', s2);
-                blink(true);
-                const dd = DMAP[got.t];
-                api.say(api.rnd([`哇，抓到${dd.n}了！`, `${dd.n}好可爱……是要送我的吗？`, `厉害厉害，一下就抓到了。`, `这个${dd.n}，我想要。`]));
-                x = 52; claw.style.left = x + '%';
-                if (!await anim(900)) return;
-                claw.classList.remove('slow');
-                spawn(7);
-                const fl = el.querySelector('[data-floor]'); if (fl) fl.innerHTML = floorHtml();
-                busy = false;
-                seats();
-                showWin(got.t);
-                return;
-            }
-            api.say(dropped
-                ? api.rnd(['啊，掉了！就差一点点。', '刚刚明明抓住了……', '这爪子松得很，不怪你。'])
-                : api.rnd(['没抓到，再往旁边一点试试？', '差一点，对准正中间。', '这个机器好狡猾。']));
-            busy = false;
-            seats();
-            api.turn(left() ? 'me' : null);
-            if (!left()) api.say('今天的次数用完了，明天再来陪我抓吧。');
-        }
-
-        function showWin(id) {
-            const d = DMAP[id];
-            api.result({
-                win: true, title: `抓到${d.n}了`, sub: d.d,
-                html: `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:2px"><div style="width:96px;animation:cwPop .5s cubic-bezier(.3,1.6,.5,1)">${dollSvg(d)}</div><button type="button" class="ga-btn ghost" style="flex:none;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px" data-cw-gift="${id}">${svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 6.5h18v3H3zM12 6.5v14M12 6.5c-1.5-3-5-3.2-5-1.2 0 1.6 3 1.2 5 1.2zm0 0c1.5-3 5-3.2 5-1.2 0 1.6-3 1.2-5 1.2z"/>', '" style="width:17px;height:17px')}送给 ${esc(C)}</button></div>`,
-                again: () => { blink(false); api.turn(left() ? 'me' : null); },
-                againText: left() ? `继续抓（剩 ${left()} 次）` : '收进收藏',
-            });
-            const sh = el.closest('#ga_root')?.querySelector('.ga-sheet');
-            const b = sh && sh.querySelector('[data-cw-gift]');
-            if (b) b.addEventListener('click', () => { api.closeResult(); blink(false); give(id); });
-        }
-
-        async function give(id) {
-            if (busy) return;
-            const c = col();
-            if (!(c[id] > 0)) return;
-            const d = DMAP[id];
-            busy = true;
-            c[id]--; if (!c[id]) delete c[id];
-            api.store.set('col', c);
-            const g = api.store.get('given', {}); g[id] = (g[id] || 0) + 1; api.store.set('given', g);
-            const s = stat(); s.gifts++; api.store.set('stat', s);
-            seats();
-            // 娃娃飞向上面的 TA
-            const fly = api.el(`<div class="cw-gift">${dollSvg(d)}</div>`);
-            el.querySelector('[data-stage]')?.appendChild(fly);
-            setTimeout(() => fly.remove(), 1000);
-            api.think();
-            let t = await api.ai(`${U}把刚从娃娃机里抓到的「${d.n}」（${d.d}）送给了你${g[id] > 1 ? `，这已经是${U}送你的第 ${g[id]} 个${d.n}了` : ''}。收到礼物，用你自己的口吻回应一句，30 字以内。`, { maxTokens: 120 });
-            if (!ok()) return;
-            t = (t || '').trim();
-            if (!t) t = api.rnd([`给我的？那我收下了，${d.n}今晚陪我睡。`, `谢谢，我会好好放在床头的。`, `你特意抓给我的吗……有点开心。`, `${d.n}和你一样可爱。`, `收到！这是今天最好的礼物。`]);
-            api.say(t);
-            busy = false;
-            seats();
-            api.turn(left() ? 'me' : null);
-        }
-
-        /* 摇杆：按住往左右推 */
-        function joyDown(e) {
-            const j = e.target.closest('[data-joy]');
-            if (!j || busy || !left()) return;
-            e.preventDefault();
-            const r = j.getBoundingClientRect();
-            joy = { cx: r.left + r.width / 2, w: r.width, id: e.pointerId };
-            try { j.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-            joyMove(e);
-        }
-        function joyMove(e) {
-            if (!joy || e.pointerId !== joy.id) return;
-            const dx = api.clamp((e.clientX - joy.cx) / (joy.w * 0.5), -1, 1);
-            const k = el.querySelector('[data-knob]'); if (k) k.style.setProperty('--ja', (dx * 22) + 'deg');
-            if (dx < -0.25) startMove(-1); else if (dx > 0.25) startMove(1); else stopMove();
-        }
-        function joyUp() {
-            if (!joy) return;
-            joy = null; stopMove();
-            const k = el.querySelector('[data-knob]'); if (k) k.style.removeProperty('--ja');
-        }
-
-        el.addEventListener('pointerdown', e => {
-            if (e.target.closest('[data-joy]')) { joyDown(e); return; }
-            const m = e.target.closest('[data-mv]');
-            if (m && !m.disabled) { e.preventDefault(); startMove(+m.dataset.mv); }
-        });
-        el.addEventListener('pointermove', joyMove);
-        const stopEv = () => { joyUp(); stopMove(); };
-        document.addEventListener('pointerup', stopEv);
-        document.addEventListener('pointercancel', stopEv);
-        window.addEventListener('blur', stopEv);
-        el.addEventListener('contextmenu', e => { if (e.target.closest('[data-mv],[data-joy],[data-grab]')) e.preventDefault(); });
-        el.addEventListener('click', e => {
-            if (e.target.closest('[data-grab]')) { grab(); return; }
-            const g = e.target.closest('[data-give]');
-            if (g) { give(g.dataset.give); return; }
-            if (e.target.closest('[data-act=shelf]')) { shelf = !shelf; renderShelf(); }
-        });
-        const onKey = e => {
-            if (!ok() || !el.isConnected || /input|textarea/i.test(document.activeElement?.tagName || '')) return;
-            if (!el.closest('#ga_root')) return;
-            if (e.key === 'ArrowLeft') setX(x - 3); else if (e.key === 'ArrowRight') setX(x + 3); else if (e.key === ' ' && el.contains(document.activeElement)) { e.preventDefault(); grab(); }
-        };
-        document.addEventListener('keydown', onKey);
-
-        spawn(7);
-        render();
-        api.turn(left() ? 'me' : null);
-        api.say(left() ? api.rnd(['抓一个给我嘛。', '对准了再按，我帮你看着。', '我想要那只小熊……']) : '今天抓够啦，明天再来。');
-        return () => { dead = true; stopMove(); if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', stopEv); document.removeEventListener('pointercancel', stopEv); window.removeEventListener('blur', stopEv); };
-    },
-});
-})();
-
-/* ===== 34_mini.js ===== */
-// 游戏厅 · 小游戏合集：石头剪刀布 / 猜硬币 / 比大小，三局两胜，输的人受惩罚
-(function () {
-'use strict';
-if (!window.GA) return;
-
-const GAMES = {
-    rps: { n: '石头剪刀布', hint: '出拳吧，先赢两局的人获胜' },
-    coin: { n: '猜硬币', hint: '猜正反面，猜中你得一分，猜错 TA 得一分' },
-    dice: { n: '比大小', hint: '各掷一颗骰子，点数大的得分，平局重掷' },
-};
-const HANDS = {
-    r: { n: '石头', s: '<path d="M7 11V8.5a1.5 1.5 0 0 1 3 0V11M10 10V7.5a1.5 1.5 0 0 1 3 0V10M13 10V8a1.5 1.5 0 0 1 3 0v3"/><path d="M16 10.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2a1.5 1.5 0 0 1 3 0"/>' },
-    s: { n: '剪刀', s: '<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="6.5" cy="6.5" r="2.5"/><path d="M8.6 8L20 18M8.6 16L20 6"/>' },
-    p: { n: '布', s: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v7M14 10.5V5.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 11a1.5 1.5 0 0 1 3 0v3a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.2 15a1.5 1.5 0 0 1 2.5-1.7L8 15"/>' },
-};
-const BEAT = { r: 's', s: 'p', p: 'r' };          // key 赢 value
-const COUNTER = { r: 'p', s: 'r', p: 's' };        // 克制 key 的那一手
-const PUNISH = [
-    '对 TA 说三句夸夸，不能重复',
-    '用小猫的语气说一句「我输了」',
-    '给 TA 讲一个冷笑话',
-    '喝一杯温水，然后汇报「喝完了」',
-    '站起来伸个懒腰，拉伸十秒',
-    '唱两句最近在听的歌',
-    '认真说出 TA 的三个优点',
-    '学一种小动物叫三声',
-    '下一局让 TA 先选',
-    '今晚早睡半小时',
-    '用叠词说一句话，比如「吃饭饭」',
-    '告诉 TA 今天最开心的一件事',
-    '对着屏幕比一个大大的心',
-    '坦白一件最近的小糗事',
-    '给 TA 起一个新的可爱昵称',
-    '闭上眼睛，慢慢深呼吸三次',
-    '用最温柔的语气说一句「晚安」',
-    '接下来五分钟说话都要加「喵」',
-    '写一句短短的诗送给 TA',
-    '真诚地夸自己一句',
-    '把手机放下，看窗外一分钟',
-];
-const TEASE = ['嘿嘿，我赢啦。乖乖接受惩罚吧。', '愿赌服输哦。', '这次是我厉害，不许耍赖。', '承让承让～该你受罚了。'];
-const ADMIT = ['好吧好吧，我认输。罚我什么都行，别太狠哦。', '输了就是输了，我认罚，说吧要我做什么？', '哼，这次是让着你的……好啦，愿赌服输。', '怎么会输给你……行，我认罚。'];
-const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-
-const MODE_IC = {
-    rps: HANDS.s.s,
-    coin: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.2v5.6M10.2 10.6h3.6"/>',
-    dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="8.6" cy="8.6" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.1" fill="currentColor"/>',
-};
-const SHORT = { rps: '出拳吧', coin: '猜中得分，猜错 TA 得分', dice: '点数大的得分' };
-
-GA.reg({
-    id: 'mini',
-    name: '小游戏合集',
-    desc: '猜拳、猜硬币、比大小',
-    icon: '<rect x="3.5" y="3.5" width="8" height="8" rx="2"/><circle cx="7.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="16.5" cy="7.5" r="4"/><path d="M14.5 7.5h4"/><path d="M5 20.5l2.5-5 2.5 5z"/><path d="M14 14.5l5 5M19 14.5l-5 5"/>',
-    order: 34,
-    mount(el, api) {
-        const { esc, svg } = api;
-        const C = api.char.name, U = api.user.name;
-        el.style.setProperty('--ga-tint', api.tint || '#ebe6e1');
-        let g = 'rps', sc = [0, 0], busy = false, over = false, hist = [], coinDeg = 0, dead = false, ro = null;
-        const ok = () => api.alive() && !dead;
-
-        const rec = () => api.store.get('rec', {});
-        const recOf = k => rec()[k] || { w: 0, l: 0 };
-        const die = (n, cls = '') => `<div class="mn-die ${cls}">${Array.from({ length: 9 }, (_, i) => `<i${PIPS[n].includes(i) ? ' class="on"' : ''}></i>`).join('')}</div>`;
-        const handTok = k => k ? `<i class="mn-ic">${svg(HANDS[k].s)}</i><span>${HANDS[k].n}</span>` : '<i class="mn-ic q">?</i><span>&nbsp;</span>';
-
-        // 座位右侧：三局两胜的小圆点（座位在游戏根节点外，用行内样式）
-        const pips = n => `<span style="display:inline-flex;gap:4px;align-items:center">${[0, 1].map(i => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;${i < n ? 'background:#1d1d1f' : 'background:transparent;box-shadow:inset 0 0 0 1.5px #c9c8c2'}"></i>`).join('')}</span>`;
-        function seats() {
-            api.info('ta', pips(sc[1])); api.info('me', pips(sc[0]));
-            const r = recOf(g);
-            api.sub('me', r.w + r.l ? `${GAMES[g].n} ${r.w} 胜 ${r.l} 负` : GAMES[g].n);
-            api.sub('ta', '');
-        }
-
-        function render() {
-            el.innerHTML = `<div class="mn-wrap">
-  <div class="mn-modes">${Object.entries(GAMES).map(([k, v]) => `<button type="button" data-g="${k}" class="${k === g ? 'on' : ''}"><i>${svg(MODE_IC[k])}</i><b>${v.n}</b></button>`).join('')}</div>
-  <div class="mn-arena g-${g}" data-arena>
-    <div class="mn-row ta"><div class="mn-lane ta" data-lta>${laneTa()}</div><div class="mn-pt ta"><b data-s1>${sc[1]}</b><em>${esc(C)}</em></div></div>
-    <div class="mn-mid"><span class="mn-vs">VS</span><div class="mn-msg" data-msg>三局两胜 · ${esc(SHORT[g])}</div></div>
-    <div class="mn-row me"><div class="mn-lane me" data-lme>${laneMe()}</div><div class="mn-pt me"><b data-s0>${sc[0]}</b><em>你</em></div></div>
-  </div>
-  <div class="mn-ctrl" data-ctrl>${ctrl()}</div>
-</div>`;
-            bindFit();
-            seats();
-        }
-        function laneTa() {
-            if (g === 'rps') return `<div class="mn-tok ta" data-ta>${handTok()}</div>`;
-            if (g === 'coin') return `<div class="mn-coinbox"><div class="mn-coin" data-coin style="transform:rotateY(${coinDeg}deg)"><div class="mn-cf">正</div><div class="mn-cb">反</div></div></div>`;
-            return `<div class="mn-dbox" data-d1>${die(1, 'idle')}</div>`;
-        }
-        function laneMe() {
-            if (g === 'rps') return `<div class="mn-tok me" data-me>${handTok()}</div>`;
-            if (g === 'coin') return `<div class="mn-tok me guess" data-guess><i class="mn-ic q">?</i></div>`;
-            return `<div class="mn-dbox" data-d0>${die(1, 'idle')}</div>`;
-        }
-        function ctrl() {
-            if (g === 'rps') return Object.keys(HANDS).map(k => `<button type="button" class="mn-pick" data-rps="${k}">${svg(HANDS[k].s)}<span>${HANDS[k].n}</span></button>`).join('');
-            if (g === 'coin') return `<button type="button" class="mn-pick wide" data-coin-g="1"><i class="mn-cm">正</i><span>猜正面</span></button><button type="button" class="mn-pick wide" data-coin-g="0"><i class="mn-cm b">反</i><span>猜反面</span></button>`;
-            return `<button type="button" class="ga-btn mn-roll" data-roll>${svg(MODE_IC.dice)}<span>掷骰子</span></button>`;
-        }
-
-        function fit() {
-            const a = el.querySelector('[data-arena]');
-            if (!a) return;
-            const W = a.clientWidth, H = a.clientHeight;
-            const s = Math.round(api.clamp(Math.min(W * 0.34, (H - 64) / 2), 48, 132));
-            a.style.setProperty('--s', s + 'px');
-        }
-        function bindFit() {
-            if (ro) ro.disconnect();
-            fit();
-            const a = el.querySelector('[data-arena]');
-            if (window.ResizeObserver && a) { ro = new ResizeObserver(() => { if (ok()) fit(); }); ro.observe(a); }
-        }
-
-        const setMsg = t => { const m = el.querySelector('[data-msg]'); if (m) { m.textContent = t; m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); } };
-        function setScore(w) {
-            const a = el.querySelector('[data-s0]'), b = el.querySelector('[data-s1]');
-            if (a) a.textContent = sc[0];
-            if (b) b.textContent = sc[1];
-            const hit = w === 0 ? a : w === 1 ? b : null;
-            if (hit) { hit.classList.remove('bump'); void hit.offsetWidth; hit.classList.add('bump'); }
-            seats();
-        }
-        const lock = v => { el.querySelectorAll('[data-ctrl] button').forEach(b => { b.disabled = v; }); api.turn(v || over ? null : 'me'); };
-
-        function reset(newG) {
-            if (newG) g = newG;
-            sc = [0, 0]; over = false; busy = false; hist = [];
-            api.closeResult();
-            render();
-            api.turn('me');
-        }
-
-        // 角色出拳：有一点策略，但不会每次都猜中
-        function taRps() {
-            const x = Math.random();
-            if (hist.length >= 2 && x < 0.35) {
-                const cnt = { r: 0, s: 0, p: 0 }; hist.forEach(h => cnt[h]++);
-                const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-                return COUNTER[top];
-            }
-            if (hist.length && x < 0.55) return COUNTER[COUNTER[hist[hist.length - 1]]]; // 预判你会换成克制上一手的
-            return api.rnd(['r', 's', 'p']);
-        }
-
-        async function clash(meEl, taEl, w) {
-            const ar = el.querySelector('[data-arena]');
-            ar?.classList.add('clash');
-            await api.sleep(260);
-            if (!ok()) return false;
-            ar?.classList.remove('clash');
-            meEl?.classList.toggle('win', w === 0); meEl?.classList.toggle('lose', w === 1);
-            taEl?.classList.toggle('win', w === 1); taEl?.classList.toggle('lose', w === 0);
-            if (w < 0) { meEl?.classList.add('tie'); taEl?.classList.add('tie'); }
-            return true;
-        }
-        const clearMarks = (...els) => els.forEach(x => x && x.classList.remove('win', 'lose', 'tie', 'pump', 'show'));
-
-        async function playRps(k) {
-            if (busy || over) return;
-            busy = true; lock(true);
-            const t = taRps();
-            hist.push(k);
-            const me = el.querySelector('[data-me]'), ta = el.querySelector('[data-ta]');
-            clearMarks(me, ta);
-            me.innerHTML = handTok('r'); ta.innerHTML = handTok('r');
-            me.classList.add('pump'); ta.classList.add('pump');
-            setMsg('石头——剪刀——布！');
-            await api.sleep(1000);
-            if (!ok()) return;
-            me.classList.remove('pump'); ta.classList.remove('pump');
-            me.innerHTML = handTok(k); ta.innerHTML = handTok(t);
-            me.classList.add('show'); ta.classList.add('show');
-            let w = -1;
-            if (BEAT[k] === t) w = 0; else if (k !== t) w = 1;
-            if (!await clash(me, ta, w)) return;
-            if (w < 0) setMsg(`都出了${HANDS[k].n}，平局再来`);
-            else if (w === 0) setMsg(`${HANDS[k].n}赢${HANDS[t].n}，你得一分`);
-            else setMsg(`${HANDS[t].n}赢${HANDS[k].n}，${C} 得一分`);
-            await point(w);
-        }
-
-        async function playCoin(guess) {
-            if (busy || over) return;
-            busy = true; lock(true);
-            const res = Math.random() < 0.5 ? 1 : 0;
-            const gu = el.querySelector('[data-guess]');
-            clearMarks(gu);
-            if (gu) gu.innerHTML = `<i class="mn-cm big${guess ? '' : ' b'}">${guess ? '正' : '反'}</i><span>猜${guess ? '正面' : '反面'}</span>`;
-            setMsg(`${C} 把硬币抛了起来……`);
-            const c = el.querySelector('[data-coin]');
-            const base = Math.ceil(coinDeg / 360) * 360 + 1800;
-            coinDeg = base + (res ? 0 : 180);
-            c.parentElement.classList.remove('fly'); void c.offsetWidth;
-            c.parentElement.classList.add('fly');
-            c.style.transform = `rotateY(${coinDeg}deg)`;
-            await api.sleep(1350);
-            if (!ok()) return;
-            c.parentElement.classList.remove('fly');
-            const w = res === guess ? 0 : 1;
-            gu?.classList.add(w === 0 ? 'win' : 'lose');
-            c.parentElement.classList.toggle('win', w === 1);
-            setTimeout(() => c.parentElement?.classList.remove('win'), 900);
-            setMsg(`是${res ? '正面' : '反面'}！${w === 0 ? '猜中了，你得一分' : `猜错了，${C} 得一分`}`);
-            await point(w);
-        }
-
-        async function playDice() {
-            if (busy || over) return;
-            busy = true; lock(true);
-            const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
-            const d0 = el.querySelector('[data-d0]'), d1 = el.querySelector('[data-d1]');
-            clearMarks(d0, d1);
-            setMsg('骰子在转……');
-            d0.classList.add('rolling'); d1.classList.add('rolling');
-            for (let i = 0; i < 9; i++) {
-                d0.innerHTML = die(1 + Math.floor(Math.random() * 6));
-                d1.innerHTML = die(1 + Math.floor(Math.random() * 6));
-                await api.sleep(85);
-                if (!ok()) return;
-            }
-            d0.classList.remove('rolling'); d1.classList.remove('rolling');
-            d0.innerHTML = die(a); d1.innerHTML = die(b);
-            let w = -1;
-            if (a > b) w = 0; else if (b > a) w = 1;
-            if (!await clash(d0, d1, w)) return;
-            if (w < 0) setMsg(`都是 ${a} 点，平局再掷`);
-            else setMsg(`你 ${a} 点，${C} ${b} 点，${w === 0 ? '你得一分' : `${C} 得一分`}`);
-            await point(w);
-        }
-
-        async function point(w) {
-            if (w >= 0) sc[w]++;
-            setScore(w);
-            if (sc[0] >= 2 || sc[1] >= 2) { await api.sleep(650); if (ok()) await end(sc[0] >= 2); return; }
-            if (w === 1 && sc[1] === 1 && sc[0] === 0) api.say(api.rnd(['先拿一分～', '嘿嘿，领先了。', '你要加油哦。']));
-            else if (w === 0 && sc[0] === 1 && sc[1] === 0) api.say(api.rnd(['哎？被你抢先了。', '运气不错嘛。', '下一局我认真了。']));
-            else if (sc[0] === 1 && sc[1] === 1 && w >= 0) api.say(api.rnd(['一比一，决胜局！', '最后一局，紧张吗？']));
-            busy = false; lock(false);
-        }
-
-        const PUN_BOX = 'margin-top:4px;padding:14px 14px 12px;border-radius:16px;background:#f5f4f0;text-align:center';
-        async function end(userWon) {
-            over = true;
-            api.turn(null);
-            const all = rec(); const r = all[g] || { w: 0, l: 0 };
-            if (userWon) r.w++; else r.l++;
-            all[g] = r; api.store.set('rec', all);
-            seats();
-            const sub = `${GAMES[g].n} · ${sc[0]} : ${sc[1]} · 战绩 ${r.w} 胜 ${r.l} 负`;
-            if (!userWon) {
-                const P = () => api.rnd(PUNISH).replace(/TA/g, C);
-                api.result({
-                    win: false, title: '你输了', sub,
-                    html: `<div style="${PUN_BOX}"><div style="font-size:11.5px;letter-spacing:.2em;color:#a39f96">惩 罚</div><div data-pun style="font-size:17px;font-weight:700;line-height:1.5;margin:6px 0 10px">${esc(P())}</div><button type="button" data-mn-swap style="height:30px;padding:0 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #e2e1dc;font-size:12.5px;color:#55555a">换一条（只能换一次）</button></div>`,
-                    again: () => reset(), againText: '再来一局',
-                });
-                const sh = el.closest('#ga_root')?.querySelector('.ga-sheet');
-                const sw = sh && sh.querySelector('[data-mn-swap]');
-                if (sw) sw.addEventListener('click', () => {
-                    const pe = sh.querySelector('[data-pun]');
-                    if (pe) { const cur = pe.textContent; let n = cur; for (let i = 0; i < 6 && n === cur; i++) n = P(); pe.textContent = n; }
-                    sw.disabled = true; sw.textContent = '已经换过了';
-                    api.say(api.rnd(['只能换一次哦。', '好吧，给你换一个。']));
-                });
-                api.say(api.rnd(TEASE));
-                busy = false;
-                return;
-            }
-            api.result({
-                win: true, title: '你赢了', sub,
-                html: `<div style="${PUN_BOX}"><div style="font-size:11.5px;letter-spacing:.2em;color:#a39f96">${esc(C)} 认罚</div><div data-admit style="font-size:15px;line-height:1.6;margin-top:6px"><span class="ga-dots"><i></i><i></i><i></i></span></div></div>`,
-                again: () => reset(), againText: '再来一局',
-            });
-            api.think();
-            busy = false;
-            const t0 = await api.ai(`你刚刚在「${GAMES[g].n}」里以 ${sc[1]}:${sc[0]} 输给了${U}。说好输的人要受惩罚。用你自己的口吻认罚，说一句话：可以有点不服气或撒娇，也可以自己提一个温和的小惩罚并表示愿意做。40 字以内。`, { maxTokens: 150 });
-            if (!ok()) return;
-            const t = (t0 || '').trim() || api.rnd(ADMIT);
-            const a = el.closest('#ga_root')?.querySelector('.ga-sheet [data-admit]');
-            if (a) a.textContent = t;
-            api.say(t);
-        }
-
-        el.addEventListener('click', e => {
-            const tb = e.target.closest('[data-g]');
-            if (tb) {
-                if (busy && !over) return;
-                if (tb.dataset.g === g && !over && sc[0] + sc[1] === 0) return;
-                reset(tb.dataset.g);
-                api.say(api.rnd(['这个我拿手。', '来吧，输了可要受罚哦。', `${GAMES[g].n}？好呀。`]));
-                return;
-            }
-            const k = e.target.closest('[data-rps]');
-            if (k) { playRps(k.dataset.rps); return; }
-            const cg = e.target.closest('[data-coin-g]');
-            if (cg) { playCoin(+cg.dataset.coinG); return; }
-            if (e.target.closest('[data-roll]')) playDice();
-        });
-
-        reset('rps');
-        api.say(api.rnd(['玩什么？输了要受罚的。', '来比一比，谁输谁受罚。', '三局两胜，不许赖皮。']));
-        return () => { dead = true; if (ro) ro.disconnect(); };
     },
 });
 })();
