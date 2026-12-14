@@ -1,0 +1,46 @@
+/* 七巧板 v1.2：珍珠白板块、银灰剪影 */
+#ga_root .ga-g-tangram{height:100%;min-height:240px;padding:10px 12px 12px;gap:10px;display:flex;flex-direction:column;overflow:hidden}
+#ga_root .ga-g-tangram .tg-menu{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;margin:0 -4px;padding:0 4px 4px}
+#ga_root .ga-g-tangram .tg-menu>*{flex:none}
+#ga_root .ga-g-tangram .tg-hero{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px;border-radius:18px;background:var(--ga-tint)!important;border:1px solid rgba(255,255,255,.7)!important;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,24,32,.06)!important}
+#ga_root .ga-g-tangram .tg-hero>div:first-child{flex:1 1 140px;min-width:0}
+#ga_root .ga-g-tangram .tg-h1{font-size:22px;font-weight:700;letter-spacing:.04em;color:#2a2c31!important}
+#ga_root .ga-g-tangram .tg-h2{font-size:12.5px;color:#7c7f87!important;margin-top:2px}
+#ga_root .ga-g-tangram .tg-seg{flex:1 1 200px;max-width:320px}
+#ga_root .ga-g-tangram .tg-seg[hidden]{display:none!important}
+#ga_root .ga-g-tangram .tg-seg button{flex:1;height:34px;font-size:13px;white-space:nowrap}
+#ga_root .ga-g-tangram .tg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#ga_root .ga-g-tangram .tg-lv{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px 8px;border-radius:16px;background:rgba(255,255,255,.85)!important;border:1px solid #e3e5e9!important;
+ box-shadow:0 1px 0 #fff inset,0 2px 6px rgba(20,24,32,.06)!important;color:#2a2c31!important;transition:transform .15s}
+#ga_root .ga-g-tangram .tg-lv:active{transform:scale(.97)}
+#ga_root .ga-g-tangram .tg-lv b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-tangram .tg-lv.lock{opacity:.45}
+#ga_root .ga-g-tangram .tg-lv .tg-sts{display:flex;gap:1px;font-size:11px;color:#9a9ca3!important;height:14px;align-items:center}
+#ga_root .ga-g-tangram .tg-th{width:60px;height:60px;display:block}
+#ga_root .ga-g-tangram .tg-th polygon{fill:#8e929b;stroke:#8e929b;stroke-width:.06}
+#ga_root .ga-g-tangram .tg-lv.done .tg-th polygon{fill:#3a3d44;stroke:#3a3d44}
+#ga_root .ga-g-tangram .tg-star{width:13px;height:13px;display:block}
+#ga_root .ga-g-tangram .tg-star path{fill:#e0e2e6;stroke:none}
+#ga_root .ga-g-tangram .tg-star.on path{fill:#5d6069}
+#ga_root .ga-g-tangram .tg-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:20px;background:var(--ga-tint)!important;overflow:hidden;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(0,0,0,.03)!important}
+#ga_root .ga-g-tangram .tg-svg{display:block;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
+#ga_root .ga-g-tangram .tg-sil{fill:#b9bdc5;stroke:#b9bdc5;stroke-width:.04;stroke-linejoin:round}
+#ga_root .ga-g-tangram .tg-pc{stroke:#9ea2aa;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:grab;filter:drop-shadow(0 1px 1.5px rgba(30,34,44,.28))}
+#ga_root .ga-g-tangram .tg-pc.sel{stroke:#3a3d44;stroke-width:1.6px}
+#ga_root .ga-g-tangram .tg-pc.drag{cursor:grabbing;filter:drop-shadow(0 6px 8px rgba(30,34,44,.3))}
+#ga_root .ga-g-tangram .tg-hint{fill:rgba(255,255,255,.55);stroke:#3a3d44;stroke-width:1.6px;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;animation:tgBlink .6s ease-in-out 3 alternate}
+@keyframes tgBlink{from{opacity:.35}to{opacity:1}}
+#ga_root .ga-g-tangram .tg-stage.won .tg-pc{stroke:transparent;animation:tgWon .9s ease-out}
+#ga_root .ga-g-tangram .tg-stage.won .tg-sil{fill:#3a3d44;stroke:#3a3d44;transition:fill .6s}
+@keyframes tgWon{50%{filter:drop-shadow(0 0 6px #fff) brightness(1.06)}}
+#ga_root .ga-g-tangram .tg-act{flex:none;display:flex;gap:8px;width:100%;max-width:560px;margin:0 auto}
+#ga_root .ga-g-tangram .tg-act .ga-btn{flex:1;min-width:0;height:44px;font-size:14.5px;white-space:nowrap;padding:0 6px}
+#ga_root .ga-g-tangram .tg-act .ga-btn.sm{flex:.7}
+#ga_root .tg-res{display:flex;flex-direction:column;align-items:center;gap:6px}
+#ga_root .tg-res .tg-th.big{width:84px;height:84px}
+#ga_root .tg-res .tg-th polygon{fill:#3a3d44;stroke:#3a3d44;stroke-width:.06}
+#ga_root .tg-res-st{display:flex;gap:4px}
+#ga_root .tg-res .tg-star{width:22px;height:22px}
+#ga_root .tg-res .tg-star path{fill:#e0e2e6}
+#ga_root .tg-res .tg-star.on path{fill:#5d6069}

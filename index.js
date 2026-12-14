@@ -6,7 +6,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.2.0-dev';
+const VERSION = '1.2.0';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -2498,7 +2498,8 @@ GA.reg({
 })();
 
 /* ===== 20_soup.js ===== */
-// 游戏厅 · 海龟汤：角色出题，你只能问「是不是」，TA 只答 是 / 不是 / 无关 / 接近了。
+// 游戏厅 · 海龟汤（v1.2 多人）：单人挑战（角色出题你猜）/ 你出题（角色们轮流问你）/ 多人合作（一位角色出题，你和其他角色一起猜）。
+// 汤底只交给出题人：角色出题时汤底只在 JS 里，揭晓前从不渲染。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -2542,51 +2543,160 @@ const SOUPS = [
     { id: 'hand', t: '写不完的信', q: '她每天都给同一个人写信，写完却从不寄出去，对方却每天都能读到。为什么？', a: '她写给的是同桌（或家里的人），每天直接把信放进对方的书包里，根本不用邮寄。',
       k: [['同桌', '同学', '家人', '身边', '住一起', '室友'], ['直接', '亲手', '放进', '递', '书包']], y: ['同桌', '同学', '身边', '旁边', '直接', '给', '放', '书包', '认识', '天天见'], n: ['邮', '网', '手机', '鬼', '日记', '自己'] },
 ];
+/* 每道题的分类和三级提示（方向 / 关键线索 / 接近答案） */
+const CH = {
+    lift: ['普通', ['和他的身体有关', '和电梯按钮的位置有关', '他太矮，只够得到 12 楼的按钮；下雨天可以用伞去按']],
+    call: ['简单', ['他打电话是为了解决一个困扰', '和声音有关', '隔壁在打呼噜，他打电话把人吵醒，好趁安静先睡']],
+    water: ['简单', ['男人身体有点小状况', '要水和被吓一跳，目的是一样的', '他在打嗝，被吓一下就好了']],
+    twins: ['简单', ['双胞胎指的是两个人', '她们家那天出生的不止两个', '她们是三胞胎里的两个']],
+    snow: ['普通', ['脚印的方向会骗人', '和他走路的方式有关', '他是倒着走出去的']],
+    hair: ['简单', ['问题不在雨，也不在伞', '和他的头有关', '他是光头']],
+    window: ['普通', ['他不是往楼下跳', '和他的职业有关', '他是擦窗工人，从窗外的吊篮跳进了屋里']],
+    doctor: ['简单', ['医生和孩子是一家人', '医生不是爸爸', '医生是孩子的妈妈']],
+    light: ['简单', ['司机这时没在工作', '他没有开车', '他是走路的行人']],
+    barber: ['普通', ['镇上只有这两位理发师', '理发师自己也要理发', '他们互相剪头，整齐的发型出自乱发那位之手']],
+    three: ['普通', ['人数没你想的那么多', '有人既是妈妈又是女儿', '外婆、妈妈、女儿三代人，一共三个']],
+    bday: ['普通', ['和他出生的日子有关', '那一天不是每年都有', '他生在 2 月 29 日']],
+    chess: ['普通', ['他们没有互相下', '他们的对手是别人', '两人各自和不同的人下棋']],
+    ladder: ['普通', ['想想船会不会动', '船和水面的关系', '船随着水一起浮上来了']],
+    fridge: ['普通', ['冰箱在这里不是用来降温的', '外面实在太冷了', '冰箱比外面暖和，防止食物冻住']],
+    dark: ['普通', ['她不需要光', '她用别的方式读书', '她看不见，读的是盲文书']],
+    goal: ['简单', ['进球的人确实不是男人', '和比赛的性质有关', '这是一场女子足球比赛']],
+    hand: ['普通', ['她们离得很近', '信根本不需要邮寄', '她直接把信放进身边那个人的书包里']],
+};
+const MORE = [
+    { id: 'bus', c: '简单', t: '让座', q: '公交车上，小李看到一位女士站着，赶紧起身让座，女士却生气地瞪了他一眼。为什么？', a: '那位女士并没有怀孕，只是有点胖。小李把她当成孕妇让座，让她很尴尬。',
+      k: [['怀孕', '孕妇'], ['胖', '没怀孕', '误会']], h: ['想想小李为什么特意给她让座', '小李把她当成了需要照顾的人', '他以为她怀孕了，其实她没有'] },
+    { id: 'sleep', c: '简单', t: '七天没睡', q: '一个人整整七天没有睡觉，却一点也不困，精神特别好。为什么？', a: '他晚上都睡了，只是白天没睡而已。',
+      k: [['晚上', '夜里', '夜间', '夜晚']], h: ['注意「没有睡觉」说的是什么时候', '他的作息很正常', '他只是白天不睡，晚上照常睡'] },
+    { id: 'tea', c: '简单', t: '一杯茶', q: '男人发现茶里有只苍蝇，让服务员换一杯。新茶端来，他尝了一口就说：「这还是刚才那杯！」他怎么知道的？', a: '他之前已经往茶里加了糖。服务员只是捞掉苍蝇端回来，他一尝是甜的就知道了。',
+      k: [['糖', '甜']], h: ['和味道有关', '发现苍蝇之前，他对茶做过一件事', '他早就加了糖，「新茶」却是甜的'] },
+    { id: 'truck', c: '简单', t: '卡住的卡车', q: '一辆大卡车卡在桥洞下面，进退不得，大人们想了半天办法。路过的小孩说了一句话，问题马上解决了。他说了什么？', a: '「把轮胎放掉一点气。」轮胎瘪一点，车就矮了，可以开出来。',
+      k: [['轮胎', '车胎', '轮子'], ['气', '放气', '漏气']], h: ['想想怎么让卡车变矮', '办法和轮子有关', '给轮胎放掉一点气'] },
+    { id: 'letter', c: '普通', t: '空白信', q: '每个月她都会收到一封远方寄来的信，信里只有一张白纸，一个字都没有。可她每次收到都很开心。为什么？', a: '她和远方的家人约好：寄来一张白纸，就代表「我一切都好」，不用写字也能报平安。',
+      k: [['平安', '都好', '没事', '安全'], ['约好', '约定', '暗号', '代表']], h: ['信的内容不重要，重要的是什么', '这是她们之间的约定', '白纸就代表「我一切平安」'] },
+    { id: 'shoe', c: '普通', t: '一只鞋', q: '火车开动时，女人的一只新鞋掉出了窗外。她想了想，把另一只也扔了出去。为什么？', a: '只剩一只鞋对她没用了。把另一只也扔下去，捡到的人就能凑成一双穿。',
+      k: [['一双', '凑', '成对', '配'], ['捡', '别人', '路人']], h: ['她是在为别人着想', '只有一只鞋是没用的', '让捡到的人能凑成一双'] },
+    { id: 'gas', c: '普通', t: '砸窗的奶奶', q: '半夜，一位老奶奶拿砖头砸碎了邻居家的窗户。第二天，邻居一家却提着礼物来感谢她。为什么？', a: '她闻到邻居家煤气泄漏，敲门没人应，就砸窗通风、把人叫醒，救了一家人。',
+      k: [['煤气', '燃气', '泄漏', '中毒'], ['救', '通风', '叫醒']], h: ['老奶奶是在帮忙', '她闻到了奇怪的味道', '邻居家煤气泄漏，砸窗是为了救人'] },
+    { id: 'bridge', c: '普通', t: '过桥', q: '桥中间有个哨兵，每 5 分钟出来看一次，看到有人过桥就赶回去。走完这座桥要 6 分钟，可还是有人顺利过去了。怎么做到的？', a: '他先往前走将近 5 分钟，在哨兵出来前转身往回走。哨兵以为他是从对面来的，就把他「赶回」了对面——正是他要去的方向。',
+      k: [['转身', '往回', '回头', '反方向', '倒着'], ['赶回', '赶走', '对面', '以为']], h: ['利用哨兵的规则', '让哨兵以为他在往反方向走', '走到快一半时转身，被哨兵「赶回」了对岸'] },
+    { id: 'monopoly', c: '普通', t: '破产', q: '一个男人把他的车推到一家酒店门口，马上就知道自己破产了。为什么？', a: '他在玩大富翁，他的棋子是一辆小车，停在了别人盖了酒店的格子上，付不起钱就破产了。',
+      k: [['大富翁', '游戏', '桌游', '棋盘', '地产'], ['棋子', '格子', '玩']], h: ['这件事没发生在真的马路上', '他在玩一个游戏', '大富翁：小车棋子停在了别人的酒店上'] },
+    { id: 'stamp', c: '普通', t: '烧邮票', q: '一个收藏家花大价钱买下一枚珍贵的邮票，当场就把它烧了，还很高兴。为什么？', a: '这种邮票世上只有两枚，他手里已经有一枚。烧掉另一枚，他那枚就成了独一无二的，价值翻了好几倍。',
+      k: [['两枚', '另一枚', '已经有', '一对'], ['唯一', '独一无二', '孤品', '值钱', '升值']], h: ['他算的是一笔账', '他手里还有一枚一样的', '世上只剩他那一枚，更值钱了'] },
+    { id: 'fish', c: '困难', t: '罗密欧与朱丽叶', q: '罗密欧和朱丽叶一动不动地躺在地上，旁边是一滩水和一地碎玻璃，屋里的猫正舔着爪子。发生了什么？', a: '罗密欧和朱丽叶是两条金鱼。猫打翻了鱼缸，鱼缸摔碎，金鱼离开了水。',
+      k: [['鱼', '金鱼'], ['鱼缸', '打翻', '撞翻', '碰倒']], h: ['罗密欧和朱丽叶不是人', '碎玻璃原来是一个容器', '它们是金鱼，猫打翻了鱼缸'] },
+    { id: 'diver', c: '困难', t: '山火里的潜水员', q: '一场山火被扑灭后，人们在烧焦的树林里发现一个穿着潜水服的人。附近根本没有海。怎么回事？', a: '救火飞机去湖里取水时，把正在湖里潜水的人一起兜了上来，倒在了火场上。',
+      k: [['飞机', '直升机', '取水', '吊桶', '水桶'], ['湖', '水库', '潜水', '兜']], h: ['他是从天上来的', '和灭火的方式有关', '救火飞机从湖里取水，把潜水员也兜了上来'] },
+    { id: 'ward', c: '困难', t: '周五的病房', q: '医院里有一间病房，每周五早上都会有病人突然去世，医生查了很久也找不到原因。最后发现了什么？', a: '每周五早上清洁工来打扫，会拔掉呼吸机的插头，插上吸尘器。',
+      k: [['清洁工', '保洁', '打扫', '吸尘'], ['插头', '拔', '电源', '呼吸机']], h: ['和每周固定出现的人有关', '问题出在电上', '清洁工拔了呼吸机的插头去插吸尘器'] },
+    { id: 'match', c: '困难', t: '半根火柴', q: '沙漠里，一个男人倒在地上，手里紧紧握着半根火柴，四周没有任何脚印。为什么？', a: '他和同伴乘热气球遇险，必须有人跳下去减轻重量。大家用火柴抽签，他抽到了短的那根。',
+      k: [['热气球', '气球', '飞'], ['抽签', '短', '减重', '跳下']], h: ['他是从空中下来的', '火柴是用来做决定的', '热气球超重，用火柴抽签，他抽中了短的'] },
+    { id: 'pack', c: '困难', t: '背包', q: '荒野里有个人死了，背上背着一个没打开的包，周围什么都没有。发生了什么？', a: '他在跳伞，背上的包是降落伞，没有打开。',
+      k: [['降落伞', '跳伞', '伞包', '伞'], ['没打开', '打不开', '失灵', '没开']], h: ['他是从高处下来的', '包里的东西本来能救他', '那个包是降落伞，没打开'] },
+    { id: 'music', c: '困难', t: '音乐停了', q: '音乐停了，女人也死了。为什么？', a: '她是马戏团里蒙着眼走钢丝的演员，靠音乐判断走到了哪里。音乐提前停了，她以为到头了，一步踩空。',
+      k: [['钢丝', '走钢丝', '杂技', '马戏'], ['蒙眼', '看不见', '靠音乐', '判断']], h: ['她在表演', '她看不见，全靠音乐判断位置', '蒙眼走钢丝，音乐提前停了，她踩空了'] },
+    { id: 'turtle', c: '恐怖', t: '海龟汤', q: '男人在海边的餐厅点了一碗海龟汤，只喝了一口就放下勺子，哭了起来。那天晚上，他再也没有回家。为什么？', a: '多年前他遭遇海难，漂在荒岛上快饿死时，同伴端给他一碗「海龟汤」。如今尝到真正的海龟汤，他才明白当年喝的根本不是海龟……也明白了那位没能回来的同伴去了哪里。',
+      k: [['海难', '荒岛', '漂流', '遇难'], ['不是海龟', '味道不一样', '当年', '以前喝过'], ['同伴', '人肉', '人']], h: ['他以前喝过「海龟汤」', '当年那碗汤的味道和这碗不一样', '海难时同伴给他喝的「海龟汤」根本不是海龟'] },
+    { id: 'lighthouse', c: '恐怖', t: '灯塔', q: '灯塔看守人晚上早早关了灯去睡觉。第二天早上看到报纸，他整个人都崩溃了。为什么？', a: '他关灯之后，夜里一艘船看不到灯塔，撞上礁石沉了，报纸登的就是这条新闻。',
+      k: [['灯塔', '关灯', '灯'], ['船', '沉', '撞', '触礁']], h: ['和他的工作有关', '他关掉的那盏灯很重要', '没有灯塔的光，一艘船撞上礁石沉了'] },
+    { id: 'lick', c: '恐怖', t: '舔手', q: '女孩一个人在家，夜里害怕，就把手垂到床边，感觉到熟悉的舌头舔了舔她的手，她安心睡着了。第二天早上，她在浴室镜子上看到一行字。写的是什么？', a: '「人也会舔手。」昨晚舔她手的根本不是她的狗，而是藏在床底下的人。',
+      k: [['人也会', '不是狗', '人舔'], ['床底', '床下', '藏']], h: ['她以为舔手的是她养的宠物', '屋里还有别人', '镜子上写着「人也会舔手」——床下藏着人'] },
+    { id: 'clown', c: '恐怖', t: '小丑雕像', q: '保姆给孩子的父母打电话：「孩子睡了。我能把客厅那个小丑雕像用布盖上吗？它一直盯着我。」父母一听，让她马上抱着孩子出门报警。为什么？', a: '家里根本没有小丑雕像。那是一个打扮成小丑、一动不动站在客厅里的陌生人。',
+      k: [['没有雕像', '没有小丑', '不是雕像', '根本没有'], ['人', '陌生人', '活的', '真人']], h: ['父母很清楚家里有什么', '家里根本没有这件东西', '那个「雕像」是一个站着不动的活人'] },
+    { id: 'corners', c: '恐怖', t: '四个角', q: '暴风雪夜，四个登山队员躲进一间空木屋。为了不睡着，每人站一个墙角，轮流沿墙跑到下一个角拍醒下一个人，一整夜都没断过。天亮后，他们却吓坏了。为什么？', a: '四个人这样轮流跑，第四个人跑到下一个角时那里是空的，游戏本该停下。一整夜都没断，说明那个空角落里一直有「第五个人」。',
+      k: [['五个', '第五', '多一个', '多了一个'], ['空', '停', '不可能', '没人']], h: ['算一算这个游戏需要几个人', '四个人不可能一直不断', '必须有第五个人，可屋里只有他们四个'] },
+    { id: 'windows', c: '恐怖', t: '画像', q: '一个人在山里迷路，找到一间小屋过夜。墙上挂满了人像画，画里的人好像都在盯着他，他一夜没睡好。天亮后他才发现，那些根本不是画。是什么？', a: '那些是窗户。昨晚盯着他看的，是窗外一张张真实的脸。',
+      k: [['窗户', '窗'], ['外面', '窗外', '真人', '脸', '人']], h: ['那些「画」白天看起来不一样', '它们能让人看到外面', '都是窗户，昨晚是窗外的人在看他'] },
+    { id: 'backseat', c: '恐怖', t: '闪灯的卡车', q: '深夜，女人独自开车回家。后面一辆卡车一直跟着她，还不停闪大灯，她吓坏了。到家后卡车司机冲过来，她却连声向司机道谢。为什么？', a: '卡车司机从高处看到她车后座藏着一个拿刀的人。每次那人要起身，他就闪大灯照过去吓住他，一路护送她到家。',
+      k: [['后座', '车里', '藏', '后面有人'], ['闪', '照', '吓', '保护', '提醒']], h: ['卡车司机是好人', '危险就在她自己的车上', '后座藏着人，司机闪灯是为了吓住他'] },
+];
+SOUPS.forEach(s => { const x = CH[s.id]; if (x) { s.c = x[0]; s.h = x[1]; } });
+SOUPS.push(...MORE);
 
-const ANS = ['是', '不是', '无关', '接近了'];
+const CATS = ['简单', '普通', '困难', '恐怖'];
+const HL = ['方向', '关键线索', '接近答案'];
+const MODES = { solo: '单人挑战', host: '你出题', coop: '多人合作' };
+const ANS4 = ['是', '不是', '不重要', '无法确定'];
+const STAMP = { 是: 'a0', 不是: 'a1', 不重要: 'a2', 接近了: 'a3', 无法确定: 'a4' };
 const L = {
     open: ['我这有一碗汤，你来尝尝？', '准备好了吗？只能问是不是哦。', '这碗汤我熬了好久，猜猜看。'],
     是: ['嗯，方向对了。', '是的，继续。', '有点意思。', '对。'],
     不是: ['想歪了。', '不对哦。', '不是这样。', '换个方向。'],
-    无关: ['这个不重要。', '跟这个没关系。', '别在这上面纠结。'],
+    不重要: ['这个不重要。', '跟这个没关系。', '别在这上面纠结。'],
+    无法确定: ['这个说不准。', '汤底里没提到这个。', '不好说，换个问法？'],
     接近了: ['哎，很接近了！', '快摸到边了。', '再大胆一点。'],
     win: ['……被你猜到了。', '对，就是这样！你好厉害。', '答对了，这碗汤你喝明白了。'],
     miss: ['还差一点，再问问看？', '不太对，关键的地方没说到。', '不是这样哦。'],
     close: ['沾边了，但还差关键的一块。', '方向对了，再具体一点。'],
     peek: ['这就放弃啦？汤底给你。', '好吧好吧，揭晓答案。', '下次再坚持一下嘛。'],
+    ask: ['让我想想……', '我来问一个。', '嗯……'],
+    got: ['我猜到了！', '是不是这样？', '我有个大胆的想法。'],
+    solved: ['嘿嘿，被我猜中了吧。', '这碗汤我喝明白了。', '不难嘛。'],
+    lost: ['好吧，这碗我认输。', '原来是这样！想不到。', '你这题出得也太刁钻了。'],
 };
+const GENQ = ['这件事和钱有关吗？', '有人受伤或者去世了吗？', '主角是故意这么做的吗？', '这件事发生在晚上吗？', '还有别的人参与吗？', '和主角的职业有关吗？', '主角身体有什么特殊情况吗？', '汤面里有东西不是它看起来的样子吗？', '和天气有关吗？', '有动物参与吗？', '主角事后后悔了吗？', '和时间有关吗？', '是一场误会吗？', '主角认识对方吗？', '这件事发生在室内吗？', '有人在说谎吗？'];
 
 /* 判定的规范化 */
 function normA(a) {
     a = String(a || '').trim();
     if (/接近|差不多|快了|是也不是|部分/.test(a)) return '接近了';
+    if (/无法确定|不确定|不知道|说不准|不好说|无法判断/.test(a)) return '无法确定';
     if (/^(不是|否|不对|错)/.test(a)) return '不是';
-    if (/无关|不重要|没关系|不相关/.test(a)) return '无关';
+    if (/无关|不重要|没关系|不相关/.test(a)) return '不重要';
     if (/^(是|对|yes)/i.test(a)) return '是';
     return '';
 }
 const hasAny = (t, arr) => (arr || []).some(w => w && t.includes(w));
+const STOPB = new Set(['什么', '为什么', '是不', '不是', '是因', '因为', '有关', '关吗', '这个', '那个', '他们', '她们', '一个', '是否', '是吗', '了吗', '的吗', '他是', '她是', '这件', '件事', '没有', '有没', '可以']);
+function bigrams(t) {
+    const s = String(t || '').replace(/[^\u3400-\u9fffA-Za-z0-9]/g, ' ');
+    const out = new Set();
+    s.split(/\s+/).forEach(w => { for (let i = 0; i + 1 < w.length; i++) { const b = w.substr(i, 2); if (!STOPB.has(b)) out.add(b); } });
+    return out;
+}
+const overlap = (a, b) => { let n = 0; a.forEach(x => { if (b.has(x)) n++; }); return n; };
+/* 没有 AI 时：按关键词判断 */
 function localAsk(s, q) {
     const keyHits = (s.k || []).filter(g => hasAny(q, g)).length;
-    const hy = hasAny(q, s.y), hn = hasAny(q, s.n);
+    const hy = hasAny(q, s.y || (s.k || []).flat()), hn = hasAny(q, s.n);
     if (keyHits >= 2) return '接近了';
     if (hy && !hn) return '是';
     if (hn && !hy) return '不是';
     if (hy && hn) return '接近了';
-    if (keyHits) return '是';
-    return '无关';
+    const qb = bigrams(q), inA = overlap(qb, bigrams(s.a)), inQ = overlap(qb, bigrams(s.q));
+    if (inA >= 2 && inA > inQ) return '接近了';
+    if (inA >= 1 && inA > inQ) return '是';
+    if (inQ) return '无法确定';
+    return '不重要';
 }
 function localGuess(s, t) {
     const k = s.k || [];
-    const hit = k.filter(g => hasAny(t, g)).length;
-    if (!k.length) return { ok: false, close: false };
-    const need = Math.max(1, Math.ceil(k.length * 0.6));
-    return { ok: hit >= need, close: hit > 0 && hit < need };
+    if (k.length) {
+        const hit = k.filter(g => hasAny(t, g)).length;
+        const need = Math.max(1, Math.ceil(k.length * 0.6));
+        return { ok: hit >= need, close: hit > 0 && hit < need };
+    }
+    const ab = bigrams(s.a), n = overlap(bigrams(t), ab), r = n / Math.max(4, Math.min(ab.size, 14));
+    return { ok: r >= 0.45, close: r >= 0.18 };
 }
 function keyList(k) {
     if (!Array.isArray(k)) return [];
     return k.map(x => Array.isArray(x) ? x.map(String).filter(Boolean) : [String(x)]).filter(x => x.length).slice(0, 5);
 }
+/* 没写提示的题（自制 / 现编）：从汤底自动生成三级提示 */
+function autoHints(s) {
+    const k = s.k || [];
+    const a = String(s.a || '');
+    const cut = Math.max(6, Math.round([...a].length * 0.45));
+    return [
+        k.length ? `真相里有 ${k.length} 个关键点，先想想故事里最反常的地方` : '先想想故事里最反常的地方，它为什么会发生',
+        k.length ? `关键词：${k[0][0]}` : `汤底开头：「${[...a].slice(0, 4).join('')}…」`,
+        [...a].slice(0, cut).join('') + '……',
+    ];
+}
+const hintsOf = s => (Array.isArray(s.h) && s.h.length >= 3 ? s.h : autoHints(s)).slice(0, 3);
 
 const ICON = '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 20.5h8"/><path d="M9 7.5c0-1.2 1.2-1.6 1.2-2.8M13.2 7.5c0-1.2 1.2-1.6 1.2-2.8"/>';
 const IC = {
@@ -2594,117 +2704,235 @@ const IC = {
     book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 1 4 18z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
     bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>',
-    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    pen: '<path d="M4 20l4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16 4 20z"/><path d="M14 7l3 3"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>',
+    chat: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4V16A2.5 2.5 0 0 1 4 13.5z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
-/* 开始页舞台：一碗冒热气的汤 */
+/* 开始页舞台：一碗冒热气的汤（银灰） */
 const STAGE = `<svg viewBox="0 0 240 150" class="sp-art" aria-hidden="true">
-  <ellipse cx="120" cy="132" rx="78" ry="8" fill="#d3dbd9"/>
-  <path d="M174 70l34-30" stroke="#b9a27a" stroke-width="5" stroke-linecap="round"/>
-  <ellipse cx="210" cy="38" rx="9" ry="6" fill="#c9b48c" transform="rotate(-40 210 38)"/>
-  <path d="M52 78h136a68 52 0 0 1-136 0z" fill="#fff" stroke="#c6d0cd" stroke-width="2"/>
-  <path d="M70 112h100" stroke="#e3e8e6" stroke-width="2"/>
-  <ellipse cx="120" cy="78" rx="68" ry="12" fill="#9fb5b0"/>
-  <ellipse cx="120" cy="80" rx="58" ry="8" fill="#8fa8a2"/>
-  <g class="sp-turtle"><ellipse cx="146" cy="78" rx="10" ry="4.5" fill="#6f8f86"/><circle cx="158" cy="76.5" r="3" fill="#6f8f86"/></g>
-  <circle cx="98" cy="79" r="2" fill="#c8d6d2"/><circle cx="110" cy="83" r="1.4" fill="#c8d6d2"/>
-  <g class="sp-steam" stroke="#a9b6b3" stroke-width="3" fill="none" stroke-linecap="round">
+  <ellipse cx="120" cy="132" rx="78" ry="8" fill="#d9dbe1"/>
+  <path d="M174 70l34-30" stroke="#b7bac3" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="210" cy="38" rx="9" ry="6" fill="#c9ccd3" transform="rotate(-40 210 38)"/>
+  <path d="M52 78h136a68 52 0 0 1-136 0z" fill="#fff" stroke="#cfd2d9" stroke-width="2"/>
+  <path d="M70 112h100" stroke="#eceef2" stroke-width="2"/>
+  <ellipse cx="120" cy="78" rx="68" ry="12" fill="#b9bdc7"/>
+  <ellipse cx="120" cy="80" rx="58" ry="8" fill="#a9aeb9"/>
+  <g class="sp-turtle"><ellipse cx="146" cy="78" rx="10" ry="4.5" fill="#7d828e"/><circle cx="158" cy="76.5" r="3" fill="#7d828e"/></g>
+  <circle cx="98" cy="79" r="2" fill="#d6d9df"/><circle cx="110" cy="83" r="1.4" fill="#d6d9df"/>
+  <g class="sp-steam" stroke="#b4b8c1" stroke-width="3" fill="none" stroke-linecap="round">
     <path d="M96 58c-7-8 7-12 0-22s6-12 0-20"/><path d="M120 54c-7-8 7-12 0-22s6-12 0-20"/><path d="M144 58c-7-8 7-12 0-22s6-12 0-20"/>
   </g>
-  <g class="sp-qm"><circle cx="186" cy="20" r="13" fill="#2b2b2e"/><text x="186" y="25.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">?</text></g>
+  <g class="sp-qm"><circle cx="186" cy="20" r="13" fill="#2a2b30"/><text x="186" y="25.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">?</text></g>
 </svg>`;
 
 GA.reg({
-    id: 'soup', name: '海龟汤', desc: 'TA 出题，你问是不是', icon: ICON, order: 20,
+    id: 'soup', name: '海龟汤', desc: '出题、提问、猜真相', icon: ICON, order: 20, group: 'words',
+    players: { min: 2, max: 6, note: '多人合作需要至少 2 位角色' },
     mount(el, api) {
         const { esc, svg } = api;
-        const ch = api.char.name;
+        const chars = api.chars;
+        const P = id => api.player(id) || (id === 'me' ? api.me : chars[0]);
+        const nm = id => (P(id) || {}).name || 'TA';
         let st = api.store.get('st', null);
         if (!st || typeof st !== 'object') st = { play: 0, win: 0, peek: 0, done: [] };
         if (!Array.isArray(st.done)) st.done = [];
+        if (!Array.isArray(st.hist)) st.hist = [];
+        st.rot = st.rot | 0; st.hostN = st.hostN | 0; st.hostKeep = st.hostKeep | 0;
+        let custom = api.store.get('custom', []);
+        if (!Array.isArray(custom)) custom = [];
         const saveSt = () => api.store.set('st', st);
-        let quiet = false; // AI 失败过一次后，后面的兜底不再反复弹提示
-        let g = null;      // 当前这碗汤 { s, log, asked, over, guessMode, busy }
-        let last = 'bank'; // 上一碗是怎么来的，「再来一碗」沿用
-        let peekArm = 0, peekTimer = 0, making = false;
+        const cfg = Object.assign({ mode: 'solo', cat: '全部' }, api.store.get('cfg', {}));
+        if (!MODES[cfg.mode] || (cfg.mode === 'coop' && chars.length < 2)) cfg.mode = 'solo';
+        const saveCfg = () => api.store.set('cfg', cfg);
+        let quiet = false; // AI 失败过一次后，兜底不再反复弹提示
+        let g = null;      // 当前这碗汤
+        let last = 'bank'; // 上一碗怎么来的，「再来一碗」沿用
+        let armKey = '', armT = 0, making = false, timers = [];
+        const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); fn(); }, ms); timers.push(t); };
         const solved = () => SOUPS.filter(s => st.done.includes(s.id)).length;
-
-        const aiJ = async (task, max) => {
-            const r = await api.aiJSON(task, null, { maxTokens: max, quiet });
+        const pool = () => {
+            if (cfg.cat === '自制') return custom;
+            return cfg.cat === '全部' ? SOUPS : SOUPS.filter(s => s.c === cfg.cat);
+        };
+        const aiJ = async (pid, task, ctx, max) => {
+            const r = await api.aiJSONAs(pid, task, null, { maxTokens: max, quiet, ctx });
             if (r == null) quiet = true;
             return r;
         };
-        const seats = () => {
-            api.sub('ta', g ? '出题人' : '');
-            api.sub('me', g ? '' : `猜中 ${st.win} 碗`);
-            api.info('me', g ? `已问 ${g.asked}` : '');
-        };
+        const hostOf = mode => mode === 'host' ? 'me' : chars[st.rot % chars.length].id;
+        const guessersOf = (mode, host) => mode === 'host' ? chars.map(p => p.id) : mode === 'coop' ? ['me', ...chars.filter(p => p.id !== host).map(p => p.id)] : ['me'];
 
-        /* ---------- 开始页 ---------- */
-        function home() {
-            g = null; making = false;
-            el.classList.add('sp-fit');
-            api.turn(null); seats();
-            el.innerHTML = `<div class="sp-menu">
-  <div class="sp-stage">${STAGE}<span class="sp-chip">已解开 ${solved()} / ${SOUPS.length}</span></div>
-  <div class="sp-mcs">
-    <button type="button" class="sp-mc dark" data-sp="ai"><i>${svg(IC.spark)}</i><b>现熬一碗</b><span>现编一道新题</span></button>
-    <button type="button" class="sp-mc" data-sp="bank"><i>${svg(IC.book)}</i><b>题库来一碗</b><span>${SOUPS.length} 道经典题</span></button>
-  </div>
-  <div class="sp-rule"><span>只能问「是 / 不是」的问题</span><button type="button" data-sp="rules">规则</button></div>
-  <div class="sp-rules" data-rules hidden><p>${esc(ch)} 出一碗汤（一个离奇的小故事），你来提问，TA 只会回答 <em>是</em><em>不是</em><em>无关</em><em>接近了</em>。想通了就点「猜汤底」说出真相，实在不行可以「看汤底」。</p></div>
-  <div class="sp-rec">喝过 ${st.play} 碗 · 猜中 ${st.win} · 看汤底 ${st.peek}</div>
-</div>`;
-            api.say(api.rnd(L.open));
+        function seatsIdle() {
+            api.turnP(null);
+            api.players.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, ''); api.outP(p.id, false); });
+            api.subP('me', `猜中 ${st.win} 碗`);
+        }
+        function seats() {
+            if (!g) return seatsIdle();
+            api.players.forEach(p => {
+                if (p.id === g.host) { api.subP(p.id, '出题人'); api.infoP(p.id, ''); }
+                else if (g.guessers.includes(p.id)) { const n = g.asked[p.id] || 0; api.subP(p.id, n ? `问了 ${n}` : '猜题'); api.infoP(p.id, ''); }
+                else { api.subP(p.id, '旁观'); api.infoP(p.id, ''); }
+            });
+            const c = el.querySelector('[data-cnt]'); if (c) c.textContent = `第 ${g.total} 问`;
         }
 
-        function bankSoup() {
-            const left = SOUPS.filter(s => !st.done.includes(s.id));
-            return api.rnd(left.length ? left : SOUPS);
+        /* ---------- 开始页 ---------- */
+        function home(noSay) {
+            g = null; making = false; clearArm(); timers.forEach(clearTimeout); timers = [];
+            el.classList.add('sp-fit');
+            seatsIdle();
+            const m = cfg.mode;
+            const p = pool();
+            const nCat = c => c === '全部' ? SOUPS.length : c === '自制' ? custom.length : SOUPS.filter(s => s.c === c).length;
+            el.innerHTML = `<div class="sp-menu">
+  <div class="sp-seg" role="tablist">${Object.keys(MODES).map(k => `<button type="button" class="${m === k ? 'on' : ''}${k === 'coop' && chars.length < 2 ? ' lock' : ''}" data-sp="mode" data-v="${k}">${MODES[k]}</button>`).join('')}</div>
+  <div class="sp-stage">${STAGE}<span class="sp-chip">已解开 ${solved()} / ${SOUPS.length}</span><span class="sp-chip r">${esc(modeLine(m))}</span></div>
+  <div class="sp-cats">${['全部', ...CATS, '自制'].map(c => `<button type="button" class="${cfg.cat === c ? 'on' : ''}" data-sp="cat" data-v="${c}">${c}<small>${nCat(c)}</small></button>`).join('')}</div>
+  <div class="sp-mcs">
+    ${m === 'host'
+        ? `<button type="button" class="sp-mc dark" data-sp="write"><i>${svg(IC.pen)}</i><b>自己写一碗</b><span>写好汤面汤底</span></button>`
+        : `<button type="button" class="sp-mc dark" data-sp="ai"><i>${svg(IC.spark)}</i><b>现熬一碗</b><span>${esc(nm(hostOf(m)))} 现编新题</span></button>`}
+    <button type="button" class="sp-mc" data-sp="bank"><i>${svg(IC.book)}</i><b>${m === 'host' ? '题库挑一碗' : '题库来一碗'}</b><span>${cfg.cat === '全部' ? '' : esc(cfg.cat) + ' · '}${p.length} 道题</span></button>
+  </div>
+  <div class="sp-rule"><button type="button" data-sp="rules">规则</button><button type="button" data-sp="hist">记录</button><button type="button" data-sp="write">自制题 ${custom.length}</button></div>
+  <div class="sp-rules" data-rules hidden><p>${rulesText(m)}</p></div>
+  <div class="sp-rec">喝过 ${st.play} 碗 · 猜中 ${st.win} · 看汤底 ${st.peek} · 出题 ${st.hostN}</div>
+</div>`;
+            if (!noSay) api.sayAs(chars[0].id, api.rnd(L.open));
+        }
+        function modeLine(m) {
+            if (m === 'host') return `你出题 · ${chars.length} 人来猜`;
+            if (m === 'coop') return `${nm(hostOf(m))} 出题 · ${chars.length} 人一起猜`;
+            return `${nm(hostOf(m))} 出题`;
+        }
+        function rulesText(m) {
+            const a = '<em>是</em><em>不是</em><em>不重要</em><em>无法确定</em>';
+            if (m === 'host') return `你来当出题人：你能看到汤面和汤底，角色们轮流提问，你用 ${a} 回答。TA 们想通了会直接猜真相，由你判定对不对。可以给提示，也可以随时公布汤底。`;
+            if (m === 'coop') return `一位角色出题，你和其他角色一起猜。你问完一个问题，别的角色也会接着问；谁先说出真相，大家一起赢。每轮换一位出题人。`;
+            return `${esc(nm(hostOf('solo')))} 出一碗汤（一个离奇的小故事），你来提问，TA 回答 ${a}（问到点子上会说<em>接近了</em>）。想通了点「猜汤底」，卡住了可以要三级提示，实在不行就「看汤底」。`;
+        }
+        function histView() {
+            const r = el.querySelector('[data-rules]');
+            if (!r) return;
+            const rows = st.hist.slice(0, 20).map(h => `<li><b>${esc(h.t)}</b><span>${esc(h.m)} · ${esc(h.h)} 出题 · ${h.n} 问</span><em class="${h.ok ? 'ok' : ''}">${esc(h.r)}</em></li>`).join('');
+            r.innerHTML = rows ? `<ul class="sp-hist">${rows}</ul>` : '<p>还没有记录，先喝一碗吧。</p>';
+        }
+
+        /* ---------- 自制题 ---------- */
+        function writeView() {
+            g = null; clearArm();
+            el.classList.remove('sp-fit');
+            el.innerHTML = `<div class="sp-menu sp-write">
+  <div class="sp-fh"><b>自制海龟汤</b><span>只存在本地，出题时可以用</span></div>
+  <div class="ga-card sp-form">
+    <input type="text" maxlength="12" data-f="t" placeholder="题目名（可不填）">
+    <textarea maxlength="200" rows="3" data-f="q" placeholder="汤面：一个离奇的小故事，以问句结尾"></textarea>
+    <textarea maxlength="300" rows="3" data-f="a" placeholder="汤底：真相是什么"></textarea>
+    <div class="sp-f3">${HL.map((x, i) => `<input type="text" maxlength="60" data-f="h${i}" placeholder="提示 ${i + 1} · ${x}（可不填）">`).join('')}</div>
+    <div class="sp-ferr" data-ferr></div>
+  </div>
+  <div class="sp-fa"><button type="button" class="ga-btn ghost" data-sp="back">返回</button><button type="button" class="ga-btn" data-sp="save">保存</button></div>
+  ${custom.length ? `<div class="sp-cl">${custom.map((s, i) => `<div class="sp-ci"><b>${esc(s.t)}</b><span>${esc(s.q)}</span><button type="button" class="ga-btn sm" data-sp="usec" data-i="${i}">出这碗</button><button type="button" class="sp-x" data-sp="delc" data-i="${i}" aria-label="删除">×</button></div>`).join('')}</div>` : ''}
+</div>`;
+        }
+        function saveCustom() {
+            const v = k => (el.querySelector(`[data-f=${k}]`)?.value || '').trim();
+            const q = v('q'), a = v('a');
+            const err = el.querySelector('[data-ferr]');
+            if (q.length < 6 || a.length < 4) { err.textContent = '汤面和汤底都要写（汤面至少 6 个字）'; return; }
+            const h = [v('h0'), v('h1'), v('h2')];
+            const s = { id: 'u' + Date.now().toString(36), c: '自制', t: v('t') || q.replace(/[，。？！,.?!].*$/, '').slice(0, 6) || '自制汤', q, a, u: 1 };
+            if (h.every(Boolean)) s.h = h;
+            custom.unshift(s); custom = custom.slice(0, 50);
+            api.store.set('custom', custom);
+            api.toast('已保存');
+            writeView();
+        }
+
+        function pickSoup() {
+            const p = pool();
+            if (!p.length) return null;
+            const left = p.filter(s => !st.done.includes(s.id));
+            return api.rnd(left.length ? left : p);
         }
 
         async function makeAI() {
             if (making) return;
             making = true; last = 'ai';
+            const host = hostOf(cfg.mode === 'host' ? 'solo' : cfg.mode);
             const btn = el.querySelector('[data-sp=ai]');
             if (btn) { el.querySelectorAll('.sp-mc').forEach(b => { b.disabled = true; }); btn.classList.add('busy'); btn.querySelector('b').textContent = '熬汤中'; btn.querySelector('span').innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>'; }
-            api.think(); api.turn('ta');
-            const o = await aiJ(`你要给对方出一道原创的「海龟汤」推理题：汤面是一个离奇但温和的小故事，汤底是合理又出人意料的真相。不要血腥、不要死亡和暴力，可以温馨、好笑或有点小悬疑。再列出猜中真相必须说到的 2~4 个关键点，每个关键点给几个同义词。
-输出 JSON：{"t":"题目名，2~6字","q":"汤面，70字以内，以问句结尾","a":"汤底，100字以内","k":[["关键点","同义词","同义词"]]}`, 700);
-            if (!api.alive()) return;
+            api.thinkAs(host); api.turnP(host);
+            const style = cfg.cat === '恐怖' ? '可以有点悬疑、细思极恐，但不要血腥细节' : cfg.cat === '困难' ? '难度高一点，真相要出人意料' : '不要血腥、不要死亡和暴力，可以温馨、好笑或有点小悬疑';
+            const o = await aiJ(host, `你要给大家出一道原创的「海龟汤」推理题：汤面是一个离奇的小故事，汤底是合理又出人意料的真相。${style}。再列出猜中真相必须说到的 2~4 个关键点（每个给几个同义词），以及由浅到深的三级提示（方向、关键线索、接近答案）。
+输出 JSON：{"t":"题目名，2~6字","q":"汤面，70字以内，以问句结尾","a":"汤底，100字以内","k":[["关键点","同义词"]],"h":["方向提示","关键线索","接近答案"]}`, '', 900);
+            if (!api.alive() || !making) return;
             making = false;
             let s = null;
             if (o && typeof o.q === 'string' && typeof o.a === 'string' && o.q.trim().length > 6 && o.a.trim().length > 4) {
                 const k = keyList(o.k);
-                s = { id: 'ai', t: String(o.t || '新汤').slice(0, 10), q: o.q.trim().slice(0, 160), a: o.a.trim().slice(0, 240), k, y: k.flat(), n: [], ai: 1 };
+                s = { id: 'ai', c: cfg.cat === '自制' || cfg.cat === '全部' ? '' : cfg.cat, t: String(o.t || '新汤').slice(0, 10), q: o.q.trim().slice(0, 160), a: o.a.trim().slice(0, 240), k, ai: 1 };
+                if (Array.isArray(o.h) && o.h.filter(x => typeof x === 'string' && x.trim()).length >= 3) s.h = o.h.slice(0, 3).map(x => String(x).trim().slice(0, 60));
             } else {
-                api.toast('TA 没编出来，先从题库来一碗');
-                s = bankSoup();
+                api.toast('没编出来，先从题库来一碗');
+                s = pickSoup() || api.rnd(SOUPS);
             }
-            play(s);
+            play(s, cfg.mode === 'host' ? 'solo' : cfg.mode);
         }
 
         /* ---------- 对局 ---------- */
-        function play(s) {
-            g = { s, log: [], asked: 0, over: '', guessMode: false, busy: false };
+        function play(s, mode) {
+            mode = mode || cfg.mode;
+            if (mode === 'coop' && chars.length < 2) mode = 'solo';
+            clearArm(); timers.forEach(clearTimeout); timers = [];
+            const host = hostOf(mode);
+            g = { s, mode, host, guessers: guessersOf(mode, host), log: [], asked: {}, total: 0, hint: 0, over: '', guessMode: false, busy: false, pend: null, ci: 0, started: mode !== 'host', solver: '' };
+            api.secretFor(host, s.a); // 汤底只交给出题人：角色出题时只存在 JS 里，从不渲染
             st.play++; saveSt();
             el.classList.remove('sp-fit');
-            el.innerHTML = `<div class="sp-play">
+            const youHost = mode === 'host';
+            el.innerHTML = `<div class="sp-play m-${mode}">
   <div class="sp-tkw"><div class="sp-tk" data-tk>
-    <div class="sp-tk-h"><span class="sp-tag">汤面</span><b>${esc(s.t)}</b>${s.ai ? '<em>现编</em>' : ''}<span class="sp-gap"></span><span class="sp-fold" data-foldtxt></span></div>
+    <div class="sp-tk-h"><span class="sp-tag">汤面</span><b>${esc(s.t)}</b>${s.ai ? '<em>现编</em>' : s.c ? `<em>${esc(s.c)}</em>` : ''}<span class="sp-gap"></span><span class="sp-cnt" data-cnt>第 0 问</span><span class="sp-fold" data-foldtxt></span></div>
     <p>${esc(s.q)}</p>
   </div></div>
-  <div class="sp-log" data-log><div class="sp-tipline">${esc(ch)} 只答：<b>是</b> · <b>不是</b> · <b>无关</b> · <b>接近了</b></div></div>
-  <div class="sp-bar" data-bar>
-    <div class="sp-mode" data-modetip hidden><span>${svg(IC.bulb)}猜汤底：把你想到的真相写出来</span><button type="button" data-sp="cancel">取消</button></div>
-    <div class="sp-in"><input type="text" maxlength="80" enterkeyhint="send" autocomplete="off" data-q placeholder="问一个是不是的问题"><button type="button" class="ga-btn sp-send" data-sp="send" aria-label="发送">问</button></div>
-    <div class="sp-acts"><button type="button" class="sp-act" data-sp="guess">${svg(IC.bulb)}猜汤底</button><button type="button" class="sp-act ghost" data-sp="peek">${svg(IC.eye)}<span>看汤底</span></button></div>
-  </div>
+  ${youHost ? '<div class="sp-sec" data-sec></div>' : ''}
+  <div class="sp-log" data-log><div class="sp-tipline">${youHost ? `你是出题人 · ${chars.map(p => esc(p.name)).join('、')} 来猜` : mode === 'coop' ? `${esc(nm(host))} 出题 · 大家一起猜` : `${esc(nm(host))} 回答：<b>是</b> · <b>不是</b> · <b>不重要</b> · <b>无法确定</b>`}</div></div>
+  <div class="sp-bar" data-bar>${youHost ? hostBar('start') : guessBar(mode)}</div>
 </div>`;
+            if (youHost) {
+                const hs = hintsOf(s);
+                el.querySelector('[data-sec]').appendChild(api.secretFor('me', `<div class="sp-secb"><p>${esc(s.a)}</p><ol>${hs.map((h, i) => `<li><i>${HL[i]}</i>${esc(h)}</li>`).join('')}</ol></div>`, { title: '汤底 · 只有你能看', hint: '点一下查看汤底和提示，别让 TA 们看到' }));
+                api.sayAs(chars[0].id, api.rnd(['你来出题？好，我们准备好了。', '让我看看你的汤有多难。', '来吧，我们会猜出来的。']));
+            } else {
+                api.sayAs(host, s.ai ? api.rnd(['这碗是我刚熬的，猜猜看？', '新鲜出锅，问吧。']) : api.rnd(L.open));
+                const inp = el.querySelector('[data-q]');
+                inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
+            }
             fold(false);
-            seats(); api.turn('me');
-            api.say(s.ai ? api.rnd(['这碗是我刚熬的，猜猜看？', '新鲜出锅，问吧。']) : api.rnd(L.open));
-            const inp = el.querySelector('[data-q]');
-            inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
+            seats(); api.turnP('me');
+            const bd = el.closest('.ga-body'); if (bd) bd.scrollTop = 0;
+        }
+        function guessBar(mode) {
+            return `<div class="sp-mode" data-modetip hidden><span>${svg(IC.bulb)}猜汤底：把你想到的真相写出来</span><button type="button" data-sp="cancel">取消</button></div>
+    <div class="sp-in"><input type="text" maxlength="80" enterkeyhint="send" autocomplete="off" data-q placeholder="问一个是不是的问题"><button type="button" class="ga-btn sp-send" data-sp="send" aria-label="发送">问</button></div>
+    <div class="sp-acts"><button type="button" class="sp-act" data-sp="guess">${svg(IC.bulb)}<span>猜汤底</span></button><button type="button" class="sp-act" data-sp="hint">${svg(IC.key)}<span>提示</span><em data-hn>3</em></button>${mode === 'coop' ? `<button type="button" class="sp-act" data-sp="others">${svg(IC.chat)}<span>让TA们问</span></button>` : ''}<button type="button" class="sp-act ghost" data-sp="peek">${svg(IC.eye)}<span>看汤底</span></button></div>`;
+        }
+        function hostBar(kind) {
+            if (kind === 'start') return `<div class="sp-hq"><span>看好汤底再开始，角色们会轮流提问</span></div><div class="sp-ans two"><button type="button" class="ga-btn ghost" data-sp="swap">换一碗</button><button type="button" class="ga-btn" data-sp="begin">开始提问</button></div>`;
+            if (kind === 'wait') return `<div class="sp-hq wait"><span class="ga-dots"><i></i><i></i><i></i></span><span>${esc(nm(g.pend ? g.pend.pid : chars[0].id))} 在想…</span></div>${hostTools()}`;
+            if (kind === 'ask') return `<div class="sp-hq"><b>${esc(nm(g.pend.pid))} 问</b><span>${esc(g.pend.text)}</span></div><div class="sp-ans">${ANS4.map((a, i) => `<button type="button" class="sp-ab a${i}" data-ans="${a}">${a}</button>`).join('')}</div>${hostTools()}`;
+            if (kind === 'guess') return `<div class="sp-hq g"><b>${esc(nm(g.pend.pid))} 猜</b><span>${esc(g.pend.text)}</span></div><div class="sp-ans three"><button type="button" class="sp-ab a0" data-judge="ok">猜中了</button><button type="button" class="sp-ab a3" data-judge="close">接近了</button><button type="button" class="sp-ab a1" data-judge="no">不对</button></div>${hostTools()}`;
+            return '';
+        }
+        const hostTools = () => `<div class="sp-acts"><button type="button" class="sp-act" data-sp="givehint"${g.hint >= 3 ? ' disabled' : ''}>${svg(IC.key)}<span>给提示</span><em>${3 - g.hint}</em></button><button type="button" class="sp-act ghost" data-sp="reveal">${svg(IC.eye)}<span>公布汤底</span></button></div>`;
+        function setHostBar(kind) {
+            const b = el.querySelector('[data-bar]'); if (!b) return;
+            b.innerHTML = hostBar(kind);
+            b.classList.toggle('pending', kind === 'ask' || kind === 'guess');
+            scrollEnd();
         }
         function fold(on) {
             const tk = el.querySelector('[data-tk]'); if (!tk) return;
@@ -2720,9 +2948,14 @@ GA.reg({
             scrollEnd();
             return n;
         }
-        const qRow = q => addRow(`<div class="sp-q"><div class="sp-qb">${esc(q)}</div></div>`);
-        const aRow = () => addRow(`<div class="sp-a"><span class="sp-stamp wait"><span class="ga-dots"><i></i><i></i><i></i></span></span><span class="sp-say"></span></div>`);
+        /* 提问的一行：你的在右边（深色气泡），角色的在左边带小头像 */
+        function qRow(pid, q, guess) {
+            if (pid === 'me' && g.mode !== 'host') return addRow(`<div class="sp-q${guess ? ' guess' : ''}"><div class="sp-qb">${esc(q)}</div></div>`);
+            return addRow(`<div class="sp-q ta${guess ? ' guess' : ''}">${api.avatarP(pid, 'sp-av')}<div class="sp-qb"><small>${esc(nm(pid))}</small>${esc(q)}</div></div>`);
+        }
+        const aRow = who => addRow(`<div class="sp-a${who === 'me' ? ' me' : ''}"><span class="sp-stamp wait"><span class="ga-dots"><i></i><i></i><i></i></span></span><span class="sp-say"></span></div>`);
         function fillA(row, label, cls, say) {
+            if (!row) return;
             row.querySelector('.sp-stamp').className = 'sp-stamp ' + cls;
             row.querySelector('.sp-stamp').textContent = label;
             row.querySelector('.sp-say').textContent = say || '';
@@ -2734,8 +2967,9 @@ GA.reg({
         function setBusy(b) {
             if (!g) return;
             g.busy = b;
-            api.turn(b ? 'ta' : 'me');
+            if (!b) api.turnP('me');
             el.querySelectorAll('[data-bar] button, [data-bar] input').forEach(x => { x.disabled = b; });
+            const h = el.querySelector('[data-sp=hint]'); if (h && !b) h.disabled = g.hint >= 3;
         }
         function setGuessMode(on) {
             g.guessMode = on;
@@ -2747,111 +2981,276 @@ GA.reg({
             el.querySelector('[data-sp=guess]').hidden = on;
             inp.focus();
         }
+        const logText = (n = 10) => g.log.slice(-n).map(x => x.h ? `（出题人给的提示：${x.h}）` : `${nm(x.pid)}${x.g ? '猜' : '问'}：${x.q} —— ${x.a}`).join('\n');
+        const hostCtx = () => `你是这局海龟汤的出题人。\n汤面：${g.s.q}\n汤底（只有你知道，绝对不能透露）：${g.s.a}`;
 
         function submit() {
-            if (!g || g.over || g.busy) return;
+            if (!g || g.over || g.busy || g.mode === 'host') return;
             const inp = el.querySelector('[data-q]');
             const t = inp.value.trim();
             if (!t) { inp.focus(); return; }
             inp.value = '';
-            if (g.guessMode) guess(t); else ask(t);
             fold(true);
+            if (g.guessMode) guess('me', t); else ask('me', t);
         }
 
-        async function ask(q) {
+        /* 出题人（角色）回答一个问题 */
+        async function hostAnswer(pid, q) {
             const s = g.s;
-            g.asked++;
-            seats();
-            qRow(q);
-            setBusy(true); api.think();
-            const row = aRow();
-            const recent = g.log.slice(-6).map(x => `问：${x.q} 答：${x.a}`).join('\n');
-            const o = await aiJ(`你在主持「海龟汤」。\n汤面：${s.q}\n汤底（绝对不能透露）：${s.a}\n${recent ? '之前的问答：\n' + recent + '\n' : ''}对方现在问：「${q}」\n请根据汤底如实判断，a 只能是「是」「不是」「无关」「接近了」之一（问到了关键点附近但不完全对时用「接近了」；问题不是是非题也答「无关」）。再用你的口吻补一句很短的话（15字以内，可以逗对方，但不能泄露汤底）。\n输出 JSON：{"a":"是","say":"..."}`, 160);
-            if (!api.alive() || !g) return;
+            const recent = logText(6);
+            const o = await aiJ(g.host, `${pid === 'me' ? '对方' : nm(pid)}现在问：「${q}」\n${recent ? '之前的问答：\n' + recent + '\n' : ''}对方现在问的问题，请根据汤底如实判断，a 只能是「是」「不是」「不重要」「无法确定」「接近了」之一（问到关键点附近但不完全对时用「接近了」；和真相无关用「不重要」；汤底里没有信息判断时用「无法确定」）。say 是你的一句简短反应（15字以内，绝不能泄露汤底）。\n输出 JSON：{"a":"是","say":"……"}`, hostCtx(), 200);
+            if (!api.alive() || !g) return null;
             let a = o && normA(o.a), say = o && typeof o.say === 'string' ? o.say.trim().slice(0, 40) : '';
             if (!a) { a = localAsk(s, q); say = api.rnd(L[a]); }
-            g.log.push({ q, a });
-            fillA(row, a, 'a' + ANS.indexOf(a), say);
-            api.say(a + (say ? '。' + say.replace(/^[，。,\s]+/, '') : ''));
-            setBusy(false); fold(true); scrollEnd();
+            return { a, say };
+        }
+        async function ask(pid, q) {
+            g.asked[pid] = (g.asked[pid] || 0) + 1; g.total++;
+            seats();
+            qRow(pid, q);
+            setBusy(true); api.turnP(g.host); api.thinkAs(g.host);
+            const row = aRow();
+            const r = await hostAnswer(pid, q);
+            if (!r || !g || g.over) return;
+            g.log.push({ pid, q, a: r.a });
+            fillA(row, r.a, STAMP[r.a] || 'a2', r.say);
+            api.sayAs(g.host, r.a + (r.say ? '。' + r.say.replace(/^[，。,\s]+/, '') : ''));
+            setBusy(false); scrollEnd();
+            if (g.mode === 'coop' && pid === 'me') { later(() => othersAsk(1), 500); return; }
             el.querySelector('[data-q]')?.focus();
         }
-
-        async function guess(t) {
+        /* 出题人（角色）判定一次猜测 */
+        async function guess(pid, t) {
             const s = g.s;
-            qRow('我猜：' + t).classList.add('guess');
-            setBusy(true); api.think();
+            g.asked[pid] = (g.asked[pid] || 0) + 1; g.total++; seats();
+            qRow(pid, (pid === 'me' ? '我猜：' : '') + t, true);
+            setBusy(true); api.turnP(g.host); api.thinkAs(g.host);
             const row = aRow();
-            const o = await aiJ(`「海龟汤」\n汤面：${s.q}\n汤底：${s.a}\n对方猜的真相：「${t}」\n判断对方是否说中了汤底的核心（关键点基本说到就算对，不要求字字相同）。没说中但有一部分对时 close 为 true。say 用你的口吻评价一句（25字以内）；没说中时可以暗示还差哪一块，但绝不能直接说出答案。\n输出 JSON：{"ok":false,"close":false,"say":"..."}`, 200);
-            if (!api.alive() || !g) return;
+            const o = await aiJ(g.host, `${pid === 'me' ? '对方' : nm(pid)}猜的真相：「${t}」\n对方猜的真相是否说中了汤底的核心（关键点基本说到就算对，不要求字字相同）？没说中但有一部分对时 close 为 true。say 用你的口吻评价一句（25字以内）；没说中时可以暗示还差哪一块，但绝不能直接说出答案。\n输出 JSON：{"ok":false,"close":false,"say":"……"}`, hostCtx(), 200);
+            if (!api.alive() || !g || g.over) return;
             let ok, close, say;
             if (o && typeof o.ok === 'boolean') { ok = o.ok; close = !!o.close; say = String(o.say || '').trim().slice(0, 60); }
             else { const r = localGuess(s, t); ok = r.ok; close = r.close; say = ''; }
             if (!say) say = api.rnd(ok ? L.win : close ? L.close : L.miss);
-            g.log.push({ q: '猜：' + t, a: ok ? '猜中' : close ? '接近' : '不对' });
+            g.log.push({ pid, q: t, g: 1, a: ok ? '猜中' : close ? '接近' : '不对' });
             fillA(row, ok ? '猜中' : close ? '接近' : '不对', ok ? 'a0 big' : close ? 'a3 big' : 'a1 big', say);
-            api.say(say);
+            api.sayAs(g.host, say);
             setBusy(false);
-            if (ok) { finish('win'); return; }
-            setGuessMode(false);
+            if (ok) { g.solver = pid; finish('win'); return; }
+            if (pid === 'me') setGuessMode(false);
             scrollEnd();
         }
 
-        async function peek() {
-            if (!g || g.over || g.busy) return;
-            const b = el.querySelector('[data-sp=peek]');
-            if (!peekArm) {
-                peekArm = 1; b.querySelector('span').textContent = '确定看？'; b.classList.add('arm');
-                clearTimeout(peekTimer);
-                peekTimer = setTimeout(() => { peekArm = 0; if (b.isConnected) { b.querySelector('span').textContent = '看汤底'; b.classList.remove('arm'); } }, 3000);
-                return;
+        /* 角色（猜题的一方）想一步：提问或者猜真相 */
+        async function charMove(pid) {
+            const mine = g.log.filter(x => !x.h).length;
+            const canGuess = mine >= 4;
+            const mustGuess = mine >= 4 && mine % 7 === 6;
+            const o = await aiJ(pid, `你在玩海龟汤，负责猜。根据汤面和已有的问答推理。${mustGuess ? '现在请大胆猜一次完整的真相（type 为 "guess"）。' : canGuess ? '如果你觉得已经想通了，就直接猜完整的真相（type 为 "guess"）；否则' : ''}提一个能用「是/不是」回答的问题，帮助缩小范围，不要重复问过的问题。\n输出 JSON：{"type":"ask","text":"问题或你猜的真相，40字以内"}`,
+                `汤面：${g.s.q}\n${g.log.length ? '已有的问答：\n' + logText(12) : '还没有人提问。'}`, 220);
+            if (!api.alive() || !g || g.over) return null;
+            if (o && typeof o.text === 'string' && o.text.trim().length >= 3) {
+                const type = o.type === 'guess' && canGuess ? 'guess' : 'ask';
+                return { pid, type, text: o.text.trim().replace(/^我猜[：:]?/, '').slice(0, 80) };
             }
-            peekArm = 0; clearTimeout(peekTimer);
-            finish('peek');
-            api.think();
-            const t = await api.ai(`对方放弃了，你揭晓了海龟汤的汤底（${g.s.a}）。用你的口吻说一句，可以小小得意或安慰，20字以内。`, { maxTokens: 80, quiet: true });
-            if (!api.alive()) return;
-            api.say(t || api.rnd(L.peek));
+            /* 兜底：常见问题；问够了就拿答「是」的问题拼一个猜测 */
+            const asked = new Set(g.log.map(x => x.q));
+            const yes = g.log.filter(x => x.a === '是' || x.a === '接近了').map(x => x.q.replace(/[吗？?。]+$/, '').replace(/^(是不是|是|有|和)/, ''));
+            if (canGuess && (mustGuess || Math.random() < 0.18)) {
+                return { pid, type: 'guess', text: yes.length ? '我觉得关键在于：' + yes.slice(-3).join('，') : '主角是在帮别人，只是方式很奇怪' };
+            }
+            const pool = GENQ.filter(q => !asked.has(q));
+            return { pid, type: 'ask', text: api.rnd(pool.length ? pool : GENQ) };
+        }
+        /* 多人合作：其他角色接着问 n 个 */
+        async function othersAsk(n) {
+            if (!g || g.over || g.busy) return;
+            const others = g.guessers.filter(id => id !== 'me');
+            if (!others.length) return;
+            setBusy(true);
+            for (let k = 0; k < n; k++) {
+                const pid = others[g.ci++ % others.length];
+                api.turnP(pid); api.thinkAs(pid);
+                const m = await charMove(pid);
+                if (!m || !g || g.over) return;
+                api.sayAs(pid, m.type === 'guess' ? api.rnd(L.got) : m.text);
+                g.busy = false;
+                if (m.type === 'guess') await guess(pid, m.text); else await ask(pid, m.text);
+                if (!g || g.over) return;
+                setBusy(true);
+            }
+            setBusy(false);
+            el.querySelector('[data-q]')?.focus();
         }
 
+        /* ---------- 你出题：角色轮流提问，你来回答 ---------- */
+        async function hostNext() {
+            if (!g || g.over || g.mode !== 'host') return;
+            if (g.total >= 40) { finish('stump'); return; }
+            const pid = g.guessers[g.ci++ % g.guessers.length];
+            g.pend = { pid };
+            setHostBar('wait');
+            api.turnP(pid); api.thinkAs(pid);
+            const m = await charMove(pid);
+            if (!m || !g || g.over) return;
+            g.pend = m;
+            g.asked[pid] = (g.asked[pid] || 0) + 1; g.total++; seats();
+            g.pend.row = qRow(pid, m.type === 'guess' ? '我猜：' + m.text : m.text, m.type === 'guess');
+            api.sayAs(pid, m.type === 'guess' ? api.rnd(L.got) : m.text);
+            api.turnP('me');
+            setHostBar(m.type);
+        }
+        function hostAns(a) {
+            if (!g || !g.pend || g.pend.type !== 'ask') return;
+            const p = g.pend; g.pend = null;
+            g.log.push({ pid: p.pid, q: p.text, a });
+            const r = aRow('me'); fillA(r, a, STAMP[a], '');
+            later(hostNext, 450);
+            setHostBar('wait');
+        }
+        function hostJudge(j) {
+            if (!g || !g.pend || g.pend.type !== 'guess') return;
+            const p = g.pend; g.pend = null;
+            const lab = j === 'ok' ? '猜中' : j === 'close' ? '接近' : '不对';
+            g.log.push({ pid: p.pid, q: p.text, g: 1, a: lab });
+            const r = aRow('me'); fillA(r, lab, j === 'ok' ? 'a0 big' : j === 'close' ? 'a3 big' : 'a1 big', '');
+            if (j === 'ok') { g.solver = p.pid; finish('caught'); return; }
+            api.sayAs(p.pid, j === 'close' ? '接近了？那我再想想。' : api.rnd(['不对啊……', '可恶，再来。', '好吧，换个思路。']));
+            later(hostNext, 600);
+            setHostBar('wait');
+        }
+        function giveHint() {
+            if (!g || g.over || g.hint >= 3) return;
+            const h = hintsOf(g.s)[g.hint];
+            g.hint++;
+            g.log.push({ h });
+            addRow(`<div class="sp-hint"><span class="sp-tag">提示 ${g.hint} · ${HL[g.hint - 1]}</span><p>${esc(h)}</p></div>`);
+            if (g.mode === 'host') { const b = el.querySelector('[data-sp=givehint]'); if (b) { b.querySelector('em').textContent = 3 - g.hint; b.disabled = g.hint >= 3; } }
+            else {
+                const hn = el.querySelector('[data-hn]'); if (hn) hn.textContent = 3 - g.hint;
+                const b = el.querySelector('[data-sp=hint]'); if (b) b.disabled = g.hint >= 3;
+                api.sayAs(g.host, api.rnd(['给你个提示，别说我偏心。', '好吧，提示一下。', '再给你一点线索。']));
+            }
+        }
+
+        /* 两次确认的按钮（看汤底 / 公布汤底） */
+        function arm(key, b, label) {
+            if (armKey === key) { clearArm(); return true; }
+            clearArm();
+            armKey = key; b.classList.add('arm'); const sp = b.querySelector('span'); sp.dataset.t = sp.textContent; sp.textContent = label;
+            armT = setTimeout(clearArm, 3000);
+            return false;
+        }
+        function clearArm() {
+            clearTimeout(armT); armKey = '';
+            el.querySelectorAll('.sp-act.arm').forEach(b => { b.classList.remove('arm'); const sp = b.querySelector('span'); if (sp && sp.dataset.t) sp.textContent = sp.dataset.t; });
+        }
+        async function peek() {
+            if (!g || g.over || g.busy) return;
+            finish('peek');
+            api.thinkAs(g.host);
+            const t = await api.aiAs(g.host, `大家放弃了，你揭晓了海龟汤的汤底。用你的口吻说一句，可以小小得意或安慰，20字以内。`, { maxTokens: 80, quiet: true, ctx: hostCtx() });
+            if (!api.alive()) return;
+            api.sayAs(g.host, t || api.rnd(L.peek));
+        }
+
+        /* kind: win 猜中 / peek 看汤底 / caught 你出题被猜中 / reveal 你公布汤底 / stump 问满了没人猜中 */
         function finish(kind) {
             const s = g.s;
+            clearArm(); timers.forEach(clearTimeout); timers = [];
             g.over = kind;
-            if (kind === 'win') { st.win++; if (!s.ai && !st.done.includes(s.id)) st.done.push(s.id); }
-            else st.peek++;
+            const youHost = g.mode === 'host';
+            let winners, win, title, res;
+            if (youHost) {
+                st.hostN++;
+                if (kind === 'caught') { winners = [g.solver]; win = false; title = `${nm(g.solver)} 猜中了`; res = `${nm(g.solver)} 猜中`; }
+                else { st.hostKeep++; winners = ['me']; win = true; title = '没人猜中！'; res = '难倒大家'; }
+            } else if (kind === 'win') {
+                st.win++; if (!s.ai && !s.u && !st.done.includes(s.id)) st.done.push(s.id);
+                winners = g.guessers.slice(); win = true;
+                title = g.solver === 'me' ? '猜中了！' : `${nm(g.solver)} 猜中了！`; res = g.solver === 'me' ? '你猜中' : `${nm(g.solver)} 猜中`;
+            } else { st.peek++; winners = [g.host]; win = false; title = '汤底揭晓'; res = '看了汤底'; }
+            st.hist.unshift({ t: s.t, m: MODES[g.mode], h: g.host === 'me' ? '你' : nm(g.host), n: g.total, r: res, ok: youHost ? kind !== 'caught' : kind === 'win', d: Date.now() });
+            st.hist = st.hist.slice(0, 30);
+            st.rot++;
             saveSt();
-            api.turn(null);
+            api.turnP(null);
             el.querySelector('[data-bar]').hidden = true;
             fold(false);
             addRow(`<div class="sp-bottom"><span class="sp-tag dark">汤底</span><p>${esc(s.a)}</p></div>`);
+            const ranking = api.players.map(p => ({ id: p.id, text: p.id === g.host ? '出题人' : p.id === g.solver ? `猜中 · 问了 ${g.asked[p.id] || 0}` : g.guessers.includes(p.id) ? `问了 ${g.asked[p.id] || 0}` : '旁观' }))
+                .sort((a, b) => (winners.includes(b.id) - winners.includes(a.id)));
+            const ns = api.multi ? `下一轮出题：${g.mode === 'host' ? '你' : nm(hostOf(g.mode))}` : '';
             api.result({
-                win: kind === 'win' ? true : false,
-                title: kind === 'win' ? '猜中了！' : '汤底揭晓',
-                sub: `${kind === 'win' ? '' : '这碗没喝明白 · '}一共问了 ${g.asked} 个问题`,
-                html: `<div class="ga-g-soup sp-rs"><span class="sp-tag dark">汤底 · ${esc(s.t)}</span><p>${esc(s.a)}</p></div>`,
-                again: () => { if (last === 'ai') { home(); makeAI(); } else { last = 'bank'; play(bankSoup()); } },
+                win, winners, ranking: api.multi ? ranking : undefined,
+                title,
+                sub: `一共 ${g.total} 问${g.hint ? ` · 提示 ${g.hint}` : ''}`,
+                html: `<div class="ga-g-soup sp-rs"><span class="sp-tag dark">汤底 · ${esc(s.t)}</span><p>${esc(s.a)}</p>${ns ? `<small>${esc(ns)}</small>` : ''}</div>`,
+                again: () => again(g.mode),
                 againText: '再来一碗',
             });
+            if (youHost) {
+                const sp = kind === 'caught' ? g.solver : chars[0].id;
+                api.thinkAs(sp);
+                api.aiAs(sp, kind === 'caught' ? '你在海龟汤里猜中了对方出的题，得意地说一句，20字以内。' : '对方出的海龟汤你们没猜出来，看到汤底后说一句，20字以内。', { maxTokens: 80, quiet: true, ctx: `汤面：${s.q}\n汤底：${s.a}` })
+                    .then(t => { if (api.alive()) api.sayAs(sp, t || api.rnd(kind === 'caught' ? L.solved : L.lost)); });
+            }
+        }
+        function again(mode) {
+            if (mode === 'host') { const s = pickSoup(); if (s) { play(s, 'host'); return; } home(); return; }
+            if (last === 'ai') { home(); makeAI(); } else play(pickSoup() || api.rnd(SOUPS), mode);
+        }
+        function startBank() {
+            last = 'bank';
+            const s = pickSoup();
+            if (!s) { api.toast(cfg.cat === '自制' ? '还没有自制题，先写一碗' : '这个分类没有题'); if (cfg.cat === '自制') writeView(); return; }
+            play(s, cfg.mode);
         }
 
         /* ---------- 事件 ---------- */
         const onClick = e => {
             const tk = e.target.closest('[data-tk]');
             if (tk && g && g.log.length && el.contains(tk)) { fold(!tk.classList.contains('fold')); return; }
+            const ans = e.target.closest('[data-ans]');
+            if (ans && !ans.disabled) { hostAns(ans.dataset.ans); return; }
+            const jd = e.target.closest('[data-judge]');
+            if (jd && !jd.disabled) { hostJudge(jd.dataset.judge); return; }
             const b = e.target.closest('[data-sp]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.sp;
-            if (a === 'ai') makeAI();
-            else if (a === 'bank') { last = 'bank'; play(bankSoup()); }
-            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
+            if (a === 'mode') {
+                const v = b.dataset.v;
+                if (v === 'coop' && chars.length < 2) { api.toast('多人合作要再邀请至少 1 位角色'); api.setup(); return; }
+                cfg.mode = v; saveCfg(); home(true);
+            }
+            else if (a === 'cat') { cfg.cat = b.dataset.v; saveCfg(); home(true); }
+            else if (a === 'ai') makeAI();
+            else if (a === 'bank') startBank();
+            else if (a === 'rules' || a === 'hist') {
+                const r = el.querySelector('[data-rules]'); const was = b.classList.contains('on');
+                el.querySelectorAll('.sp-rule button').forEach(x => x.classList.remove('on'));
+                if (a === 'hist') histView(); else r.innerHTML = `<p>${rulesText(cfg.mode)}</p>`;
+                r.hidden = was; b.classList.toggle('on', !was); if (!was) requestAnimationFrame(() => r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+            }
+            else if (a === 'write') writeView();
+            else if (a === 'back') home(true);
+            else if (a === 'save') saveCustom();
+            else if (a === 'usec') { const s = custom[+b.dataset.i]; if (s) { last = 'bank'; play(s, cfg.mode); } }
+            else if (a === 'delc') { custom.splice(+b.dataset.i, 1); api.store.set('custom', custom); writeView(); }
             else if (a === 'send') submit();
             else if (a === 'guess') { if (g && !g.over && !g.busy) setGuessMode(true); }
             else if (a === 'cancel') { if (g && !g.busy) setGuessMode(false); }
-            else if (a === 'peek') peek();
+            else if (a === 'hint') { if (g && !g.busy) giveHint(); }
+            else if (a === 'givehint') giveHint();
+            else if (a === 'others') othersAsk(Math.min(2, g.guessers.length - 1));
+            else if (a === 'peek') { if (g && !g.over && !g.busy && arm('peek', b, '确定看？')) peek(); }
+            else if (a === 'reveal') { if (g && !g.over && arm('reveal', b, '确定公布？')) finish('reveal'); }
+            else if (a === 'swap') { if (g && !g.started) { st.play--; const s = pickSoup(); if (s) play(s, 'host'); } }
+            else if (a === 'begin') { if (g && !g.started) { g.started = true; fold(true); hostNext(); } }
         };
         el.addEventListener('click', onClick);
         home();
-        return () => { clearTimeout(peekTimer); el.removeEventListener('click', onClick); g = null; };
+        return () => { clearArm(); timers.forEach(clearTimeout); el.removeEventListener('click', onClick); g = null; making = false; };
     },
 });
 })();
@@ -3946,7 +4345,8 @@ GA.reg({
 window.__GA_IDIOM={"sy":"a ai aing an ang ao ba bai ban bang bao bei ben beng bi bia bian biao bie bin bing bo boo bu ca cai can cang cao ce cen ceng cha chai chan chang chao che chen cheng chi chong chou chu chuai chuan chuang chui chun chuo ci cong cou cu cuan cui cun cuo da dai dan dang dao de deng di dian diao die ding diu dong dou du duan dui dun duo duu e eer en er fa fan fang fe fei fen feng fo fou fu ga gai gan gang gao ge gei gen geng gong gou gu gua guai guan guang guen gui gun guo ha hai han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo i j ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun kai kan kang kao ke ken keng kong kou ku kua kuai kuan kuang kui kun kuo la lai lan lang lao laun le lei leng li lian liang liao lie lin ling liu long lou lu luan lue lun luo ma mai man mang mao mei men meng mi mian miao mie min ming miu mo mou mu na nai nan nang nao ne nei neng ni nian niang niao nie ning niu nong nou nu nuan nue nuo ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun ran rang rao re ren reng ri rong roo rou ru ruan rui run ruo sa sai san sang sao se sen seng sh sha shai shan shang shao she shen sheng shi shou shu shua shuai shuan shuang shui shun shuo si song sou su suan sui sun suo ta tai tan tang tao te teng ti tian tiao tie ting tong tou tu tuan tui tun tuo wa wai wan wang wei wen weng wo wu xhi xi xia xian xiang xiao xie xin xing xiong xiu xu xua xuan xue xun ya yan yang yao ye yen yi yie yin ying yong you yu yuan yue yun za zai zan zang zao ze zei zen zeng zh zha zhai zhan zhang zhao zhe zhen zheng zhi zhong zhou zhu zhua zhuai zhuan zhuang zhui zhun zhuo zi zong zou zu zuan zui zun zuo","w":"坚定不移随时随地全力以赴丰富多彩余波未平脱颖而出实事求是一如既往众所周知一年一度因地制宜千方百计息息相关层出不穷引人注目当务之急滥用职权深入人心见义勇为敲诈勒索名不虚传来之不易名副其实下落不明坚持不懈源源不断络绎不绝弄虚作假不可思议不正之风小心翼翼长治久安如火如荼不折不扣后顾之忧纸醉金迷力所能及供不应求一目了然显而易见持之以恒成千上万大街小巷可想而知安居乐业齐心协力得天独厚一见钟情艰苦奋斗全心全意独一无二不约而同紧锣密鼓五花八门一应俱全应运而生与众不同触目惊心屡见不鲜无独有偶行之有效不知不觉大势所趋千家万户心有余悸不得而知前所未有迫不及待雪上加霜迫在眉睫此起彼伏脚踏实地意想不到错综复杂无可厚非源远流长举一反三循序渐进不遗余力不言而喻讨价还价深恶痛绝三位一体截然不同记忆犹新喜闻乐见家喻户晓日新月异取而代之莫名其妙名列前茅排忧解难各式各样玩忽职守任重道远奋发有为举足轻重比比皆是卓有成效落地生根势在必行史无前例理所当然耳熟能详由来已久一模一样厉行节约恶性循环铤而走险举世瞩目再接再厉足不出户翻天覆地非同寻常挨家挨户不翼而飞参差不齐水涨船高沸沸扬扬先发制人轩然大波土生土长出人意料统筹兼顾明察暗访刻不容缓融为一体焕然一新以身作则潜移默化风口浪尖有条不紊归根结底发扬光大旗帜鲜明万无一失可见一斑一视同仁相辅相成淋漓尽致耳目一新不了了之热火朝天有目共睹久而久之视而不见自强不息以权谋私继往开来赞不绝口义不容辞未雨绸缪一举一动绳之以法尽如人意有所作为对症下药出谋划策四面八方首当其冲马不停蹄不以为然必由之路所作所为一蹴而就人满为患身体力行精益求精大吃一惊竭尽全力拭目以待无家可归哭笑不得铺张浪费不知所措座无虚席可乘之机琳琅满目卷土重来铺天盖地理直气壮面目全非忧心忡忡在所难免燃眉之急不绝于耳津津乐道立竿见影议论纷纷与日俱增衣食住行急功近利根深蒂固博大精深大有可为轰轰烈烈惊心动魄不亦乐乎何去何从独立自主相得益彰取信于民耐人寻味别开生面水泄不通接二连三无能为力难以为继陷入僵局感同身受不知去向匪夷所思背道而驰难以置信拳打脚踢一帆风顺掉以轻心畅所欲言习以为常漏洞百出出乎意料一脉相承当之无愧肆无忌惮寥寥无几顺藤摸瓜助人为乐欢聚一堂泪流满面接踵而至直言不讳义无反顾力不从心遍地开花慕名而来纷至沓来兴致勃勃家常便饭措手不及心急如焚一席之地栩栩如生眼花缭乱雪中送炭得不偿失安然无恙深入浅出自始至终捉襟见肘拒之门外望而却步默默无闻顺理成章难能可贵来龙去脉不谋而合如出一辙提心吊胆徇私舞弊一无所知锲而不舍别有用心大打出手同舟共济雨后春笋兢兢业业泣不成声无人问津应有尽有引以为戒异军突起波澜壮阔无可奈何归根到底品学兼优司空见惯推波助澜微乎其微相提并论束手无策信以为真死灰复燃苦不堪言争分夺秒集思广益蛮不讲理自力更生有的放矢严阵以待建功立业人山人海溃不成军国计民生年事已高绿水青山半壁江山求同存异蛛丝马迹鱼龙混杂扑朔迷离熙熙攘攘一技之长大江南北屈指可数交相辉映公之于众一拍即合絮絮叨叨一丝不苟相依为命微不足道大有作为良莠不齐令人瞩目迎刃而解从天而降不合时宜现身说法新陈代谢声势浩大高高在上合情合理量力而行不切实际针锋相对责无旁贷高瞻远瞩千千万万明目张胆连锁反应适得其反摇身一变跃跃欲试聚精会神承前启后杯水车薪一网打尽开花结果慷慨解囊素不相识长此以往无可争辩格格不入蔚然成风生机勃勃吃苦耐劳昏迷不醒金字招牌大相径庭堂而皇之如数家珍争先恐后浓墨重彩大刀阔斧惊慌失措所剩无几高官厚禄一心一意井然有序一波三折形迹可疑炙手可热身临其境二话不说流连忘返热泪盈眶销声匿迹打击报复尽心尽力一以贯之恍然大悟置之不理轻而易举人来人往青山绿水齐头并进一筹莫展百花齐放各执一词志同道合绞尽脑汁首屈一指水到渠成物美价廉众说纷纭各自为政语重心长德才兼备乐此不疲方兴未艾五颜六色无动于衷锦上添花荒淫无度推陈出新畅通无阻独树一帜省吃俭用无济于事情不自禁不足为奇忍无可忍埋头苦干郁郁葱葱事半功倍不省人事分门别类别出心裁明明白白热情洋溢大张旗鼓防不胜防惊魂未定蒙混过关错落有致一点一滴入不敷出我行我素深思熟虑趋之若鹜无微不至溢于言表车水马龙同心同德无所适从变本加厉壮士断腕雄心勃勃崭露头角以点带面学以致用心中有数五湖四海审时度势不择手段大起大落不厌其烦一针见血四通八达不可开交春暖花开天经地义悬而未决一言不发蜂拥而至扬长而去水落石出大开眼界载歌载舞子虚乌有了如指掌历历在目徇私枉法风云变幻公正廉洁茁壮成长千丝万缕奋不顾身轻描淡写不解之缘有意无意顾名思义有声有色流离失所诸如此类一清二楚众志成城救死扶伤梦寐以求逍遥法外按捺不住信誓旦旦不计其数缺一不可脱胎换骨真心实意对簿公堂不辱使命狂风暴雨日复一日白发苍苍山清水秀随心所欲浩浩荡荡不堪设想叹为观止不由自主天下第一如愿以偿取长补短所见所闻近在咫尺一言一行惨不忍睹一无所获既得利益呼之欲出一厢情愿黄金时代无与伦比无中生有轰动一时街头巷尾掷地有声戛然而止念念不忘偷工减料津津有味改头换面据为己有大同小异刮目相看令人发指目瞪口呆三三两两雷厉风行风雨无阻江郎才尽美轮美奂货真价实三令五申和睦相处感慨万千拾金不昧因人而异一纸空文双管齐下脱口而出曾几何时逃之夭夭心甘情愿一朝一夕倾家荡产有利可图证据确凿万众一心古色古香刻骨铭心东窗事发开门见山蒸蒸日上艰苦卓绝承上启下振奋人心风起云涌乱七八糟浑身解数一意孤行大有人在年复一年水土不服绝无仅有奄奄一息生生不息从头到尾迫不得已公平合理独善其身恰到好处一触即发说三道四不胜枚举各抒己见意味深长聪明才智生死存亡蠢蠢欲动摇摇欲坠世外桃源滔滔不绝欣欣向荣添砖加瓦相差无几来势汹汹有朝一日疑难杂症指日可待每况愈下精打细算真知灼见遥遥无期代代相传勇往直前好景不长另辟蹊径朝气蓬勃见怪不怪一劳永逸目不暇接热气腾腾脍炙人口无所事事甚嚣尘上时不我待打成一片一成不变怀恨在心总而言之支支吾吾艰苦创业不务正业身无分文别具一格治病救人岌岌可危丰功伟绩他山之石避重就轻按部就班急转直下一举两得兴高采烈同心协力侃侃而谈恼羞成怒天壤之别咄咄逼人千篇一律寸步难行嘘寒问暖不失时机直截了当白手起家人去楼空置若罔闻瞠目结舌长途跋涉有说有笑严于律己群策群力前车之鉴一拥而上违法乱纪大政方针痛定思痛始终如一数不胜数啼笑皆非不闻不问不相上下自给自足有生之年打草惊蛇守望相助鼓舞人心三五成群铿锵有力接踵而来赏心悦目夜以继日起早贪黑爱不释手手足无措一分为二不可多得喜出望外口口相传只争朝夕气喘吁吁猝不及防不甘示弱亡羊补牢意气风发摩拳擦掌喜怒哀乐千差万别酸甜苦辣惟妙惟肖自相矛盾中流砥柱真相大白早出晚归繁荣昌盛异口同声喜气洋洋大是大非自食其力言传身教浴血奋战大惊小怪转危为安见缝插针平易近人古今中外怨声载道人声鼎沸千里迢迢融会贯通整装待发得心应手守土有责破口大骂不可磨灭永无止境犹豫不决火眼金睛袖手旁观苦口婆心游刃有余始终不渝发家致富耿耿于怀油然而生害群之马权宜之计背井离乡支离破碎皆大欢喜大名鼎鼎合二为一风吹草动依依不舍秋高气爽挺身而出掩人耳目姗姗来迟实至名归事与愿违翩翩起舞名目繁多凤毛麟角忍气吞声耳濡目染天伦之乐一气呵成千载难逢满目疮痍堆积如山一无所有追根溯源精神抖擞人心惶惶朝夕相处当仁不让不依不饶设身处地名胜古迹焦头烂额无缘无故日积月累旷日持久不胫而走忍俊不禁成群结队接连不断无稽之谈债台高筑因材施教居安思危手忙脚乱轻重缓急应接不暇矢志不渝触手可及发人深省破门而入异曲同工自言自语左邻右舍乐在其中以身试法养家糊口众矢之的心平气和若隐若现繁荣富强哗众取宠纵横交错空穴来风叫苦不迭因势利导德高望重舆论哗然有恃无恐人命关天气势磅礴昙花一现息事宁人日日夜夜荡然无存欢欣鼓舞惊天动地艰难险阻险象环生数一数二切身体会以假乱真风风雨雨天寒地冻负债累累任劳任怨走投无路令行禁止重蹈覆辙无时无刻成家立业炎黄子孙剑拔弩张将心比心大手大脚一览无余为所欲为名正言顺纸上谈兵川流不息夜深人静美不胜收善始善终枝繁叶茂意料之外斩钉截铁风云人物大有裨益防微杜渐无影无踪举手之劳中西合璧走马上任拍手称快小心谨慎海纳百川来历不明汗流浃背七嘴八舌本末倒置不顾一切混淆视听热血沸腾左右为难风平浪静如履薄冰先天不足招摇撞骗解疑释惑不速之客心服口服东拼西凑一落千丈原原本本火上浇油就事论事没完没了劳民伤财危言耸听天马行空煞费苦心自欺欺人讳莫如深断章取义五彩缤纷进退两难改过自新一口咬定急于求成严惩不贷疲惫不堪百折不挠一家老小大显身手头破血流浑水摸鱼不容置疑孜孜不倦长久之计闻名遐迩千辛万苦指手画脚赫赫有名灭顶之灾如影随形风调雨顺无所作为茶余饭后痛哭流涕高屋建瓴走马观花步调一致蒙在鼓里屡教不改歪风邪气失之交臂漫天要价平心而论不在话下担惊受怕约定俗成廉洁奉公果不其然晴天霹雳正本清源不负众望瞬息万变不可逾越靠天吃饭语焉不详悲痛欲绝前赴后继翻山越岭临危受命忐忑不安不拘一格有机可乘漫山遍野赞叹不已而立之年不假思索不屈不挠潸然泪下礼尚往来条条框框灵机一动引人入胜若无其事熟视无睹骇人听闻趋利避害供过于求交口称赞精力充沛冠冕堂皇分道扬镳荷枪实弹老生常谈彻头彻尾活灵活现安身立命风雨同舟游手好闲心灰意冷耸人听闻网开一面精兵强将电闪雷鸣星罗棋布谈何容易三缄其口众目睽睽混为一谈不能自拔多才多艺不欢而散井井有条鳞次栉比自以为是腾空而起不动声色稳扎稳打似曾相识空空如也危在旦夕开诚布公可歌可泣口诛笔伐釜底抽薪口口声声举世闻名光明正大一门心思不一而足文山会海德艺双馨顾全大局能上能下胆战心惊坚韧不拔起死回生全神贯注死里逃生一马当先平安无事厚积薄发无理取闹当机立断八方支援深情厚谊名存实亡如释重负雷打不动一望无际与世隔绝门可罗雀大摇大摆将信将疑勤勤恳恳心旷神怡柴米油盐心照不宣半途而废半信半疑无计可施轻装上阵一塌糊涂震撼人心后来居上并驾齐驱不时之需自告奋勇东山再起锒铛入狱轻车简从通力合作石沉大海隐姓埋名愤愤不平一鼓作气心安理得千头万绪冰天雪地后起之秀谨言慎行时过境迁必争之地唯利是图居高临下事无巨细无孔不入势不可挡烟消云散席地而坐豁然开朗义愤填膺不进则退身先士卒一概而论敷衍了事高枕无忧巧立名目万不得已震耳欲聋今非昔比拉帮结派无忧无虑手舞足蹈千呼万唤各取所需遥遥领先杳无音信相濡以沫先入为主横七竖八痛心疾首千军万马可有可无化整为零阳奉阴违沉默寡言你追我赶顺手牵羊渐入佳境听之任之束手就擒心无旁骛以防万一振聋发聩杳无音讯情有可原尽力而为投机取巧小题大做约法三章不屑一顾自圆其说人尽其才迎来送往财大气粗从容应对随波逐流望子成龙鸡毛蒜皮肃然起敬公平交易束之高阁因噎废食另起炉灶打破常规饮食起居青黄不接面面俱到天涯海角语无伦次箭在弦上朗朗上口舍近求远置身事外鞠躬尽瘁活蹦乱跳不寒而栗明辨是非言简意赅鸟语花香避而不谈头头是道安营扎寨风尘仆仆前无古人无可非议无所不能筋疲力尽一来二去张灯结彩一哄而上不由分说难以预料酣畅淋漓南辕北辙自由自在风风火火冒名顶替保家卫国年富力强不义之财事出有因见死不救模棱两可中饱私囊三天两头一贫如洗没日没夜见贤思齐戒备森严千奇百怪麻痹大意满载而归至高无上一草一木扬长避短同甘共苦铜墙铁壁孜孜以求抱头痛哭移风易俗独具匠心追悔莫及久负盛名冷嘲热讽泛滥成灾横冲直撞沾沾自喜有血有肉争奇斗艳精神恍惚盘根错节大兴土木老泪纵横雄心壮志瞒天过海丧心病狂目不转睛相安无事和而不同乐善好施快马加鞭人心向背无关紧要入土为安峰回路转闻所未闻手无寸铁据理力争不虚此行漏网之鱼乘风破浪出类拔萃有求必应挖空心思暴露无遗价廉物美千疮百孔矢口否认嗤之以鼻春意盎然原封不动无可比拟三番五次登高望远板上钉钉杞人忧天心满意足无所不在举手投足动荡不安东张西望三足鼎立物归原主不远万里空中楼阁家长里短通宵达旦一掷千金言之凿凿挥汗如雨天衣无缝如鱼得水僧多粥少互相推诿本来面目来者不拒欣喜若狂呕心沥血精耕细作汗马功劳稍纵即逝远见卓识千钧一发不攻自破奋发图强运筹帷幄同归于尽声情并茂喜笑颜开就地取材谈笑风生一本正经按兵不动真刀真枪春风化雨天罗地网摩肩接踵飞来横祸胸有成竹花样翻新依山傍水虎视眈眈万事大吉萎靡不振独占鳌头古往今来舍己救人欲罢不能敲锣打鼓穷凶极恶化险为夷休戚与共相映成趣按图索骥不偏不倚穿针引线闭门造车迎头赶上入乡随俗不堪一击有识之士出尔反尔如痴如醉天翻地覆毁于一旦只言片语仁人志士不期而遇疲于奔命放眼世界妙趣横生气势汹汹大海捞针似是而非差强人意含辛茹苦风华正茂贪赃枉法招兵买马披荆斩棘风雨飘摇殚精竭虑尽善尽美跃然纸上豪言壮语以偏概全前功尽弃重操旧业诗情画意各自为战鬼鬼祟祟扪心自问用心良苦恰如其分经久不息千姿百态步履蹒跚休养生息风靡一时不明不白重男轻女唇枪舌剑家破人亡东倒西歪行色匆匆十全十美包罗万象不劳而获百感交集互通有无国泰民安西装革履百年不遇扶危济困和衷共济纹丝不动人才辈出艰难困苦步履维艰付之一炬众望所归一干二净一走了之红白喜事同仇敌忾粗制滥造崇山峻岭回味无穷不近人情生死未卜敬而远之不紧不慢励精图治知法犯法颠倒黑白门庭若市两败俱伤开阔眼界劳逸结合心血来潮洁身自好盛况空前动之以情十有八九偷梁换柱传为佳话灰头土脸信手拈来偃旗息鼓大获全胜患难与共守株待兔全军覆没忙忙碌碌浮想联翩慷慨激昂安家落户真情实感形影不离湖光山色问心无愧长年累月乍暖还寒多管闲事后继有人踌躇满志背水一战天南海北花花绿绿一语道破拨乱反正苦心经营雾里看花科班出身振振有词声泪俱下看家本领不辞而别敷衍塞责一蹶不振放任自流只字不提趁热打铁东躲西藏痛不欲生风和日丽万里长城周而复始一往无前乘胜追击煞有介事温文尔雅夺眶而出内忧外患一锤定音操之过急心潮澎湃翻来覆去斤斤计较吉祥如意积劳成疾甜言蜜语漠不关心大声疾呼杂乱无章临危不惧奋起直追顶天立地一鸣惊人一盘散沙道听途说不管不顾言行一致两全其美以讹传讹是非曲直如意算盘兴风作浪一生一世风吹日晒一尘不染胆大妄为百家争鸣功亏一篑前因后果不置可否富丽堂皇专心致志轻举妄动一丝一毫顾此失彼于事无补粉墨登场千变万化重见天日无法无天大错特错颗粒无收不以为意坐立不安花言巧语心惊胆战势均力敌气急败坏留有余地标新立异步步为营积重难返喃喃自语表面文章一字一句游山玩水自暴自弃有心无力不得人心囤积居奇一知半解绚丽多彩明知故犯花团锦簇情真意切灵丹妙药毛骨悚然名不副实浑然一体左顾右盼欢天喜地像模像样海阔天空受制于人扼腕叹息独当一面心惊肉跳危机四伏如法炮制彬彬有礼异想天开源头活水不远千里固步自封为人师表弥留之际如日中天物尽其用一语中的大快人心屡试不爽面红耳赤迥然不同难言之隐泾渭分明大浪淘沙三六九等华而不实扣人心弦大失所望破烂不堪不可告人驾轻就熟心领神会你死我活一衣带水恋恋不舍遍体鳞伤忽冷忽热神采奕奕翻箱倒柜干净利落独断专行处心积虑切中要害朴实无华和蔼可亲地广人稀后悔莫及乘虚而入四分五裂英姿飒爽望尘莫及阴差阳错谦虚谨慎出其不意虎头蛇尾蜻蜓点水抽丝剥茧分崩离析千山万水并行不悖奔走相告有问必答铁证如山量体裁衣狂轰滥炸完璧归赵无可奉告不可动摇软硬兼施疏而不漏闷闷不乐急中生智监守自盗心心相印人杰地灵身不由己不堪回首生老病死捷报频传粗心大意开宗明义瓢泼大雨感人肺腑任人唯亲惴惴不安沁人心脾言外之意昏昏欲睡无精打采不出所料行云流水一穷二白无所畏惧出人头地无所顾忌切肤之痛赤子之心大功告成拍案叫绝扬眉吐气举国上下得过且过趁火打劫乌烟瘴气见仁见智寸步不离风光旖旎有口皆碑各得其所不痛不痒济济一堂返璞归真不慌不忙利欲熏心才华横溢既成事实为国捐躯平起平坐称心如意各有千秋叱咤风云不知所终胡说八道一反常态雁过拔毛毅然决然打抱不平颐养天年怦然心动呼风唤雨绘声绘色适可而止漫不经心艰苦朴素隐隐约约金碧辉煌先睹为快功成名就言谈举止闻风而动掩耳盗铃家徒四壁枪林弹雨如虎添翼价值连城见势不妙以儆效尤不伦不类身败名裂波光粼粼旁若无人轻车熟路节衣缩食默不作声肝胆相照尽心竭力兼容并蓄无懈可击行家里手延年益寿夸大其词伤筋动骨跋山涉水前仆后继攻城略地负隅顽抗捕风捉影越俎代庖文人墨客好吃懒做祸不单行莫衷一是无拘无束牢不可破指名道姓坚如磐石艰难曲折人云亦云悬崖勒马雨过天晴一举成名变幻莫测与人为善激浊扬清灯火辉煌光天化日人心所向七零八落沧海桑田令人作呕风雨交加心力衰竭回心转意望而生畏一无是处养儿防老出言不逊光明磊落惨绝人寰化为乌有万家灯火煽风点火力挽狂澜荡气回肠赤身裸体诚心诚意矫枉过正大气磅礴名噪一时苍白无力相亲相爱神清气爽妙语连珠慌慌张张姹紫嫣红吞吞吐吐见多识广如临大敌有备无患百废待兴大雨倾盆独辟蹊径胡言乱语催人泪下积少成多心力交瘁一己之私初出茅庐大大咧咧浑然天成真心诚意南来北往多如牛毛心急火燎颠沛流离逆水行舟慌不择路发号施令投其所好故伎重演照本宣科移花接木人人自危共商国是单枪匹马在天之灵声嘶力竭多此一举鱼目混珠老实巴交舟车劳顿稀奇古怪不堪入目愁眉不展百年大计细枝末节一窍不通落荒而逃和盘托出美中不足不甘寂寞狭路相逢饮水思源绰绰有余战火纷飞名利双收思前想后大庭广众精疲力竭人人皆知幸灾乐祸两袖清风答非所问简明扼要一事无成相形见绌惊涛骇浪麻木不仁觥筹交错舍生忘死寿终正寝拔苗助长除恶务尽风驰电掣妄自菲薄毫不讳言自生自灭有板有眼议论风生孤立无援沆瀣一气喋喋不休念念有词弄巧成拙人财两空亭台楼阁亲密无间终身大事坚不可摧天花乱坠风吹雨打异乎寻常千言万语亦步亦趋惩前毖后扶老携幼攻守同盟白雪皑皑充耳不闻青梅竹马安于现状一针一线大好河山人才济济咎由自取高人一等藏污纳垢上行下效口干舌燥灯红酒绿能说会道所向披靡招架不住自觉自愿嗷嗷待哺砸锅卖铁厚德载物闪烁其词神通广大风餐露宿大风大浪细水长流喜上眉梢了然于胸判若两人关门大吉火冒三丈胡作非为街谈巷议年逾古稀筚路蓝缕自作主张过街老鼠天南地北坑蒙拐骗高不可攀酒足饭饱啧啧称赞怒不可遏头晕目眩夕阳西下残缺不全引经据典花花公子饮鸩止渴滥竽充数有名无实五谷丰登若有所思号啕大哭坐而论道真才实学无足轻重雅俗共赏拥政爱民泪如雨下怒气冲冲独到之处下不为例任人唯贤左右逢源如获至宝论资排辈无伤大雅泥沙俱下感天动地欲言又止事不关己精美绝伦衣衫褴褛一扫而空排山倒海九牛一毛灰飞烟灭一团和气推心置腹鬼斧神工永垂不朽无穷无尽墨守成规惊弓之鸟波涛汹涌孤注一掷血流如注毛遂自荐大动干戈水乳交融繁花似锦人浮于事开天辟地柳暗花明饥肠辘辘手下留情谨小慎微过犹不及大肆宣传蝇头小利口耳相传众口难调晕头转向走南闯北不可理喻殊途同归窃窃私语其貌不扬求贤若渴蜂拥而上摇旗呐喊各有所长人情世故半身不遂秘而不宣借题发挥朝令夕改改弦更张怨天尤人循规蹈矩家家户户当头一棒哄堂大笑传宗接代完美无缺金榜题名黯然失色救亡图存虚张声势博采众长招摇过市大而化之事倍功半不可收拾心灵手巧愚公移山水深火热一扫而光无依无靠花甲之年一念之差抛头露面打退堂鼓以牙还牙两手空空刚正不阿哑口无言宾至如归忙里偷闲发人深思无所不包一臂之力裹足不前知难而退神情恍惚三言两语心不在焉隔靴搔痒昭然若揭肺腑之言惺惺相惜从容不迫铁面无私悲欢离合山珍海味孤军奋战深山老林东奔西跑文质彬彬顶礼膜拜一丝不挂头疼脑热天下为公里应外合一见如故路见不平大发雷霆狼吞虎咽执迷不悟待人接物洗心革面同病相怜不治之症神采飞扬衣食父母舍我其谁言过其实势如破竹反目成仇知己知彼咬牙切齿以理服人大惊失色纷纷扬扬万马奔腾赤手空拳生死关头韬光养晦意气用事废寝忘食身经百战分内之事点睛之笔怒火中烧素未谋面风声鹤唳自立门户光彩夺目病入膏肓满不在乎愁眉苦脸百里挑一有利有弊一览无遗多多益善昏昏沉沉好大喜功妻离子散巧夺天工守口如瓶如坐针毡循循善诱张冠李戴无声无息患得患失政出多门悠然自得自作聪明受宠若惊唇齿相依娇生惯养平淡无奇八仙过海五光十色与世长辞正襟危坐尽人皆知繁文缛节吹毛求疵暗度陈仓克己奉公遮天蔽日大千世界倒行逆施因循守旧一面之词滴水不漏非此即彼万人空巷兼收并蓄不同凡响生死攸关垂涎欲滴瞻前顾后推而广之自投罗网高风亮节扶摇直上平分秋色一诺千金自行其是顾虑重重窗明几净开源节流唉声叹气量入为出随行就市一飞冲天因小失大落叶归根分秒必争面面相觑屡战屡败深更半夜坐以待毙视若无睹巍然屹立鸦雀无声亭亭玉立以小见大去伪存真短兵相接琴棋书画兴师动众千夫所指风云突变如饥似渴有气无力广开言路威风凛凛百年之后四脚朝天见利忘义捧腹大笑不胜其烦出生入死休戚相关各就各位炉火纯青浅尝辄止身强力壮五脏六腑贪官污吏破釜沉舟好逸恶劳罪有应得年轻力壮三十而立举棋不定郁郁寡欢纠缠不清吞云吐雾明哲保身抛砖引玉双喜临门大红大紫历久弥坚望眼欲穿捷足先登出于无奈鞭长莫及平心静气含苞待放如梦初醒谢天谢地称兄道弟马到成功骨瘦如柴辗转反侧千锤百炼春寒料峭归心似箭痛改前非四面楚歌生离死别良师益友后继无人蓬头垢面土崩瓦解在所不惜化为泡影上下一心杀人灭口不苟言笑垂头丧气眼疾手快海市蜃楼好高骛远一笑了之气壮山河非同小可笑逐颜开为非作歹言犹在耳高谈阔论素昧平生由浅入深讳疾忌医知易行难信口开河十字路口旗鼓相当装聋作哑分庭抗礼门当户对劈头盖脸无价之宝忍辱负重政通人和唾手可得乔装打扮峥嵘岁月天网恢恢高山流水言听计从不声不响春光明媚自私自利付诸东流心烦意乱快人快语画龙点睛胡思乱想歪门邪道引火烧身竭泽而渔弱肉强食寸草不生明争暗斗私相授受堂堂正正治国安邦同流合污畅行无阻立足之地凶多吉少一文不值逐字逐句万象更新费尽心机铩羽而归从中渔利微言大义眉飞色舞做贼心虚连绵不断匹夫有责重于泰山视死如归不怀好意入木三分忘乎所以扫地出门老调重弹授业解惑一股脑儿多事之秋短小精悍碌碌无为痴人说梦无关痛痒劫后余生抑扬顿挫不可限量掌上明珠大处着眼岿然不动水漫金山牵肠挂肚登峰造极度日如年浩如烟海大公无私别有洞天变化多端霸王别姬字正腔圆天旋地转防患未然九死一生惊世骇俗药到病除曲径通幽半路出家芸芸众生反复推敲生龙活虎登堂入室一马平川踉踉跄跄大难不死一本万利心悦诚服人间天堂野心勃勃斗志昂扬假公济私春华秋实后患无穷独来独往不可偏废阳春白雪旁征博引一年半载饥寒交迫欺上瞒下骑虎难下装模作样举目无亲挥金如土畏首畏尾无地自容投桃报李原形毕露眼高手低断壁残垣天之骄子欲盖弥彰栋梁之才肆意妄为强词夺理不二法门损人利己厚此薄彼内外交困以邻为壑郑重其事光怪陆离恶意中伤天上人间精诚团结夙夜在公访贫问苦有生力量过目不忘喧宾夺主病从口入懵懵懂懂旧病复发深谋远虑花好月圆不知所云交头接耳出神入化强加于人春风得意颐指气使陈词滥调东奔西走穷困潦倒不可一世神乎其神抚今追昔长袖善舞表里如一寅吃卯粮例行公事寒冬腊月刨根问底自得其乐捏一把汗六神无主躲躲闪闪半夜三更冷眼旁观勃然大怒先声夺人人多势众天长地久先斩后奏力排众议穷途末路机不可失听天由命戒骄戒躁得寸进尺草木皆兵养老送终众口一词从长计议得意之作说一不二回天乏术头晕眼花地大物博慎终追远笑容可掬功德无量虚无缥缈官官相护四平八稳有生以来善罢甘休开疆拓土金蝉脱壳大言不惭天真烂漫山穷水尽软弱无力丰衣足食荒无人烟概莫能外爱莫能助忧国忧民咄咄怪事璀璨夺目暴风骤雨说来说去感激不尽血雨腥风始作俑者张牙舞爪丧尽天良望闻问切自不待言崇洋媚外升官发财平白无故兼容并包心神不宁不冷不热勉为其难日夜兼程连篇累牍纵横捭阖扶正祛邪舍本逐末贪得无厌深居简出浑浑噩噩另眼相看酩酊大醉沽名钓誉反复无常鹤立鸡群求之不得当头棒喝比翼齐飞飞黄腾达百尺竿头惶恐不安知难而进口出狂言杀鸡取卵蜂拥而来哭哭啼啼盛极一时误打误撞婀娜多姿死去活来经年累月齐心合力耳闻目睹驰名中外嫌贫爱富宁缺毋滥心向往之心事重重付之东流恨之入骨弱不禁风悔不当初高朋满座身怀六甲知足常乐睡眼惺忪古为今用鼻青脸肿言行不一绿草如茵摇头晃脑各个击破长篇大论落井下石步步高升各行其是顺水推舟匠心独运乱作一团从头至尾左思右想点石成金群龙无首近亲繁殖命中注定风花雪月一败涂地混淆是非雍容华贵刀光剑影死于非命大雨滂沱无以复加百无聊赖改名换姓精疲力尽夸夸其谈大权在握一线生机正大光明长驱直入怡然自得利令智昏垂涎三尺节外生枝情投意合黯然神伤显山露水龙凤呈祥衣锦还乡兵戎相见深仇大恨声名狼藉严丝合缝仗义执言依然如故血气方刚对答如流勤学苦练雕梁画栋妇孺皆知举重若轻知无不言待价而沽言之有物义正词严迷途知返变化无常高耸入云一呼百应逢山开路退避三舍人文荟萃苦中作乐从善如流卧薪尝胆生搬硬套非亲非故昂首挺胸鬼使神差叫苦连天大势已去无奇不有百年树人戮力同心开国元勋不卑不亢流言蜚语委曲求全选贤任能居心叵测有志之士小恩小惠挑拨离间别具匠心慢条斯理革故鼎新谆谆教导罪大恶极万念俱灰装点门面坐享其成平步青云音容笑貌诚惶诚恐达官贵人奇形怪状黑灯瞎火打得火热秋后算账狼狈不堪披星戴月街坊邻里民不聊生依依惜别相见恨晚贼喊捉贼一日千里促膝谈心花天酒地寡不敌众杀一儆百近水楼台深入骨髓一板一眼目无法纪望其项背为非作恶唯我独尊反躬自省评头论足重整旗鼓物是人非草长莺飞奋笔疾书体无完肤大放厥词刚柔相济万紫千红弹丸之地心驰神往体贴入微毁誉参半心浮气躁好说歹说深得人心一笔勾销劫富济贫察言观色令人神往鼓鼓囊囊不毛之地将错就错魂牵梦萦拿手好戏自知之明字斟句酌嬉笑怒骂一箭双雕群雄逐鹿为期不远急不可耐高歌猛进不辞劳苦同日而语硕果仅存饱经沧桑倒背如流勾心斗角油盐酱醋英雄本色包打天下和风细雨以防不测年近古稀夺门而出一见倾心不着边际出乎预料炯炯有神虚位以待养尊处优徒劳无功闻风丧胆耀武扬威贪污腐化故弄玄虚兼而有之上下其手一面之缘镜花水月事在人为十万火急聪明伶俐聚沙成塔深不可测牢骚满腹清水衙门心花怒放尸位素餐七手八脚添油加醋巧取豪夺开路先锋雷电交加珠联璧合坐吃山空口若悬河风度翩翩一哄而散如鲠在喉出奇制胜大义凛然一唱一和逆来顺受小巧玲珑暴跳如雷云淡风轻曲高和寡传经送宝改弦易辙牵强附会从轻发落满腔热忱消极怠工气焰嚣张先知先觉飞檐走壁易如反掌一笑置之展翅高飞马首是瞻连绵不绝惨淡经营连绵起伏严刑峻法人所共知一五一十路人皆知咬文嚼字触景生情抱残守缺桀骜不驯万劫不复粉身碎骨上天入地原来如此好事多磨锱铢必较伤天害理惹是生非钻牛角尖背信弃义白头偕老赤膊上阵成双成对大义灭亲发财致富寄人篱下各色人等一路平安滴水穿石大有文章死而后已源源不绝过从甚密日以继夜求全责备寸步不让投石问路根深叶茂灭绝人性功成身退如雷贯耳舍己为人穷乡僻壤普天同庆马马虎虎旁敲侧击先见之明倒打一耙谈天说地无事生非骄傲自满力争上游心如刀绞拖泥带水离经叛道吃哑巴亏用之不竭奇装异服春回大地插科打诨推己及人将计就计无可置疑强人所难分文不取引狼入室心狠手辣若即若离不分彼此南征北战以退为进不拘小节死心塌地汹涌澎湃真枪实弹温情脉脉损公肥私贻笑大方摇头叹息优哉游哉天生丽质贤妻良母斯文扫地敢作敢为粗茶淡饭以身殉职趁虚而入缩手缩脚死而复生糖衣炮弹安安稳稳汗牛充栋出谋献策望洋兴叹蹑手蹑脚礼仪之邦熟门熟路鱼水深情亡国灭种醍醐灌顶气象万千嫉恶如仇盛气凌人多灾多难七上八下投鼠忌器安分守己男女老少首善之区民怨沸腾健步如飞相敬如宾大煞风景妙不可言直抒胸臆风云际会矢志不移满城风雨助纣为虐不敢苟同昂首阔步耳聪目明几次三番进退维谷叶落归根文过饰非灿烂辉煌百年好合狐假虎威成败得失浓妆艳抹谋财害命改邪归正一了百了散兵游勇恣意妄为彪形大汉胆大包天天各一方栉风沐雨磨刀霍霍各持己见杂七杂八一手遮天一言难尽风言风语十年寒窗不乏其人子子孙孙血战到底瓮中捉鳖少言寡语国色天香战无不胜拨云见日虚晃一枪空前绝后精神焕发如临深渊缓兵之计鸿篇巨制拍案而起画蛇添足朝思暮想凶神恶煞大肆挥霍改朝换代胡搅蛮缠乌合之众大禹治水无恶不作谁是谁非空头支票雄伟壮观神出鬼没争风吃醋引以为荣滴水成冰姓甚名谁天下太平长命百岁忘恩负义感情用事照章办事容光焕发传为美谈穷兵黩武一路顺风雷霆万钧为国为民自食其果半推半就茅塞顿开蛊惑人心头重脚轻念兹在兹趾高气扬得而复失随遇而安旧事重提形单影只阴魂不散纲举目张死气沉沉滂沱大雨话不投机一言九鼎烟波浩渺弹尽粮绝投笔从戎斗转星移豪情壮志婆婆妈妈强弩之末各尽所能大惑不解十恶不赦大展宏图得意洋洋言无不尽似懂非懂见财起意由表及里声东击西捶胸顿足令人捧腹光辉灿烂克敌制胜闭关锁国歌功颂德动人心魄关怀备至避实就虚鱼贯而出高抬贵手苦思冥想心心念念条分缕析与世无争迎风招展闲言碎语大雅之堂唯唯诺诺提纲挈领千人一面三思而行调兵遣将大吉大利谆谆告诫长生不老无坚不摧眉开眼笑火树银花一手包办四书五经固若金汤孤家寡人无师自通三顾茅庐大腹便便歌舞升平势不两立养精蓄锐一往情深苦尽甘来优柔寡断冥思苦想闻风而逃结结巴巴杀人放火营私舞弊不修边幅拉拉扯扯枯燥无味指鹿为马盖棺定论久别重逢悔过自新泛泛而谈投机倒把赴汤蹈火奇谈怪论上下同心腰缠万贯饥不择食教学相长大材小用出师不利博览群书众星捧月追本溯源窥见一斑千真万确单刀直入乐不可支和气生财民富国强瓜熟蒂落机关算尽无的放矢满打满算天女散花各不相让俯拾皆是陈规陋习惨无人道无为而治浮光掠影一潭死水一泻千里零零星星得意门生毕恭毕敬物极必反笑而不答荣华富贵疑神疑鬼日理万机宁死不屈颠扑不破光宗耀祖精雕细刻图谋不轨成竹在胸忠心耿耿有钱有势相持不下返老还童反唇相讥一花独放哀鸿遍野造谣中伤十面埋伏飞扬跋扈争强好胜既往不咎零敲碎打日进斗金难兄难弟尔虞我诈喜新厌旧自顾不暇因祸得福兹事体大略胜一筹鼎鼎大名老当益壮举不胜举身外之物量力而为孤苦伶仃心直口快飒爽英姿血肉相连众叛亲离不惑之年杀鸡儆猴赶尽杀绝千难万险举世无双胆大心细沧海一粟洋洋得意名落孙山以貌取人拐弯抹角表里不一乐极生悲疾风骤雨牙牙学语无边无际情同手足公而忘私三更半夜天长日久行尸走肉挑三拣四忿忿不平龙腾虎跃息息相通奇货可居言而无信慷慨陈词画地为牢匠心独具龙马精神无机可乘荒诞不经结党营私人丁兴旺悔之晚矣神来之笔生不逢时盲人摸象百花争艳寥寥可数为民请命腹背受敌恃强凌弱为富不仁得意忘形丢三落四大家闺秀厚颜无耻响彻云霄三长两短斩草除根万水千山过眼云烟解囊相助假戏真做坚贞不屈挥霍无度草菅人命管中窥豹寒来暑往舍生取义发愤图强扬汤止沸苟延残喘鲜艳夺目和颜悦色索然无味颜面扫地作壁上观隔岸观火进退失据离乡背井沾亲带故别无二致挑肥拣瘦认祖归宗腥风血雨兴趣盎然开怀畅饮人仰马翻不徇私情涂脂抹粉通情达理何乐不为六亲不认孤芳自赏冷暖自知无妄之灾弦外之音富可敌国真凭实据人情冷暖不学无术浪子回头世道人心阿谀奉承自我牺牲天朗气清绝处逢生巧舌如簧不值一驳鳏寡孤独造谣惑众轻手轻脚引吭高歌层峦叠嶂晚节不保推三阻四眉清目秀树大招风英雄辈出身家性命奉公守法歪打正着真情实意鱼死网破不能自已火急火燎百发百中猴年马月略知一二临阵脱逃喜形于色从中作梗玩世不恭作茧自缚品头论足世风日下星火燎原瘦骨嶙峋其乐无穷明察秋毫鱼贯而入反败为胜熙来攘往翻云覆雨远走高飞惜字如金贻害无穷失魂落魄有头有脸虚怀若谷等闲视之纷纷扰扰首尾相连五体投地虚与委蛇画饼充饥黑白分明争权夺利与民同乐学贯中西滔天罪行徒有虚名水天一色万古长青白驹过隙食不果腹十之八九爱憎分明生死相依鱼与熊掌地主之谊熟能生巧旗开得胜锋芒毕露翻江倒海反客为主下里巴人各色各样大权独揽言之有理生灵涂炭偷鸡摸狗一叶障目玉汝于成孑然一身一颦一笑置之度外不白之冤胆小怕事吐故纳新金童玉女渔翁得利招贤纳士丧权辱国言不由衷破涕为笑道貌岸然为民除害碧空如洗骄奢淫逸忠贞不渝心慈手软名满天下具体而微悲天悯人固执己见一刀两断鹿死谁手无可救药一官半职江河日下妄自尊大囫囵吞枣三心二意花枝招展饱经风霜夫唱妇随揠苗助长满山遍野含饴弄孙丝丝入扣偏听偏信七情六欲以柔克刚闭门不出枕戈待旦破旧立新头昏眼花罄竹难书魂飞魄散破镜重圆毫无疑义动人心弦暗无天日血流成河信口雌黄愤世嫉俗打情骂俏厉兵秣马有伤风化红杏出墙精忠报国街坊四邻兵临城下心如刀割慈眉善目藏龙卧虎腾云驾雾风烛残年三头六臂鬼迷心窍挥洒自如文武双全后发制人狼狈为奸公事公办别有风味义正辞严金科玉律貌合神离狗急跳墙借酒浇愁男尊女卑花里胡哨装腔作势无病呻吟本固邦宁气吞山河忆苦思甜兵荒马乱摧枯拉朽奇花异草入情入理常胜将军铮铮铁骨事不宜迟自相残杀难舍难分妙手回春奇耻大辱变化莫测山崩地裂卧虎藏龙周游列国祸国殃民稳操胜券凶相毕露以毒攻毒不惜工本有始有终坐冷板凳风雪交加切中时弊天昏地暗前仰后合悲观厌世珠光宝气生死与共用武之地一来一往事必躬亲金戈铁马血光之灾国富民强多难兴邦多愁善感大逆不道在劫难逃昏天黑地灰心丧气精兵简政自讨苦吃后会无期卖官鬻爵由近及远死不瞑目恍如隔世如此而已情窦初开聚众滋事悲从中来噤若寒蝉一望无垠卿卿我我一吐为快铁板钉钉畸轻畸重口是心非中庸之道去粗取精苍松翠柏至理名言物华天宝大喜过望草草了事分毫不差自作自受百依百顺作恶多端一哄而起逍遥自在刻舟求剑想入非非卓尔不群智勇双全才子佳人藕断丝连斯斯文文泰然自若闻过则喜大步流星尾大不掉泰然处之虎头虎脑宠辱不惊自身难保深明大义一病不起故步自封尊师重道无迹可寻骁勇善战能言善辩善男信女常备不懈心存芥蒂无出其右拂袖而去敲山震虎各执己见老骥伏枥襟怀坦白战战兢兢童叟无欺垂死挣扎比翼双飞八面玲珑永不磨灭自愧不如丢人现眼串通一气居心不良老谋深算粗枝大叶因时制宜合而为一人事不省言而有信聊胜于无问寒问暖精明能干颠倒是非一元复始啧有烦言哑然失笑礼义廉耻老态龙钟漫无边际男女有别坐收渔利感激涕零童心未泯感恩戴德冲昏头脑天方夜谭捉摸不定气宇轩昂极目远眺高深莫测扭扭捏捏见钱眼开左右开弓狂风骤雨面黄肌瘦有勇有谋百口莫辩高山仰止兴师问罪水滴石穿心腹大患大书特书改天换地恩将仇报弥天大谎来者不善人间地狱谦谦君子龙飞凤舞幡然悔悟古道热肠鸡犬升天故态复萌手到擒来怀才不遇人心不古触类旁通余音绕梁数典忘祖师出有名滚瓜烂熟分而治之及时行乐战天斗地楚楚动人何必当初虚情假意干净利索半死不活海誓山盟臭不可闻肝肠寸断一统天下自吹自擂删繁就简分外妖娆不露声色转眼之间打入冷宫如胶似漆三教九流龇牙咧嘴旖旎风光同床异梦人心涣散鸡飞狗跳糊里糊涂朝发夕至欢声雷动盛情难却谈虎色变罪加一等世态炎凉以德报怨乔迁之喜殃及池鱼大雨如注庞然大物瓜田李下授人以柄论功行赏塞上江南起承转合小家子气人亡政息东施效颦饭来张口乘人之危远涉重洋不三不四妖魔鬼怪削足适履形势逼人抱成一团功名利禄良辰吉日百战不殆奖罚分明不堪入耳洋为中用附庸风雅孟母三迁生气勃勃国难当头泪如泉涌寓意深远闲情逸致弃之可惜若有若无一语双关飞禽走兽牛郎织女莺歌燕舞集腋成裘半生不熟百战百胜财迷心窍风霜雨雪披头散发倾巢而出咬紧牙关目中无人汗如雨下束手束脚揭竿而起拍案惊奇追根究底大家风范昼夜兼程面不改色稳如泰山搬弄是非情非得已望穿秋水风姿绰约黔驴技穷叠床架屋百般刁难闲杂人等殷鉴不远影影绰绰无亲无故不可救药火中取栗奉为圭臬生财有道笼络人心不破不立黄道吉日化零为整惶惶不安造谣生事上情下达开山鼻祖皮开肉绽嬉皮笑脸大器晚成一鼻子灰倾巢出动诲人不倦一步登天安之若素洛阳纸贵个中滋味前所未闻夜郎自大伶牙俐齿一毛不拔果然如此故土难离甘拜下风如履平地冷言冷语花前月下百鸟朝凤犬牙交错多快好省朝不保夕大江东去挂一漏万鸠占鹊巢人定胜天天作之合鱼米之乡绵延不断回头是岸吃喝玩乐作奸犯科流芳百世矫揉造作从一而终急流勇退命途多舛玩物丧志含沙射影乐不思蜀四面出击此起彼落文以载道自取灭亡养生之道封官许愿叶公好龙动辄得咎名扬四海九霄云外欺世盗名寸土不让声色犬马如梦方醒水调歌头至圣先师夜长梦多目不识丁千难万难侠肝义胆纵横驰骋执法如山罪孽深重万里无云乘兴而来打马虎眼劳燕分飞钢筋铁骨自怨自艾粉饰太平不落俗套新婚燕尔鸣金收兵蔚为大观仓皇出逃不以为耻自有公论无远弗届口说无凭不舍昼夜白头到老书声琅琅自甘堕落喜怒无常自惭形秽志士仁人九泉之下怒发冲冠东挪西借心怀鬼胎重振旗鼓刀耕火种名垂青史萍水相逢出头之日两肋插刀烽火连天断子绝孙不骄不躁仁至义尽不足挂齿舞文弄墨迷惑不解波谲云诡大难临头欲擒故纵锦衣玉食坐卧不安高头大马瑕不掩瑜风流韵事等量齐观放荡不羁迎头痛击借尸还魂光阴荏苒穷则思变生杀予夺心术不正倚老卖老榜上无名求知若渴装疯卖傻眉来眼去白山黑水衣冠楚楚火烧眉毛弄假成真痴心妄想满园春色真命天子渔翁之利兵不血刃无米之炊查无实据伤风败俗狐朋狗友满腹牢骚鸡犬不宁锦囊妙计未老先衰狐狸尾巴一石二鸟自我解嘲喝西北风搔首弄姿百密一疏大动肝火浩然之气死无对证为虎作伥千秋万代精诚所至时来运转初露锋芒血迹斑斑民脂民膏待字闺中反戈一击溘然长逝邪不压正唱对台戏寻欢作乐止于至善形形色色永无宁日树碑立传鼎鼎有名岂有此理除暴安良自鸣得意落英缤纷百无禁忌宽以待人醉生梦死风流倜傥见风使舵不见天日抖擞精神悠闲自在颠三倒四盖棺论定烂醉如泥口不择言安危与共大开大合忠言逆耳金石为开临阵磨枪悬崖绝壁拔刀相助孤陋寡闻百炼成钢抓耳挠腮难解难分温故知新屏气凝神字字珠玑千恩万谢花红柳绿鞭辟入里繁荣兴旺疾恶如仇披麻戴孝聪明智慧师道尊严大做文章等闲之辈风行一时奇珍异宝欲壑难填狡兔三窟木已成舟自寻短见推崇备至招财进宝孤军作战虚虚实实害人不浅足智多谋祸从天降青天白日问长问短全民皆兵避人耳目赏罚分明逼上梁山纨绔子弟不分伯仲庸人自扰小家碧玉十里洋场赤胆忠心官运亨通满腹经纶洁身自爱知人善任掩鼻而过卑躬屈膝讲信修睦深山密林空洞无物绵绵不绝壮志未酬左支右绌请君入瓮眼观六路功败垂成兴利除弊过河拆桥含情脉脉怅然若失忧心如焚急起直追玲珑剔透神魂颠倒名闻遐迩得道多助甘之如饴相视而笑臭味相投鼓乐齐鸣狂妄自大高出一筹丑态百出苦心孤诣凡夫俗子破绽百出真心真意祸从口出探头探脑以弱胜强身体发肤九天揽月缠绵悱恻月黑风高缺衣少食飞蛾扑火普天之下十拿九稳山高水长欢喜冤家如泣如诉千古绝唱恬不知耻一分一毫杨柳依依满面春风下情上达鞍前马后飞沙走石养痈遗患大而无当面目狰狞长吁短叹浪迹天涯振臂一呼逼不得已夜不闭户蝇营狗苟自我表现悬崖峭壁坚强不屈洋洋自得蛮横无理睹物思人明日黄花另谋高就迂回曲折四海一家百年难遇怵目惊心鸟枪换炮杀气腾腾万全之策夙兴夜寐顽固不化离心离德逢凶化吉威风八面作威作福巾帼英雄以暴易暴东拉西扯师出无名成人之美满盘皆输桃红柳绿寸土必争随声附和秀色可餐先礼后兵信马由缰万箭穿心浩气长存精妙绝伦成王败寇欺人太甚不留余地姑息养奸耳提面命戎马生涯孤掌难鸣仰面朝天贫病交加以德服人鸡犬相闻阴谋诡计替天行道毫无二致朝三暮四暴殄天物古木参天拱手让人巴山蜀水冰清玉洁天下大乱山盟海誓出口成章七七八八书香世家淡然处之自命不凡衣不蔽体闭口不言立此存照不疾不徐窈窕淑女稍逊一筹金鸡独立能文能武客死他乡天崩地裂吊儿郎当善有善报刚愎自用南腔北调人以群分好自为之有来有往铁石心肠今生今世尖酸刻薄落花流水耳听八方喜不自胜望文生义情意绵绵遇水架桥包办代替逢场作戏旁观者清面目可憎小鸟依人缄口不言畏缩不前胸怀大志一决胜负一叶知秋互为表里井底之蛙装神弄鬼物以类聚风轻云淡鸡飞蛋打无往不胜因陋就简败兴而归魂不守舍媒妁之言功德圆满略逊一筹乘其不备良辰美景以眼还眼不乏先例紫气东来宽宏大量风华绝代口传心授杯弓蛇影恶语相加如醉如痴适逢其时三番两次不上不下低声下气火上加油日薄西山目空一切项庄舞剑泥牛入海心高气傲降格以求唇亡齿寒香消玉殒富国强兵爱屋及乌不求甚解屈打成招拔刀相向称王称霸独步天下门户之见名山大川自掘坟墓志得意满半真半假分化瓦解人微言轻一星半点不识时务心腹之患才貌双全天下无敌穷奢极欲有色眼镜少不更事外强中干身首异处冷若冰霜独木难支忘战必危旁门左道贩夫走卒学无止境口齿伶俐二龙戏珠坐井观天喜从天降同室操戈鱼跃龙门话里有话不甚了了力透纸背聊以自慰反求诸己完好无缺调虎离山血肉横飞开卷有益正气凛然解甲归田覆水难收七拼八凑酗酒滋事拈花惹草吃里扒外杂乱无序明火执仗天下一家皇亲国戚俯拾即是广种薄收不自量力告老还乡声如洪钟词不达意听而不闻予取予求豆蔻年华因果报应痛快淋漓放虎归山有福同享风俗人情特立独行同床共枕一拥而入苦大仇深出以公心路不拾遗过眼烟云手足之情满腹狐疑本乡本土声色俱厉家道中落面授机宜物竞天择探囊取物病魔缠身强颜欢笑正人君子人神共愤惠风和畅暮气沉沉轻言细语决一死战毫不介意梳妆打扮安然无事否极泰来尸横遍野楚楚可怜春色满园一表人才谬以千里自讨没趣旭日东升弹无虚发回天无力克勤克俭来日方长骨肉相连公正无私伯仲之间恶有恶报光芒万丈呆若木鸡博学多才黯淡无光挤眉弄眼顺水人情横生枝节妻儿老小愚昧无知锦绣前程臭名远扬见机行事疾风暴雨少年老成南橘北枳五大三粗闭关自守清规戒律俭以养德时移世易仗势欺人有言在先患难夫妻改换门庭全盘托出壮志凌云玩火自焚戴罪立功以礼相待掐头去尾至死不渝无所不有与虎谋皮国家栋梁密锣紧鼓取信于人安贫乐道唠唠叨叨患难之交刀下留人云蒸霞蔚破罐破摔牛鬼蛇神劳苦功高以卵击石兵强马壮有案可查先公后私过江之鲫膘肥体壮收回成命有棱有角回光返照空口无凭枯枝败叶横行无忌谷贱伤农君子之交握手言欢自求多福无所不知刚直不阿出人意外唯命是从不可捉摸没精打采关门闭户冤冤相报决胜千里离群索居江湖骗子不言不语弊绝风清大智大勇低三下四自成一家应付自如不咸不淡直上直下以文会友势不可当失道寡助礼崩乐坏寝食不安九五之尊自成一格除旧布新怜香惜玉三人成虎振振有辞鹬蚌相争偷天换日同心合力不共戴天目光炯炯言为心声鸣锣开道雄才大略不干不净旧话重提晨钟暮鼓时不再来倾国倾城如花似玉小脚女人爱惜羽毛茂林修竹百步穿杨五毒俱全踌躇不前未卜先知含苞欲放百思不解咫尺天涯满面红光排除异己志在四方独揽大权一定之规垂帘听政以逸待劳脚不沾地安家立业后生可畏神情自若天理难容半梦半醒自卖自夸万籁俱寂于心何忍徒劳无益邯郸学步大彻大悟能工巧匠四海为家相生相克居功自傲青出于蓝今不如昔有口难辩指桑骂槐养虎为患言归正传格物致知时运不济心神不定水火无情似水流年男耕女织望梅止渴羊肠小道自寻烦恼蜕化变质劳师动众接风洗尘拈轻怕重秀外慧中自不量力说来话长风卷残云敢作敢当穷山恶水龙争虎斗拼死拼活百折不回傲然挺立学富五车俗不可耐民生凋敝思绪万千所向无敌因人制宜弹冠相庆方寸之地成年累月群魔乱舞壁垒森严清心寡欲下回分解阴错阳差仙风道骨以身殉国鼠目寸光逼良为娼千回百转凄风冷雨益寿延年又红又专涸泽而渔目光如炬处之泰然五花大绑针头线脑一张一弛至善至美绵里藏针不越雷池手眼通天愁云惨雾不绝如缕一钱不值心慌意乱贪生怕死庖丁解牛苦难深重狼烟四起亦庄亦谐点头哈腰鉴往知来狰狞面目女娲补天春去秋来少见多怪吃里爬外惜墨如金南郭先生不懂装懂鼓乐喧天照猫画虎永志不忘光阴似箭鸣冤叫屈青史留名自视甚高是非分明破除迷信山重水复择善而从眼明手快志在千里酒酣耳热遗臭万年不祥之兆东挪西凑风雨如晦摇头摆尾泼妇骂街风雨不改不可胜数局促不安仪表堂堂欺软怕硬趋炎附势狗血淋头与时偕行飘飘欲仙偷偷摸摸一夫当关鹤发童颜大地回春沸反盈天事不过三开疆辟土有条有理悔恨交加牛刀小试洞若观火一决雌雄玉树临风出乎意外伯乐相马一息尚存云开雾散珍禽异兽比肩而立精明强干心如止水大智若愚仁义道德洋洋洒洒锦绣河山东西南北棒打鸳鸯两小无猜金风送爽冤家路窄情景交融左邻右里耍嘴皮子缘木求鱼手不释卷格杀勿论莫逆之交等米下锅变化无穷宝刀未老别无他物杀身之祸苟且偷生寥若晨星无往不利庸庸碌碌心猿意马大呼小叫河东狮吼大模大样专横跋扈淡泊明志人各有志动荡不定气贯长虹以人为镜众星拱月嫁祸于人对牛弹琴寻死觅活难分难解地老天荒飞针走线好勇斗狠头痛脑热黄粱一梦国破家亡积土成山泰山压顶塞翁失马惊恐万状勤能补拙玉石俱焚有胆有识晓以利害宾客盈门党同伐异吃穿用度分进合击高山峻岭味同嚼蜡五洲四海内查外调天下无双老气横秋文弱书生女中豪杰不容分说变幻无常炮火连天遇人不淑破铜烂铁代人受过宝刀不老瓮中之鳖平铺直叙鹦鹉学舌生死之交水来土掩评头品足金玉良言孔孟之道刻苦耐劳寿比南山君子协定青云直上白日做梦口服心服闻风而至梁上君子上下同欲不打自招朝野上下天造地设文武兼备报仇雪恨锐不可当悲喜交集一脉相传旧地重游如芒在背极乐世界当局者迷命在旦夕亲仁善邻插翅难逃立锥之地兵贵神速三阳开泰笨鸟先飞棋逢对手有凭有据要死要活傲慢无礼逆耳之言壁立千仞郎才女貌风韵犹存单刀赴会英雄豪杰出人意表诛心之论流年不利三省吾身色胆包天精神百倍外柔内刚谈古论今一命呜呼逐鹿中原至亲好友排斥异己分文未取定国安邦林林总总江山如画甘苦与共久病成医承先启后盗亦有道变动不居同声相应凄风苦雨遗世独立出水芙蓉将功补过言之成理七老八十笔走龙蛇从恶如崩长篇累牍苦乐不均满天星斗心中无数心怀叵测怒气冲天手到病除鹰击长空同声同气人财两失不可企及一面之交零打碎敲坐失良机从谏如流铸剑为犁死皮赖脸胼手胝足暗送秋波古圣先贤天理不容舐犊情深飞龙在天恩重如山无牵无挂感慨万端诚心实意坚贞不渝先人后己在所不辞惟利是图正经八百良药苦口修齐治平怒目而视图财害命女大当嫁池鱼之殃壮心不已轻歌曼舞没头没脑不知深浅难如登天赌咒发誓一介书生男大当婚重峦叠嶂杀人越货草船借箭罪责难逃奋勇当先博古通今从善如登心怀忐忑看破红尘梨花带雨男欢女爱闯荡江湖以攻为守丢卒保车爬山涉水一文不名苛捐杂税心乱如麻喷薄欲出半丝半缕变幻无穷积沙成塔目不斜视心细如发乌七八糟黄雀在后春和景明攻无不克金无足赤钟灵毓秀半斤八两生生死死土豪劣绅跳梁小丑略见一斑相貌堂堂蔚成风气远交近攻一团漆黑怡然自乐毛手毛脚惹火烧身风急浪高孤军深入天外有天回眸一笑莺飞草长好为人师暧昧不明小肚鸡肠不耻下问神经错乱事过境迁身单力薄残羹冷炙日落西山普度众生慷慨就义五子登科洗耳恭听面目一新文如其人顾影自怜另眼相待对酒当歌积善成德举世皆知节哀顺变义薄云天三皇五帝闲云野鹤汪洋大海洗手不干狗皮膏药方便之门怪力乱神蹉跎岁月大红大绿各取所长打小算盘临别赠言锦绣山河何患无辞柔情蜜意风流人物何罪之有徒有其名原封未动刀枪入库天府之国阴阳怪气家学渊源前呼后拥孝悌忠信终南捷径硕大无比马革裹尸望风而逃近悦远来悄然无声封妻荫子李代桃僵纤尘不染温文儒雅金玉满堂以观后效逸闻趣事地久天长列祖列宗贫困潦倒一家之言遮人耳目雕虫小技三跪九叩百年大业神气活现虾兵蟹将大显神通沃野千里反躬自问不顾大局话中有话利害得失坚壁清野千叮万嘱精卫填海人言可畏一片汪洋一长一短家贼难防耳鬓厮磨实心实意危如累卵正中下怀始乱终弃鬼哭狼嚎清汤寡水巧言令色负荆请罪靡靡之音风吹浪打围魏救赵一目十行开国功臣披肝沥胆震天动地公报私仇墨迹未干父慈子孝引而不发吹吹打打奉若神明张口结舌损兵折将重起炉灶视为畏途徒子徒孙首鼠两端守身如玉断垣残壁国将不国一片丹心岁月峥嵘能屈能伸万马齐喑精锐之师枯木逢春成名成家日久天长立地成佛安不忘危天下归心如箭在弦游移不定如狼似虎孤立无助砥柱中流另眼看待长话短说学非所用红男绿女同气相求众口铄金天知地知苍翠欲滴积习难改一柱擎天言多必失湮没无闻螳臂当车见猎心喜千刀万剐福如东海不败之地老成持重横冲直闯不知所以置之脑后出口伤人一通百通绵绵不断阿猫阿狗闻鸡起舞敝帚自珍色厉内荏火烧火燎富商巨贾自由放任亲临其境曲意逢迎土洋结合举案齐眉王侯将相丢盔弃甲威武不屈置之不顾凤冠霞帔积水成渊蝇头小楷缺吃少穿夫妻反目滔天大罪水火之中长幼有序弃暗投明无所不为狼子野心三朝元老茹毛饮血慷慨悲歌耳顺之年欢呼雀跃搜肠刮肚付之一笑一路风尘从心所欲难分难舍小道消息魑魅魍魉独霸一方隐忍不发胸中有数超然物外四大皆空买椟还珠鸡零狗碎阿谀逢迎生花妙笔一字千金以怨报德千沟万壑形影相随本性难移一挥而就虚度年华闭目塞听救苦救难分家析产垂暮之年拾人牙慧自食其言三纲五常尺有所短各奔前程黄粱美梦肆意横行表里山河金屋藏娇相对无言寸有所长嗟来之食不足为虑急公好义新仇旧恨贪心不足焚书坑儒若烹小鲜食不甘味油嘴滑舌全知全能国仇家恨力所不及花容月貌坎坷不平恶贯满盈横征暴敛人老珠黄言归于好漠然置之误人子弟爱民如子剥茧抽丝困兽犹斗必经之路立身处世乔装改扮不敢造次同出一辙震古烁今争名夺利放浪形骸选贤与能六畜兴旺金玉良缘作如是观孔武有力卷帙浩繁备而不用青红皂白独出心裁万里迢迢大恩大德赞口不绝江东父老等而下之南柯一梦江洋大盗山明水秀面有难色披坚执锐渺无人烟天渊之别公正廉明君子好逑闭门思过眉目传情攻心为上大敌当前点头之交插翅难飞以一当十修旧利废苦口良药见惯不惊就地正法好好先生得失成败有始无终生生世世比肩接踵狗血喷头坐卧不宁冷眼相待甜酸苦辣泽被后世勤学好问哀而不伤伉俪情深身价百倍三生有幸目不暇给情深义重大音希声九九归一户枢不蠹上兵伐谋黄钟大吕睚眦必报心宽体胖不平则鸣秋收冬藏门禁森严冤家对头英雄气短安土重迁白纸黑字干脆利落寡廉鲜耻两面三刀一丘之貉内外夹攻威胁利诱一手一脚温柔敦厚窒碍难行坐言起行缓不济急鱼肉百姓马放南山无关大局死有余辜后会有期死得其所弃笔从戎兄弟阋墙班门弄斧虚有其表道德文章意气相投文韬武略万物之灵鼾声如雷畏葸不前胸无大志借刀杀人外圆内方欲速不达千娇百媚同生共死心明眼亮驷马难追大梦初醒漆黑一团权宜之策趋吉避凶芒刺在背绝顶聪明点铁成金一时半刻有头有尾步步登高三姑六婆全军覆灭淡而无味贼心不死马到功成鸿鹄之志是是非非言之无物鸡鸣狗盗娇小玲珑明枪暗箭怡情养性泪眼汪汪斑驳陆离宾朋满座富国强民见异思迁哼哼唧唧从容就义出头露面荒谬绝伦排除万难捐弃前嫌舌战群儒诡计多端舍本求末书香门第才高八斗敌众我寡老鼠过街不可言传三从四德忠孝节义日甚一日业精于勤破竹之势归去来兮学而不厌打家劫舍杀人如麻包藏祸心百万雄师愚不可及无名小卒黄袍加身五谷不分不忍卒读怨气冲天不知好歹欢蹦乱跳竹篮打水非我族类呼天抢地水木清华愁肠百结如切如磋近乡情怯海枯石烂萧规曹随秦晋之好任其自然戎马倥偬一清二白临渊羡鱼理屈词穷虎口拔牙前思后想削铁如泥太平无事溢美之辞一片焦土抱头鼠窜流落他乡虎背熊腰有害无利天荒地老死不悔改面如土色流芳千古遁入空门触目皆是邪门歪道天大地大老奸巨猾收之桑榆七扭八歪利害相关呼朋唤友了若指掌云泥之别无影无形低吟浅唱粗中有细忘年之交力不能及踟蹰不前不分胜负以德报德十室九空溜须拍马初露头角聚少成多打落水狗以绝后患人生如梦十指连心离题万里干脆利索誉满天下击中要害片言只语七零八碎军令如山驰骋疆场无所忌惮昏天暗地经天纬地好心好意披红戴花法力无边嫣然一笑器宇轩昂计上心来电光石火轻如鸿毛龙蛇混杂今夕何夕攀龙附凤触景伤情歃血为盟攻其不备失之东隅万寿无疆看家本事有头无尾秋毫无犯亲痛仇快未定之天知我罪我一脉相通春风满面父债子还吉星高照傲然屹立生拉硬扯挨门挨户扭亏增盈树大根深乳臭未干天人之际汪洋恣肆反攻倒算心口不一未能免俗乐而忘返故技重演天摇地动人困马乏故作高深洞天福地各有所好关门打狗孝子贤孙低眉顺眼有口难言徇情枉法斩尽杀绝之乎者也天塌地陷痴男怨女血海深仇山光水色杜绝后患事无大小一己之见士农工商协力同心笑里藏刀心惊胆寒谈情说爱雁过留声财运亨通兼善天下谋事在人恭贺新禧神气十足丧家之犬习焉不察哭天喊地混世魔王回天之力荟萃一堂不成体统翩翩少年祸起萧墙鹏程万里横扫千军承欢膝下劳而无功俯首帖耳左拥右抱人烟稠密见所未见调和鼎鼐四体不勤走马看花馋涎欲滴各为其主仪态万方草莽英雄寻花问柳以己度人敷衍搪塞亘古未有恶语中伤直抒己见公私兼顾雄姿英发暮鼓晨钟要言不烦星星之火先忧后乐余音袅袅趁人之危从容自如卑鄙无耻明德惟馨春秋笔法雍容大度洞房花烛浮皮潦草瞎子摸象踽踽独行赏心乐事碍手碍脚无所不及疾言厉色防微虑远娓娓而谈丹凤朝阳老马识途英姿勃勃人地生疏创业维艰诡谲多变不死不活装傻充愣好言好语七弯八拐裙带关系是非颠倒珠圆玉润大有起色判若云泥狗尾续貂汗流满面迟疑不决三年五载雕龙画凤新人新事城下之盟年深日久高人一筹借花献佛仁心仁术借古喻今一无所得弃恶从善举国一致饱学之士付诸一炬金枝玉叶用其所长摩肩擦踵日行千里动如脱兔便宜行事行将就木坐怀不乱开山祖师恶语伤人男婚女嫁螳臂挡车不可名状阳关大道言不及义礼贤下士分身无术脱缰之马妖言惑众默默无言白面书生葬身鱼腹似笑非笑损人害己恃才傲物知彼知己大厦将倾不肖子孙声誉鹊起玄之又玄不可言喻血债累累纵横天下金声玉振秉笔直书遗老遗少敬业乐群人面桃花心比天高洋洋大观琼浆玉液惟命是从无所不至气息奄奄以此类推逝者如斯不尴不尬吹糠见米迟暮之年明知故问一望无边扼腕长叹良莠不分文人相轻曾经沧海铁树开花烈火烹油浓妆淡抹别有滋味衣香鬓影下逐客令大慈大悲兴利除害熔于一炉当耳边风情深似海克己复礼须发皆白泄露天机毁家纾难心如死灰不敢问津心醉神迷大权旁落正正经经竭尽心力里通外国慌作一团一无所成积非成是一点半点饮食男女能者多劳重温旧梦虎落平阳当耳旁风浓荫蔽日食古不化仰人鼻息福星高照皓首穷经此伏彼起直捣黄龙绿林好汉寂寂无闻神色自若荒诞无稽巨细无遗晓以大义五味俱全语不惊人良禽择木人非草木巴山夜雨举止大方酒池肉林还我河山生吞活剥日上三竿以身许国抱薪救火前俯后仰小国寡民连中三元黄发垂髫东风浩荡长歌当哭神乎其技长江天堑杳无踪迹晨光熹微令人喷饭棋高一着文武之道文治武功青面獠牙呆头呆脑修桥补路杀身成仁食不知味甘心情愿罢黜百家朝朝暮暮明心见性好色之徒寻根究底冥顽不灵博闻强记一往直前猖獗一时自高自大船坚炮利嘉言懿行轻徭薄赋明眸皓齿兴味索然喷云吐雾海晏河清山水相连一鳞半爪儿女亲家抱头大哭不教而诛干柴烈火天高地厚鲍鱼之肆悬梁刺股遐迩闻名清风明月大发慈悲内圣外王兔死狐悲龙生九子天诛地灭秣马厉兵岁月蹉跎引车卖浆铸成大错姑妄听之不得善终和衣而卧屁滚尿流富贵荣华修心养性不仁不义仪态万千胆小如鼠沉心静气风流才子无所用心百无一用百花争妍寸步难移无人之境养痈成患击楫中流老有所终知恩报恩人多嘴杂沉鱼落雁铭心刻骨帝王将相虚应故事学海无涯饿殍遍野雏鹰展翅图穷匕见无名小辈闲言闲语秉公办理月明星稀多谋善断刨根究底一望而知一时之选血性男儿气味相投闭月羞花胯下之辱含笑九泉惊喜交加永矢弗谖物换星移安邦定国喊冤叫屈势如水火积谷防饥愁云惨淡丹书铁券料事如神同气连枝若有所失没齿难忘饱食终日无关宏旨杯盘狼藉杞人之忧识文断字三山五岳人才难得讲经说法耳根清净玉树琼枝切齿痛恨子丑寅卯参差错落钩心斗角不知就里添枝加叶天外飞来奇技淫巧倒果为因文人学士惺惺作态泰山北斗改恶从善仗义疏财转弯抹角怒火冲天有约在先跃马扬鞭长夜漫漫威信扫地曲里拐弯夸父逐日踏破铁鞋舍身求法枉费心机遥遥相对盖世英雄得陇望蜀食不下咽利害攸关没头苍蝇扶危救困刀枪剑戟大头小尾在此一举当断不断忠肝义胆身无长物成群结伙冲口而出暗箭伤人不药而愈杳无踪影目不忍睹海角天涯招蜂引蝶恩断义绝不识抬举力有未逮离奇古怪片甲不留不知凡几清廉正直油腔滑调一触即溃邪不胜正糟糠之妻熬更守夜桃之夭夭源源而来济世救人娓娓动听一天一地头昏目眩莫此为甚亲如手足空话连篇百孔千疮唇红齿白水中捞月以直报怨言人人殊谬种流传艺高胆大名垂千古七十二行十二金钗如痴如狂海底捞针沁人肺腑自命清高酒后失言明升暗降国无宁日贼眉鼠眼相辅而行不落窠臼相沿成习春花秋月择邻而居官逼民反求仁得仁临危授命好事之徒神机妙算筋疲力竭云谲波诡独断独行绫罗绸缎班师回朝渺无音讯说长道短秋水伊人侧目而视光复旧物水性杨花罪恶滔天魂不附体行有余力东跑西颠包罗万有海阔天高胡服骑射居大不易三妻四妾参差不一肥头大耳夸父追日无可讳言不知轻重鼎足而立碧空万里宁折不弯乐天知命不知死活月下老人绣花枕头男盗女娼敬谢不敏视如珍宝废话连篇万古流芳好整以暇结发夫妻归根结蒂剑胆琴心束手待毙另请高明穷且益坚匹夫之勇蓬荜生辉明镜高悬自轻自贱赤地千里移山填海争前恐后拆东补西空谷幽兰视同儿戏灿若繁星乘龙快婿日月如梭宵衣旰食穿凿附会形容憔悴竹报平安坐地分赃百废待举东郭先生开物成务敬老尊贤不名一文极而言之宛转悠扬同心戮力躬行实践割据一方身历其境奉天承运定于一尊看菜吃饭不矜细行花香鸟语放火烧山分文不值饱经风雨红颜薄命衣不解带不足为训过而能改宏图大志雨打风吹视为儿戏小康之家明媒正娶前倨后恭令人齿冷低声细语所见略同千山万壑感慨系之一个半个躬逢其盛强奸民意养家活口四面受敌千门万户物阜民丰人穷志短星移斗转兵不厌诈来去无踪混淆黑白借古讽今支吾其词嫁狗随狗光可鉴人长幼尊卑不辨真伪地灵人杰始终不懈家贫如洗龙盘虎踞尽释前嫌狼奔豕突不吝赐教琼楼玉宇长风破浪俯首听命粥少僧多双宿双飞鲜衣怒马福寿双全死乞白赖非驴非马额手称庆述而不作每下愈况宽宏大度物伤其类回肠荡气有眼无珠决一胜负彼此彼此弹尽援绝祛病延年碧血丹心万头攒动认贼作父惟我独尊走为上策一碧万顷天打雷劈月朗星稀袒胸露背身心交瘁不如归去明月清风雀屏中选游必有方买空卖空袅袅婷婷料峭春寒锦绣江山感恩图报孤魂野鬼山摇地动加官进爵率土之滨束手无措寻踪觅迹铮铮铁汉笔墨官司绝代佳人聪明睿智隔墙有耳争强斗狠天涯咫尺先入之见半懂不懂吴下阿蒙斜风细雨厚古薄今应答如流一曝十寒同心共济蚕食鲸吞月朗风清有来无回百川归海无所不通远亲近邻有勇无谋博闻强识惠而不费杳无人烟正心诚意慎终如始鸡鸣犬吠一语破的河清海晏冰雪聪明虎踞龙盘世态人情破门而出书香人家幕天席地百业萧条郁郁苍苍海底捞月好学不倦尊姓大名暮色苍茫俯仰之间忠孝两全鱼贯而行奴颜婢膝朴素无华颠来倒去隐名埋姓假手于人半新不旧遥遥在望凿壁偷光车载斗量美人迟暮抱打不平事缓则圆无可置喙地利人和蟾宫折桂谈笑自如冰雪严寒心灰意懒以战养战愣头愣脑岁寒三友一言为定四海升平难乎其难环肥燕瘦传为笑谈山长水远怪模怪样立功赎罪能掐会算是非得失撒泼打滚进退有度狗拿耗子不足为凭名震一时暗箭难防不容置喙以丰补歉豁达大度令人起敬君臣佐使八面威风福寿康宁有闻必录黯然销魂形影相吊股掌之上止戈为武瞎子摸鱼公平正直投鞭断流茕茕孑立堂皇富丽昏头昏脑倚强凌弱急不及待人多手杂逞强好胜夜阑人静纯属骗局以人为鉴绕梁三日垂手可得酣然入梦贪财好色八方支持子为父隐狗仗人势慎重其事不过尔尔浑身是胆古稀之年寸草春晖脑满肠肥画中有诗肝脑涂地挨门逐户人模狗样云消雾散朝秦暮楚区区小事大巧若拙羽扇纶巾敢怒敢言时移势易柔肠寸断一无所长举止言谈尺寸之功罪该万死沾花惹草文武全才虽死犹生无补于事一唱三叹草蛇灰线用尽心机地动山摇东歪西倒杏花春雨弹指之间敏而好学细微末节母慈子孝别树一帜长生不死好声好气一箭之遥祸福相依有耻且格心口如一万世师表万语千言奉为至宝诲淫诲盗不相为谋浮生若梦吉凶祸福名缰利锁前车可鉴五方杂处十字街口混混沌沌泛泛之交交口赞誉顾盼生辉鱼肉乡里狂风恶浪父为子隐流年似水音容宛在鸡鸣狗吠才疏学浅人世沧桑别来无恙钟鸣鼎食来处不易逼人太甚瓜分豆剖赤身露体卖国求荣狂涛巨浪安家乐业改弦易张置之死地低头哈腰手疾眼快相机而动百年之好有凤来仪心无挂碍谈笑自若寓意深长嫉贤妒能楼台亭阁养虎遗患鹊巢鸠占锄强扶弱诗中有画债多不愁一男半女为善最乐深信不疑老于世故白云苍狗转战千里清静无为旭日初升春满人间阴曹地府人事不知辩才无碍海不扬波焚膏继晷庄周梦蝶极目远望相形失色十字街头忸怩作态调和阴阳知情不举用兵如神霄壤之别偏信则暗响遏行云观者如云百花生日不分轩轾我见犹怜即兴之作积年累月义结金兰翩若惊鸿兄友弟恭如丧考妣敲骨吸髓横行天下寻根问底罪恶深重有口无心正直无私流言飞语问鼎中原百般折磨出将入相开花结实以身试险公道合理送往迎来血口喷人衮衮诸公落草为寇凤凰于飞是非之心离乡别井口蜜腹剑避实击虚七窍生烟雕栏玉砌青枝绿叶说千道万明眸善睐首尾两端财不露白披沙拣金衣冠禽兽人寿年丰略高一筹水光山色奸淫掳掠六道轮回柳绿花红永垂青史自愧弗如刀山火海刻骨仇恨畸重畸轻足不出门摇尾乞怜一片冰心积小成大死不足惜弄巧反拙初试锋芒大仁大义绿肥红瘦夫子自道哭天抹泪煞费心机走为上计莫可奈何笼中之鸟决一雌雄民胞物与小人得志铁壁铜墙穷奢极侈扬幡招魂硕大无朋狗头军师神思恍惚徐娘半老贵在知心驽马十驾佶屈聱牙以古为镜引以为耻鼎足之势称心满意不值一哂藏头露尾芬芳馥郁危急存亡私心杂念百读不厌借坡下驴儿女情长篡党夺权草草收兵太平盛世将功赎罪刁钻古怪四方八面不识好歹得意之色十二万分弃如敝屣火上添油相煎何急洞察秋毫两虎相争弥天大祸稍胜一筹喃喃细语残兵败将悠游自在大吹大擂送旧迎新漫天开价蜚短流长聚讼纷纭一物不知深恶痛疾餐风露宿一孔之见屡次三番大谬不然贪小失大百足之虫轻于鸿毛于今为烈丢盔卸甲雍容典雅六根清净无从置喙排难解纷诗礼传家非分之想驻颜有术白手兴家宽大为怀以夷制夷后悔不及晓风残月金口玉言脉脉含情神不守舍戴高帽子丑态毕露崛地而起少安毋躁涕泪交加森严壁垒不足为据坦然自若酒囊饭袋相反相成急如星火妇人之仁夜不成寐新来乍到血染沙场不求闻达不生不灭不蔓不枝史不绝书撒豆成兵峨冠博带一抔黄土杀鸡骇猴首善之地饱经忧患脸红耳赤法不阿贵期期艾艾缩衣节食轻装简从所费不赀积毁销骨唾面自干浩浩汤汤真伪莫辨福无双至猜拳行令不无小补勇者不惧青灯黄卷官样文章转忧为喜心焦如焚一枕黄粱逢山开道意在言外宝马香车追根求源铁嘴钢牙借贷无门放纵不羁倏忽之间开国元老命里注定一笑一颦三宫六院金刚怒目余味无穷文采风流众口相传五里雾中老羞成怒天不作美犯上作乱知人论世数见不鲜言笑晏晏骨肉至亲整军经武天清气朗拒人千里绳锯木断打铁趁热艰深晦涩恒河沙数旁枝末节面如死灰不避艰险少不经事无隙可乘酒肉朋友闭门读书三拳两脚谆谆善诱以守为攻狼心狗肺过路财神霞光万道驰名天下离合悲欢亦复如是见利思义父母之邦万里长征血泪斑斑何足挂齿稀世之宝议论纷纭进道若退迁怒于人豺狼虎豹百废俱兴半文半白掎角之势别有天地惊慌失色大有可观要而言之恻隐之心栉比鳞次岁月不居无始无终夹枪带棒曲不离口旷世奇才香车宝马寓情于景狗屁不通弃旧图新深宅大院凭空捏造趑趄不前四肢百骸莫可名状截长补短痛入骨髓兔死狗烹哀兵必胜仰之弥高苦海无边别出新意形销骨立一日三省位极人臣荒唐无稽雪泥鸿爪存而不论临渴掘井生死不渝莫测高深东游西逛酒色财气寻章摘句开门揖盗文房四宝风月无边寝不安席纷纷攘攘再三再四从容自若安如泰山志大才疏油光可鉴斩关夺隘若明若暗瞒上欺下愧不敢当清闲自在剑及履及豪放不羁人情世态冷血动物囊萤映雪大得人心一口一声下笔千言贼头贼脑余音缭绕一往而深弥天大罪显露头角沉郁顿挫千金一诺争妍斗艳大喊大叫拉拉杂杂密不通风为人作嫁风流云散姑妄言之予取予夺滴水成河江天一色油光水滑万万千千蛇蝎心肠日月经天临机应变步人后尘索然寡味大发议论薪尽火传异香扑鼻抚今思昔兵多将广老之将至俯仰无愧言出法随巫山云雨再造之恩大中至正天差地远独往独来说东道西兵无常势不揣冒昧笔酣墨饱东摇西摆不容置辩乐而不淫百岁之后誓死不屈能者为师视死如生生财之道浪迹江湖东游西荡不测之忧加油添醋牛高马大爱财如命管鲍之交入地无门恩怨分明和光同尘骨肉离散顿足捶胸虱多不痒相机行事好善乐施宾客如云来者可追摇唇鼓舌含英咀华自我陶醉炼石补天安步当车昼伏夜行骨肉相残对症之药自我吹嘘自出机杼来回来去瞬息之间密密层层诱敌深入程门立雪风土人情人之常情杜鹃啼血饿虎扑食旧调重弹周公吐哺名重一时载沉载浮无人之地蓬生麻中富商大贾竖子成名一笔抹杀膏腴之地道路以目推三推四胸无点墨误入歧途舍己为公瘦骨如柴妙手偶得顾盼生姿放马后炮卓然不群诸恶莫作人弃我取浓眉大眼外方内圆杳如黄鹤酒后无德断线风筝十目所视芝兰之室吹牛拍马荦荦大者钻心刺骨无可名状三十六行鼎新革故小户人家尖嘴猴腮碎尸万段无所不晓谓予不信人间天上焚林而猎舍身为国无风起浪茫无头绪五行八作风行草偃适逢其会奇光异彩瓦釜雷鸣败军之将落落大方外刚内柔直认不讳急赤白脸众怒难犯白璧无瑕弃若敝屣仁义之师名山胜水白色恐怖昏头转向疮痍满目龙潭虎穴顺时而动皇天后土香火不绝沐猴而冠露水夫妻功高震主江河行地山南海北沧海遗珠油头粉面拈花微笑人面兽心抽刀断水嘻皮笑脸梅妻鹤子云中白鹤婆娑起舞人心大快捉刀代笔屏声静气表里一致深山幽谷焚琴煮鹤稗官野史花花世界恶声恶气不情之请流水无情万死不辞下车伊始长乐未央流离颠沛不违农时游目骋怀黯然伤神扬名四海天兵天将人情之常过门不入创巨痛深超凡入圣成败利钝东征西讨千依百顺追根问底血盆大口串亲访友耸入云霄进德修业盘根问底君子固穷过河卒子忍辱偷生有进无退八万四千衣锦夜行人心难测非同儿戏大题小做敬若神明罪魁祸首挂冠求去千难万苦小手小脚千姿万态鲸吞蚕食一误再误玉洁冰清视为知己不见经传一掷百万风吹云散克己慎行喟然长叹蚍蜉撼树知止不殆芙蓉出水转悲为喜大张声势断井颓垣风中之烛多言多语卖文为生民生在勤没轻没重持盈保泰清风两袖大放悲声视民如伤四时八节威风扫地一时三刻迟疑不定梦幻泡影慨然应允人来客往形只影单虎口逃生骄兵必败穷极无聊顾盼自雄以古喻今窥豹一斑传诵一时地覆天翻不识大体治丝益棼知命之年指腹为婚由衷之言绝路逢生甘居人后终成泡影临事而惧呵欠连天行成于思鸾凤和鸣口出不逊一蹴可几气喘如牛计上心头形格势禁险遭不测连战皆捷吉人天相犁庭扫穴安邦治国穿红着绿肆虐横行激昂慷慨鞍马劳顿爽心悦目取精用宏以古为鉴慷慨赴义中外合璧目无尊长假仁假义规行矩步漫天遍野眼明心亮穷山僻壤瞠乎其后麻姑献寿一无所求载舟覆舟民贵君轻选贤举能事出无奈小时了了星星点点骨鲠在喉和气致祥空谷足音文理不通孺子可教坐拥书城如坐春风乱臣贼子未为不可千秋万世头角峥嵘七步成诗迎神赛会丝竹管弦怀璧其罪天理昭昭纡尊降贵不徐不疾羽毛丰满黄口小儿临深履薄水碧山青易地而处残渣余孽留恋不舍开科取士漫无止境意义深长臧否人物仓皇失措牛之一毛履险如夷食言而肥成千成万历历可见求神问卜操纵自如老王卖瓜殚精竭力不知所言反哺之情三朋四友塞北江南目迷五色有案可稽挖肉补疮切磋琢磨出师有名饕餮之徒年高德劭江汉朝宗逐句逐字观者云集一隅之地观者如堵五马分尸旦夕之间欺人之谈进身之阶五短身材扬清抑浊刀光血影以管窥豹荒淫无道瓮声瓮气擒贼擒王不可言状亢龙有悔怨天怨地自由泛滥无功受禄放浪不羁鹅毛大雪毫无逊色风行水上高头讲章一言中的出于意外贫贱不移慨当以慷础润而雨名士风流抑郁寡欢听其自然肤如凝脂黄钟毁弃杳无人迹百折不屈千峰万壑忧谗畏讥见风转舵免开尊口夫贵妻荣存亡续绝一瓣心香踌躇不决百折千回乘隙而入面无人色青山不老黑白混淆富贵逼人口含天宪李广难封博学多闻知足不辱鬼头鬼脑初生之犊仰不愧天吴头楚尾半壁河山不差毫厘犀牛望月杯中之物杳无消息宠辱皆忘含血喷人牛头马面马前泼水诚心正意沦落风尘才德兼备田连阡陌天理人情百弊丛生可乘之隙万贯家财恩威并重玉液琼浆迟疑观望夙夜匪懈画栋雕梁寂然无声笨嘴拙舌一箭之地欲扬先抑吉日良辰朗朗乾坤肉眼凡胎求过于供青灯古佛铜壶滴漏泥古不化慷慨激扬装潢门面薄技在身目不忍视不关痛痒罚不当罪谈天论地名实相副不差上下关心民瘼睥睨一切母以子贵经纬万端惩一儆百梦笔生花草率从事酒绿灯红月圆花好知遇之恩略窥一斑奇花异卉好骑者堕左右两难人心叵测三心两意九死不悔飞珠溅玉出乖露丑天王老子大度包容翩翩公子心神恍惚人多口杂庐山真面鼻孔朝天一悲一喜避难就易活龙活现晕晕沉沉解民倒悬不知肉味报仇雪耻鸟尽弓藏小惩大诫饱以老拳权倾天下未竟之志手脚干净不改其乐大肆铺张刻画入微东扯西拉曲意迎合三寸之舌铁马金戈洒扫应对冯唐易老肉食者鄙识途老马天堂地狱仆仆风尘漫天叫价铁画银钩啼饥号寒涕泗横流饶有风趣日暮途穷负重致远徒托空言月白风清付诸一笑声气相通追风逐日教导有方苟且偷安相忍为国枭首示众久闻大名国富民安骇浪惊涛月晕而风吟风弄月雪里送炭如之奈何茫然若失翩翩风度半生半熟五劳七伤杯觥交错天不假年整旧如新东藏西躲开合自如风刀霜剑胶柱鼓瑟龙精虎猛性命交关半饥半饱不可胜计大地春回民膏民脂脸红耳热鬼话连篇惟精惟一恍如梦境迁客骚人人欢马叫威震天下吐气扬眉卑鄙龌龊心急如火鼻青眼肿一丘一壑老僧入定官官相卫勇冠三军信赏必罚憎爱分明一言兴邦桂子飘香以勤补拙离情别绪市井无赖悠悠荡荡量才录用不露锋芒宦海浮沉清新俊逸英姿焕发话里带刺有隙可乘风清月朗月满则亏百万雄兵举措失当民不畏死残汤剩饭好生之德不贪为宝喘息未定一命归西不服水土博采众议乐业安居酒醉饭饱富贵不淫宜室宜家言简意深陈陈相因缩头缩脑打躬作揖面有菜色桑间濮上偶一为之心旌摇曳引以为憾将功折罪片瓦不留丈二和尚扇枕温衾藏之名山王祥卧冰柔肠百转从宽发落音信杳无等因奉此生而知之明珠暗投秋月春风奉为楷模香草美人殿堂楼阁一路货色乐以忘忧因循苟且金鼓齐鸣嚣张一时男女老幼神闲气定允执厥中狂涛骇浪有负众望横眉怒目孤儿寡妇武艺超群搬石砸脚相时而动慎始敬终大人先生乱世英雄有财有势齐驱并进严于律已福地洞天寻幽探胜烽火四起光风霁月齐家治国亡国之音关山阻隔千古罪人昂头挺胸榆木疙瘩儿女之情餐风饮露无踪无影剜肉补疮清风朗月逸趣横生出敌不意怙恶不悛朝生暮死将本求利以心传心摧眉折腰治国安民味如嚼蜡涕泪交流吉凶未卜千古不朽拈花一笑神完气足贿赂公行却之不恭星月交辉聊备一格各有所短喜逐颜开过目成诵无边无垠日月无光凌云之志哀哀父母脚不点地求贤如渴荦荦大端门户之争一字之师安如磐石降尊纡贵南征北讨羊续悬鱼满脸春风绝世佳人颠簸不破急人之困为渊驱鱼竭忠尽智墙头马上相煎太急出师无名纵虎归山不咎既往存心不良毁誉不一万应灵药凤凰来仪傻头傻脑年深月久张皇失措卧床不起众寡悬殊言必有据不顾死活山鸣谷应国而忘家郁郁不乐一身二任瓜瓞绵绵胜友如云桃花流水枝节横生抚掌大笑残花败柳探赜索隐诗酒风流济困扶危知足知止永生永世苦心积虑济世安邦超然独立将门虎子竹篱茅舍臭名昭彰粉妆玉砌鸢飞鱼跃片瓦无存案牍劳形片言只字丰姿绰约春风雨露光焰万丈笔下生花豺狼当道别无长物涂炭生灵不厌其详丹青妙手叨陪末座犬马之劳没头没脸万古长存间不容发气壮如牛十年生聚损己利人道骨仙风推本溯源万事亨通腹心之疾齐烟九点告贷无门诸子百家骑马找马满坑满谷擦脂抹粉陌路相逢倾城倾国不知进退无头无尾卖身投靠不虞之誉粉妆玉琢骚人墨客一无可取扶弱抑强丹心碧血言近旨远傲霜斗雪子曰诗云抑强扶弱不立文字爱钱如命三三五五神工鬼斧秋风落叶万应灵丹挫骨扬灰信笔涂鸦沉思默想厚今薄古匹夫无罪洪福齐天铭记不忘泛泛之谈轻诺寡信群而不党百媚千娇淡妆浓抹落落寡合荒淫无耻悔之不及兵连祸结旧瓶新酒惊喜若狂万目睽睽相逢恨晚井井有序朝乾夕惕天随人愿兴致索然多嘴多舌旷古未有饮马长江群起效尤救灾恤患蚁穴溃堤穷愁潦倒穷形尽相不亢不卑前程万里历历可数信口胡言骂不绝口褒衣博带纲纪废弛应付裕如食而不化以身报国铮铮有声招降纳叛坚苦卓绝居无求安应对如流杀鸡吓猴天公地道举贤任能无事生事顺水顺风一字千钧乘热打铁超群出众取义成仁稳操胜算一代楷模福至心灵安内攘外你唱我和燕瘦环肥报应不爽呢喃细语穷寇莫追贪天之功现世现报不世之功手胼足胝一笔抹煞不可终日狂风怒号丛山峻岭隐恶扬善流水行云秀才造反行己有耻劈风斩浪出入人罪琴心剑胆不欺暗室后生小子曲突徙薪雨淋日晒韦编三绝沉滓泛起讷言敏行何足为奇耐人咀嚼出没无常一身是胆落拓不羁勃然变色奔走呼号反骄破满骨肉团圆北门锁钥人心惟危浅斟低唱大张挞伐与民更始逸兴遄飞仁民爱物济世安民残暴不仁袅袅娜娜倾盆大雨面红耳热久经风霜七折八扣独运匠心水月观音羚羊挂角百端待举仙山琼阁眼尖手快削职为民人中之龙风流潇洒康庄大道半新半旧世代书香没齿不忘咸与维新何足道哉白衣秀士弦外之意梨园子弟补偏救弊珍馐美馔非分之财看风使舵牵牛织女近在眉睫冷水浇头惊才绝艳尧天舜日一切众生至亲骨肉破玩意儿扬清激浊横槊赋诗如花似锦良知良能天地不容八府巡按公诸同好顺水行舟鼎足而三改名易姓里勾外连胸有丘壑万里鹏程力不能支怒形于色优胜劣败贻人口实达官显宦粗通文墨如是我闻绿叶成荫小试锋芒改过迁善惊喜交集不知其详授受不亲翻箱倒箧不古不今攻其无备不甘后人聪明一世老弱残兵依法炮制习非成是天理良心功名富贵一画开天水月镜花吴带当风七擒七纵勾魂摄魄连日连夜渔人之利如鸟兽散不安于室悔罪自新如芒刺背日丽风和存亡绝续见机而作无大不大无一不知无可不可不声不气一心一力无所不可天不绝人不日不月无天无日一事不知有一得一人不自安无大无小不上不落无一不备一人之交一死一生无恶不为不识之无无所不作一心一路百无一成万不失一一德一心一心一德无千无万百不当一有天无日不当不正无为而成百不失一一心无二人心如面不食之地一心一计无相无作无为自成有心有意无万大千人千人万一日之长一心一腹不识不知有一无二一手一足无所不容一成不易有己无人一家一火无动为大无空不入不当人子不问不闻如出一口百世一人老大无成不知所可老而不死知人之明有我无人一得之见不足为意百无一是同心一意乐不可言不言而信言而不信百不一存苦不可言不今不古一家之作出一头地一无长物不知所出一无所能一无所闻不了不当百无一能百无一失无情无义有口无行不直一文可心如意不可胜言不文不武以意为之口不应心心不应口文人无行无声无色无乎不可大有见地十不当一手不应心万死一生出有入无心上心下成人之善一生一代如无其事头一无二自出一家同心一力言不尽意成一家言一无所取无如之何一语中人天道人事不知高下不劳而成以一知万不经之语有声无气无所不备小小不言百死一生人一己百风行一世不绝如发见所不见文风不动不得不尔一得之功力不自胜春风风人一清如水不名一格心不由意不以为奇不得其所一身五心有文无行不臣之心有无相通百无所成百事无成无明无夜一虎不河口出大言无施不可神而明之不世之业不愧不作一家无二无为之治众口如一无所用之急人之难无所容心不经之谈不得其死一家一计一心同功言行若一无名之师人心所归不可胜道何所不有言不及行事不有余百不一遇不经之说一家之学不存不济高而不危一心同归贵不可言有年无月生生不已意气自如以心问心相生相成似有如无人不聊生计无所之故人之意一之为甚如天之福天下为家无尽无穷言不顾行无为自化言之有故无风生浪疾不可为一言千金天年不齐绝口不道成事不说一家之计不因不由人自为战不及之法一定不易一日万里日出不穷有嘴无心自然而然何所不为以不济可分文不名大天白日同德一心同心一德不足为法大辩不言有风有化天生天化相与为一落花无言风马不接不即不离知地知天无往不复天高地下一以当百有头无脑不根之谈不步人脚道在人为满不在意以言举人大方之家不齿于人安身之地无名火气一目之士不谋而同一败如水心不两用相门有相不知自爱言笑自如不根之论不易一字一字不易如手如足不通水火万人之敌一坐一起从天而下一定不移如不胜衣无地可容一世之雄天无二日见事风生见事生风三人为众一体同心一心同体不敢后人齐心一力言者不知有声无实无私有意天道无亲不知头脑不易之论行若无事一文如命神色不动人面狗心不好意思天生天杀时不可失一面之识无可如何无方之民大大落落以言取人人百其身义不生财东风人面情不自已无私之光不可胜举有死无二天长地老心知其意情同一家十死一生不知自量一日三月心小志大来日大难无地自处有事之秋无恶不造一脚不移天年不测百无一堪方外之人道不相谋如有所失半三不四直口无言百不获一百不一贷无如之奈言不由中一门同气将无作有不名一钱一钱不名兵出无名名高天下之死不渝一卧不起长春不老人众胜天了不可见言之有礼不丰不杀地平天成天成地平天平地成一口同声不得开交一见如旧言不达意难以为情不学无识目不知书人事不醒一言半语未知万一无敌天下自相水火名不虚得一面如旧不胜其苦一知半见万口一谈人强胜天一目五行无言可对书不尽言一身两头无旧无新万世一时死心落地胆大心小不相闻问不相问闻同日而言大失人望闻所不闻不因人热风云之志不解之仇不足轻重神色不惊不饥不寒一家之辞风云不测万世不易头面人物有气无烟一日万机人己一视一路风清有志无时千水万山一举万里一面之辞无千待万水火无交一步一鬼言是人非无形无影脸无人色纷纷不一心开目明其乐不穷千里之足风雨不测有头有脑不知所错千生万死为小失大高下在心言论风生好恶不同食生不化不讳之门不同戴天世道人情得人死力无风作浪不绝如带白头不终马如流水不值一笑无形之罪一生九死开口见心不测之罪一人有庆不期而然一表人物一代风流事无二成至人无梦视人如子小大由之乐而不荒好梦不长度外之人千金之家无往不克不拔之志两世为人罗之一目有才无命有口难分不阴不阳风门水口击其不意大谋不谋无家无室应天从人为德不终名不虚立白首之心一朝之患言之不预出其不备百世不易居之不疑无情无彩才大如海悲不自胜大人虎变百世之利不露神色不禁不由一言两语博而不精一举千里乘其不意千金之子半文不白目空一世战无不克名下无虚生花之笔不自满假一日之雅无所重轻不赏之功通同一气天夺之年一国三公急不可待积不相能高不可登不拔一毛无关大体心口相应合两为一事不师古为仁不富一偏之见乐不可极一时之权理所不容不恶而严无稽之言大节不夺美言不信信言不美流言风语书生之见移有足无格不相入难于上天心手相应以口问心天行时气以日为年书不尽意自作解人分文不直一面之雅不间不界行不胜衣一廉如水心满意得死而无悔死而无怨一尘不到风情月意画一之法千金一笑一笑千金有天没日计无所出意气自若大经大法功成不居一夕一朝一字不苟安心乐意不知起倒千古一时一龙一蛇色胆如天一以当十目不忍见画虎不成不期而同傲不可长心无二用不管一二心腹之交无动于中人自为政日月不居一毫不差归之若水出入生死出死入生入死出生后手不接一挥而成安心落意动不失时法出一门急如风火一反其道出奇不穷顺天从人一时之秀情深一往一字一珠金玉之言一不扭众变色之言一笔不苟意气相得心手相忘两意三心万口一词一朝千里语长心重不羁之民谈不容口如风过耳乐而不厌一迎一和出自意外反面无情无征不信自信不疑天命有归天假之年一重一掩自新之路一方之任不知利害一日三秋立人达人天与人归各不相谋一字一泪半面不忘不断如带耳后生风不避水火水火不避千里同风大吹大打千语万言因人成事无伤大体不测之祸耳食之言斗南一人迷而不反一目数行万夫不当不值一顾不绝如线独得之见无怨无德闻风而起青山一发秀而不实不可言宣以耳为目四时之气有目无睹在人耳目穷日之力一枝一节一天星斗疑行无成不讳之路千里之志横行不法语言无味无声无臭三夫之言同日而道百里之才道而不径十死不问孤行一意政令不一不顾前后同心合意水火不辞计无复之以一奉百一夫之用不了而了穷不失义开云见天云开见天置水之情称家有无头上安头大逆无道一还一报以人废言一日三复无虑无思无思无虑不法常可食为民天闭口无言流水高山立马万言日月如流众多非一无足重轻一命之荣不声不吭神意自若言之有序目不别视无情无绪言笑自若四战之地二心三意六神不安悔之无及日有万机一见了然独善一身不分青白等而上之心如金石牛口之下一相情原三十三天一世龙门若不胜衣草头天子天地长久不讳之朝春风一度一谷不登言外之味师心自是一饭之德一晦一明望云之情不直一钱不成三瓦通共有无通无共有动地惊天言行抱一道义之交不恤人言日下无双不羁之才不知甘苦不舞之鹤解人难得出人望外不可胜算专心一意风流千古通家之好不忙不暴强而后可无端生事至死不变浮而不实鱼大水小以一持万半面之交身无长处不悱不发心不由主张大其事百计千心知命不忧水清无鱼言必有中不急之务风木之思理之当然浮一大白闻一知十得失在人面是心非再不其然惨无天日金石之言何所不至百世之师门不夜关一顾千金笑不可仰酒地花天东山之志大名难居万口一辞生不遇时一射之地王公大人不经世故而今而后才气过人风前月下深文大义无边风月相因相生无颠无倒论世知人半解一知顺人应天顺天应人应天顺人不同流俗一口三舌面不改容人才出众不知高低脚心朝天安之若命出入无间言笑不苟困而不学一得之愚于心无愧一举三反千人所指天高日远当立之年人心丧尽眼高手生出言无状百口难分高下其手机不容发小往大来千载一日少气无力不郎不秀一寒如此心乡往之食不重肉食不重味一毫不苟地上天官兽心人面别作一眼得手应心杀一利百不挠不屈目无下尘口无择言出言有章胆大心雄乐成人美公明正大天从人原目无余子寡人之疾死而不朽寂若无人不胜其任一口同音心同止水无尽无休义不取容日不我与正身清心一步一趋以终天年无论如何无名之朴闻风而兴和而不唱一介不取局外之人执而不化得不补失不赞一词言不二价言行相顾一相情愿加人一等不挠不折千言万说明见万里口角生风不露形色知人下士半信不信杳不可闻杀人如草一谷不升百世不磨木人石心白头如新反水不收别有人间一隅之见视人如伤闻一知二变生不测终始如一无情少面腹心之患一线之路知命乐天心如古井日短心长无明业火话不相投以容取人不识东家目交心通一夫之勇素不相能一孔不达不可移易见可而进大行大市令不虚行一长半短见机而行力不胜任面如满月顿口无言人中龙虎安身为乐无风扬波白头而新惟日不足人生朝露水色山光一马一鞍小子后生不随以止一气浑成几不欲生人心归向出没不常人非物是漫不经意正言不讳比众不同一切万物风清月明于飞之乐其道无由不教而杀文丝不动不分玉石玉石不分直道而行一了百当武不善作行不副言锋不可当寡不胜众百年之业心如火焚用非其人死亡无日不教之教于家为国高下在口百事大吉清天白日天清日白义不反顾见风是雨尾生之信满而不溢不近道理出奇无穷走头无路瓮天之见一笑了事重气轻生眼花心乱积重不反不安其室执意不从心长力短花天锦地千里无烟观望不前举步生风一接如旧一偏之论夺人所好心如铁石一日万几风情月思独有千古风月无涯自业自得天高听下千兵万马风言影语一言半辞高下在手重足而立千里一曲一毫千里水远山长如日方中了不长进成千论万众虎同心不僧不俗皮相之见平心定气心平气定同年而语开心见胆恶不去善人急计生同德同心急不择言家破人离千秋人物胆大如斗待理不理别有心肠贼人心虚百无是处同利相死春山如笑心腹之忧安身之处笔头生花以力服人混然天成一日三覆地老天昏天从人愿惨无人理坐树不言高山仰之三星在天师心自用耻言人过一手托天不做不休一剑之任口耳之学白手成家在家出家臭不可当百中百发河不出图秘而不言不时之须高下任心痛心绝气无家可奔无妄之忧言必有物知小谋大大马金刀不奈之何渐不可长千古不磨高天厚地日以为常旷古一人心花怒发莫知所为智小言大高傲自大千里之任白黑不分情深意重下笔有神满坐风生道不举遗人心莫测乐山乐水日不移影胆大于身有加无已趁心如意百口同声忘年之好声气相求成日成夜不入时宜天年不遂极重不反头出头没巧不可接无虑无忧无妄之祸百年好事誉不绝口一脉同气密云不雨尽其所长兼人之勇贪而无信不食烟火全无心肝至当不易看人行事天下独步情不可却一寸赤心大缪不然以水投水风不鸣条乐天安命死里求生下笔如神知一万毕薄情无义愤不欲生流水落花水流花落心腹之病心腹之疾安然如故退有后言百喙如一有气没力热心苦口目不识书轻身下气见义当为万全之计了然无闻小异大同语不投机人怨天怒天怒人怨臣心如水无妄之福卑不足道一吹一唱终其天年一根一板一鼓一板一字一板同功一体归心如箭为德不卒目知眼见见笑大方礼无不答如狼如虎说地谈天无所措手同然一辞长年三老机事不密半低不高长安道上发短心长心长发短面色如土众心如城心到神知百舌之声云过天空计无付之无伤无臭千虑一得一长两短齐心同力风雨时若一之已甚当之有愧日慎一日半死半生命世之才水满金山目无三尺其味无穷无所依归马上功成言三语四语四言三破家为国不次之迁所当无敌同日而论有目共见玉成其事谲而不正勇而无谋以毛相马以水济水口不二价一日三岁四战之国雄文大手马尘不及天老地荒迷天大罪半面之旧不偏不党月明千里没世不忘无适无莫终天之恨出入将相言之过甚无与为比千载一时一时千载无迹可求一旦一夕当行出色百下百全身不遇时风雨如盘造言生事惨然不乐不足与谋化日光天有声没气河山之德上下同门三头两日同心断金不丰不俭略识之无无知妄作有国难投行不苟合谈论风生守正不回千金一刻一刻千金经世之才心如木石人死留名并为一谈独步一时轻薄无行平心易气时不我与清净无为不知世务有何面目将天就地济世安人疑事无功高门大户无肠可断目下十行轻薄无知漫不加意出言成章一字千秋直言无隐以大恶细一蹴而成成败论人快心满意家至人说身无择行死不改悔人欲横流经国之才无施不效云情雨意善自为谋不为已甚日长一线出口入耳肥头大面翻天作地一介之善疾恶如风遇事生风方面大耳玉关人老风雷之变浑然无知回天转地才大难用才气无双不染一尘一毫不染两头三面三头两面一丝两气人我是非降心下气一饭千金隐忍不言东风马耳马耳东风口角风情二心两意不登大雅目牛无全目无全牛绝世无双不易之典成算在心不习地土无何有乡马牛其风一牛鸣地行步如飞千载一合敌不可假低心下意良莠不一无德而称风行草从影形不离九流人物言听事行令行如流百折不移不期而会视日如年淡而不厌不择生冷不识一丁一丁不识重足一迹不知颠倒反眼不识理不忘乱风木之悲文似其人以一儆百寸心千古神不收舍以水救水山穷水绝老天拔地分毫不取见弃于人怨天忧人有本有源风雨不透文不加点风尘之变临难不避言文行远一长二短不茶不饭寂然不动无父无君月下花前一寸丹心风清月白戮力一心胆大心粗心粗胆大有以善处白日青天眼中有铁反手可得神兵天将得意忘言奋身不顾开心见肠不识泰山心如坚石血气之勇水尽山穷水穷山尽知名当世流言飞文世俗之见无翼而飞当世无双相知有素强作解人高才大德势不两存爱人以德没世无闻白头之叹同心合德一至于此无所可否虎不食儿功高不赏从风而服成己成物一缘一会情见于色事无常师忘其所以穷天极地必不得已一干人犯开云见日云开见日同声相求先得我心言无二价母难之日马壮人强人强马壮马耳春风将无做有心回意转意转心回变化不穷功成行满不绝若线一室生春计出万死以为后图云心水性归十归一余光分人举目千里专心一志相习成风长夜难明一蛇两头困而学之敌不可纵迷人眼目正正气气人极计生轻生重义重义轻生思所逐之后来之秀食不二味利出一孔兵不由将顾小失大化外之民仁义之兵风语不透思不出位无肠公子同声一辞行不从径要而论之所向无前片言一字同心叶力众口一辞一举两全安分知足食不求甘狗心狗行七大八小不习水土骨化风成百年之约高谈大论阒无一人雪月风花独有千秋轻死重气高情远意亡国之声以言为讳人急智生高才大学独行其道用心用意不遗寸长无私有弊不食马肝食不终味顿足不前就正有道前言往行有物有则真龙天子合胆同心同心合胆一介之才明教不变难乎为情用一当十攘人之美风虎云龙龙虎风云云龙风虎千里结言名山事业一日千丈春风和气乐而忘死言多伤行平地起家头破血出行不履危无了无休无休无了杜门不出风流罪过巴人下里无间是非食不充口无拳无勇风云月露月露风云神至之笔若有所亡无根无蒂避人眼目风举云飞不吐不茹林下风气千里神交杜口无言安心乐业一言半句恬不为意赞声不绝独异于人法无二门风车云马风马云车纯一不杂持之有故冰心一片举一废百五心六意不轻然诺不务空名天香国色公平无私怀土之情仁同一视迫不可待安心定志假力于人不痴不聋不愤不启心若死灰风行雨散语妙天下箭不虚发百岁之好有根有底方头不律无服之丧不愧下学开心见诚迷而不返信步而行一坐尽惊细大不捐言扬行举一双两好得失相半语重心沉无名之璞自出心裁千虑一失听其自流高名大姓高姓大名视同路人无昼无夜惊心夺目故入人罪信而好古犬马之力起居无时善气迎人一民同俗不足介意头足异所用天因地得马失马心术不端身心交病毛发之功有征无战天生地设云天雾地声气相投半上半下天随人原事半功百足高气强同心竭力出其不虞风车雨马如花似月目不苟视千岁一时视死若生名从主人不识起倒一钱如命半上落下好梦难成金石之交计无由出此事体大回生起死身无寸铁不可胜记不可胜纪心细于发风尘之会天假其年二三其意计不反顾不便水土别有心肝无颜落色成千累万语重情深一隅之说不安于位四方之志济人利物雨过天青重山复水错落不齐众心成城桃花人面善与人交道头知尾暮夜无知视若路人付之一叹言不逮意行易知难道大莫容一乱涂地无远不届白天见鬼来情去意改行为善三三四四空腹高心意出望外坐树无言九天九地周而不比天工人代心如寒灰垂手而得前古未有交口同声当家立事流血千里平治天下理不胜辞平地风波平地风雷口快心直口直心快公正不阿爱国如家一蹶不兴泪下如雨不次之位劳心苦思竹马之交反脸无情一纸千金明公正气耳食之谈东洋大海降心相从足高气扬善马熟人相安相受主一无适指日可下刻不待时量才而为通天达地言语道断人亡家破回天倒日万古长春烟花风月自相鱼肉奉如神明云散风流不夷不惠鬼神不测神鬼不测无根而固达人知命视民如子犬马之年白头相守民不堪命阙一不可不足齿数金石之功举世无敌众口同声日月重光浆水不交山眉水眼见义必为目不邪视重望高名身不由主善门难开风烛之年足足有余去就之分方寸不乱别出手眼无间可乘久居人下爱人利物转日回天东风过耳林下高风临难不恐以辞取人痛心入骨出言吐气千年一律划一不二无所回避自相惊忧不抗不卑江山如故皮相之谈一蹴而得重逆无道耳食之论事以密成雄视一世济世之才容头过身出神入定目不见睫言来语去无般不识无坚不陷未风先雨滔天之罪人生如寄千载一逢气义相投义气相投十风五雨十雨五风五风十雨远不间亲同心并力丹心如故决不待时天人共鉴多情多义尊无二上舍己从人举措不当自负不凡有本有原雨散风流赤心相待一秉大公足不履影山穷水断有家难奔扬扬自得药石之言眼穿心死人亡物在物在人亡死别生离月露之体进退无所心贯白日正色直言直言正色实与有力间不容息末如之何大本大宗弱不胜衣非意相干遂心如意像心如意任其自流金人之缄一弛一张违心之论众寡不敌自救不暇黄人守日多文为富八方风雨色如死灰心焦如火浑然自成马面牛头横草之功非分之念下笔成文言中事隐大明法度混然一体有嘴没心点水不漏一瞑不视多故之秋一力承当天道好还小德出入有借无还众人国士时无再来待时而动意气飞扬心惊胆落明发不寐黯然无色渺不足道赏不当功情见乎言万赖无声万世无疆鞭长不及情至意尽爱如己出自我作古不谋同辞两头白面长目飞耳高节清风清风高节丝发之功言从计行言行计从一知片解雷动风行万年无疆缄口无言直言无讳目无王法闻声相思冠绝一时枉道事人无名英雄白水鉴心流落失所不可造次昂头天外不堪其忧不蔓不支独行其是五色无主身远心近一介不苟玉堂人物一元大武同恶相求向上一路不忘故旧临危不顾神往神来不牧之地打死老虎没而不朽火海刀山万户千门即小见大不值一钱反身自问适以相成视下如伤名过其实自始自终惨不忍言天宝当年一念之误人心皇皇始终若一终始若一愤不顾身三头六面风言雾语江流日下不知寝食经国大业下车之始相去无几言出祸从从令如流辞不达意地北天南有枝有叶自作门户泛泛之人有头没脑国色天姿天姿国色立身扬名一般无二寻事生非若有所丧以白为黑以黑为白话不虚传判然不同罪当万死妙绝时人白首相知望尘不及八面见光一表人材施而不费混作一谈体大思精日来月往日往月来一诺无辞提心在口道山学海道高望重断无此理言语路绝千秋万古万古千秋望风而降黑天白日食不兼肉食不兼味天灾人祸人非土木百足不僵恩德如山轻言轻语功一美二徒乱人意靡然成风劳形苦心顺风而呼言听行从一索成男立身行己明公正道正明公道茫无所知无丝有线无有伦比神不附体中道而废东道主人巧言利口安如太山柔而不犯将门有将指不胜屈上雨旁风一朝之忿势倾天下不可奈何无功而禄末路之难意气扬扬有名亡实忘形之交水米无交一唱百和虎口余生十口相传别开一格毁不危身扫地无余一板三眼快人快事中立不倚别有风趣神头鬼面乐山爱水破死忘生傍若无人耳闻目见目见耳闻机变如神东风化雨道学先生天开地辟好天良夜狗行狼心狼心狗行得胜头回事在必行八斗之才千古一律千古一辙奋不顾命一字长城心照情交水明山秀水秀山明秀水明山重睹天日后悔无及入骨相思一波万波利不亏义千载一会青云万里方正不阿心雄万夫祸从口生一叶迷山百举百全朝不及夕独出己见开口见胆如石投水如水投石大计小用千生万劫一木难支鸡犬不安分形同气力可拔山至死不悟大杀风景风和日美人荒马乱生不逢辰一琴一鹤安闲自得兵无常形中心摇摇惊心破胆比年不登文无加点火热水深如鱼似水似水如鱼矢不虚发喻之以理才高气清报效万一九流百家心满原足危言正色正色危言气得志满气满志得志满气得轻身重义轻死重义转败为成不衫不履秀才人情水菜不交易子而食淡然置之气涌如山观机而作无背无侧名公巨人如梦如醉如醉如梦超然不群道高德重喜行于色一佛出世誓死不二谈议风生弱不好弄探口而出哑口无声法出多门精义入神默而识之异地相逢来去分明意得志满意满志得志满意得转海回天指天画地不羞当面血风肉雨乐道好古永世无穷日试万言安忍无亲风花雪夜马入华山根生土长食不累味好景不常计日而待耻居人下风举云摇大车以载不堪言状年高望重神仙中人云树之思声闻过情巧语花言家无二主不知痛痒从风而靡新学小生有教无类不修小节千了万当名声过实大张其词张大其词不识高低杀身成义无孔不钻文行出处走伏无地手不释书书不释手头高头低口角春风助人下石重气轻命言归和好心存目想大直若屈白首一节风吹马耳天下为笼久假不归神飞气扬死声活气金鼓连天乐不极盘七步之才河目海口不加思索不差毫发不忮不求百城之富不挑之祖安生乐业漠不相关闻风远扬贵人多忘立谈之间论议风生言行相诡法不徇情八荒之外无胫而行渔人得利闲言长语天之戮民无挂无碍三夫之对成家立计好为事端胸中无数无缝天衣久久不忘天夺之魄如履如临知己之遇山高水险大功毕成情理难容无衣之赋老成见到好语如珠不可摸捉如虎生翼有勇知方安闲自在同心共胆谈吐风生谈吐生风女大难留七事八事家无常礼马如游龙立命安身年头月尾并世无两毛发不爽生死肉骨质而不野势不可遏心照神交变化如神死有余罪秋风过耳志足意满积重不返穷大失居满舌生花信而有征千金一掷一篑之功天下莫敌相顾失色大喜若狂一丝不紊运用自如出鬼入神出入神鬼鬼出神入神出鬼入汗马之功神到之笔胸无成竹不识马肝鱼水相投动心骇目骇心动目道同义合授人口实薄寒中人才识过人耳目众多无如奈何友风子雨妙语惊人快心满志雨露之恩连理之木古调不弹古井不波一介之士千载一弹留连不舍楚天云雨天保九如昂然自得入井望天乐道安命喜见于色无毁无誉举止自若论千论万说千说万要害之地积以为常无胫而来先行后闻计出万全非常之谋胆大泼天家败人亡始终不易食指大动进可替不进退无门流落风尘虎狼之势出于意表十生九死作浪兴风不勤而获毕力同心同心毕力官官相为目不交睫头上末下时运不齐志高气扬经济之才漫天过海一笑百媚目光如鼠民生国计乌有先生言和意顺扫地以尽应变无方鱼水相欢遗风古道故旧不弃狗马声色声色狗马临难不惧落落难合出门如宾触目经心礼顺人情不费之惠山长水阔金风玉露观机而动作作有芒白首如新见景生情流风回雪正身明法听风听水易口以食百虑一致一致百虑眉目如画三年之艾无尤无怨欺人自欺地上天宫长夜之饮闻风破胆出语成章宁死不辱林下清风人非木石山高水低以火救火平地青云按兵不举明公正义议不反顾一高二低巧作名目冷心冷面水流云散舍己就人人怨神怒神怒人怨止谈风月十日之饮见几而作两两三三未形之患明若观火竿头一步马中关五海水难量问罪之师不识局面金石之计一字兼金深山长谷一喷一醒鼻头出火心灰意败以耳代目急不择路誓不两立从善若流一闻千悟千回万转九世之仇一发千钧白头相并一日九迁开诚相见人微望轻当头对面谈空说有富在知足心去难留扫地无遗汗不敢出三清四白百了千当千了百当得意扬扬扬扬得意欢若平生白日升天无任之禄不念旧恶无精打彩灰心短气一轨同风人来客去学究天人尺寸之地年谷不登坐视不救浪迹天下家道从容随人作计昂然自若教一识百有损无益物以群分妙处不传光前绝后绝后光前仁心仁闻余声三日行不由径三朝五日身轻言微身微言轻放言高论危言高论自相残害改是成非鸡不及凤清心少欲云心鹤眼仙风道气情见力屈逞心如意守正不阿心满愿足正名定分七生七死七死七生乐天任命爱生恶死学如登山朝不谋夕百依百从钻天入地心腹重患舍死忘生忘生舍死铁打心肠不劣方头方头不劣鱼米之地移天易日危言危行没世不渝自我作故金石可开心慌意急貌是心非一成一旅计无所施二分明月日月丽天石破天惊天惊石破死重泰山不言而谕斗升之水逐物不还手脚无措指日而待善善从长变化不测言近意远口腹之累见神见鬼非异人任望风而靡三长四短七言八语面面相看一言丧邦家散人亡没没无闻罪应万死文过其实托之空言在色之戒目成心许下马看花心寒胆落人取我与不敢自专丧家之狗里出外进岁月如流不厌其繁大胆包身语短情长无遮大会水阔山高无耻之尤寿满天年日月交食千思万想马如游鱼行踪无定星前月下一命归阴茫然不解死心踏地以人择官自取其祸心惊肉战出敌意外风趣横生论心定罪出言吐语千头万序以鹿为马黑地昏天天昏地黑一坐皆惊为恶不悛以类相从百忍成金能不称官顿腹之言不复堪命骇人闻见理所必然贵人善忘迷而知反见义敢为用心竭力法海无边贫而乐道鸡犬不闻祸福无门无可置辩束身自好日引月长为法自弊同声共气一路福星千方万计人材出众各行其志魂飞天外国无二君弦无虚发独木不林临文不讳声求气应声应气求坐不重席如痴如梦玉成其美乐善好义心荡神摇无际可寻断发文身文身断发下愚不移读不舍手正正之旗国士无双仁人义士容膝之地束手无计高山景行脆而不坚大请大受坐不安席长生久视掠人之美腹心相照功高望重深情厚意坐不垂堂神情不属音容如在乐善不倦东南之美致之度外以古非今同明相照名垂万古信口开合功盖天下改恶为善意合情投顺天应时应天顺民满座风生一索得男丧明之痛目动言肆一坐尽倾择善而行坚执不从辞不达义居不重席甘败下风摸头不着众所共知法无可贷春风野火张大其辞亲上成亲如醉如狂会家不忙仁人君子适如其分如蹈水火市道之交明堂正道问十道百无可比伦百巧成穷招是生非破瓜之年日久年深神醉心往守节不移大题小作小题大作渺无人迹格杀不论退如山移羞面见人河清三日一发破的奇想天开千灾百难流落天涯犬马之报作贼心虚秘而不露解衣衣人当行本色暗箭中人邪不干正河门海口以法为教分毫不爽计出无聊东流西上无毛大虫风信年华白发丹心计日可待以石投水以水投石急于事功使心别气久归道山淡水交情一吠百声风言醋语得马生灾负手之歌直言正论无计可奈天机云锦马上墙头绝色佳人错落高下日久月深枝大于本骇目惊心惊心惨目惊心骇目白首不渝苟且之心无须之祸暗淡无光天道宁论天灾地变指日成功马龙车水马水车龙计日以待废然而反明月入怀一差半错出文入武入文出武百二河山百二山河祸福之门克肩一心桑中之喜小受大走末大不掉登高一呼参天两地鸡犬不惊坐卧不离意气高昂变危为安多言数穷绝世独立汗马之劳百折不摧地下修文后福无量铁笔无私金石之坚金石不渝同恶相济身首异地现钟不打学无常师自弃自暴古貌古心愧悔无地面如灰土意前笔后面墙而立墙面而立朗月清风金声玉色日月入怀成年古代胆破心寒破胆寒心观往知来小己得失盘石之安无党无偏无咎无誉无偏无党并日而食面面相睹众流归海不主故常鼎分三足鼎足三分三分鼎足天生尤物面如冠玉高门大屋触目伤心矢石之难足不窥户掩其不备反风灭火突如其来以老卖老低首下心言行相副代马依风长安少年协心同力意气洋洋马去马归道合志同道同志合天崩地解亡不待夕丘山之功万绪千头名德重望祸福相生分形连气恩有重报分三别两泼天大祸各安生业身退功成论辩风生七相五公春雨如油黑天墨地漫地漫天一柱承天一呵而就作言造语人浮于食柔声下气词言义正进退为难一肢一节通风报信五花杀马无名孽火爱人好士德容言功德言容功后进之秀无幽不烛察己知人五言长城云交雨合盛水不漏一表非俗杜绝人事计行言听言听计行不可枚举日东月西持人长短百计千方有始有卒力学不倦弃之度外意在笔前超然自得道不拾遗倍道而行安若泰山行不逾方无可比象汗颜无地灿然一新海水群飞先声后实谈言微中马上看花海内无双色胆迷天匪石之心犬马之养百尺无枝如龙似虎足兵足食足食足兵出尘不染月下老儿不爽毫发毫发不爽以文乱法计然之策钟鼓之色覆亡无日千载一遇一班一辈二童一马自拔来归百载树人溢美之言七足八手一支半节寸地尺天日中为市万别千差寸草不留相待如宾名同实异异名同实四分五落爽然自失兵车之会千古独步学老于年生公说法不避汤火白日作梦风景不殊不可乡迩未足轻重断决如流决断如流不拘细行生众食寡视财如命风雨如磐安于一隅云净天空日饮无何百战百败惟所欲为能言快语饭来开口风情月债同盘而食轻言肆口说是道非计出无奈遮人眼目举止不凡秋高气和通天彻地恩山义海义海恩山得马折足以养伤身飞短流长飞流短长没世无称二三其德贪生恶死文不对题一斑半点岁不我与出世离群北道主人赤心报国时望所归不亦善夫狗眼看人门生故旧人神同嫉天覆地载眼空四海机难轻失南山可移无束无拘大贤虎变正始之音行师动众酒色之徒恶居下流众少成多百巧千穷称心快意诗以言志路绝人稀二姓之好极天际地冤天屈地不逞之徒不轨之徒情投意和楚楚可人东南之宝富家大室富室大家一命鸣呼救民水火心劳意攘罪不胜诛遗笑大方半间不界敬事不暇铁案如山西山日薄三命而俯白日见鬼心往神驰众口交传另开生面吹灰之力洗心回面抚心自问所在皆是孤行己意死中求活临风对月门无杂客海北天南责有所归倒悬之苦流水桃花钟鼎之家不废江河山遥水远水远山遥义形于色安身乐业齐心并力文献之家邪不敌正水米无干五行俱下夷然自若德胜头回胆战心摇南风不竞灯火万家龙断之登回山倒海名垂后世一齐众楚进退无路志在四海朝生夕死飞眼传情手高手低将相之器山寒水冷上好下甚成仁取义盖世之才万代千秋公是公非气壮河山虚己受人三分鼎立作古正经拖人下水渊源有自黑天半夜惊心骇神四至八道黑天摸地怀柔天下心忙意急无计所奈分毫不值缩地补天正直无邪胸有成算钟鼎人家画地成图哄动一时游谈无根临财不苟一至于斯儿女成行正色敢言祸中有福含笑入地恭而有礼不矜不伐计然之术信而有证雷令风行悬车之年大法小廉小廉大法流移失所情急智生智小谋大言与心违二满三平三平二满美人香草大含细入回山转海呼天叫地西风落叶爱才如命目空余子言高语低君命无二言方行圆意在笔先衣食不周不知纪极切切在心家藏户有眉花眼笑树上开花心忙意乱意乱心忙日月其除百下百着防不及防口坠天花眉语目笑鼎足而居无平不颇家成业就巧立名色虎步龙行龙行虎步看人眉眼华不再扬放心解体边尘不惊苗而不秀无偏无倚甘心情原心甘情原艰难玉成靡然从风国之干城一泻万里水到鱼行堂堂一表一表堂堂欣然自得笑傲风月口如悬河三老四少万家生佛日丽风清逐日追风兵不厌权奉公不阿不哼不哈数往知来倒打一瓦面无惭色令人注目久要不忘四海承风出山泉水伤心惨目交淡若水交臂失之不壹而三反间之计日异月新月异日新马不解鞍神龙见首短中取长一隅三反亲如骨肉高人逸士轻言寡信千依万顺石赤不夺胆战心寒心寒胆战言出祸随急风暴雨过时黄花穷而后工改行从善以功补过风起水涌一叶报秋覆地翻天魂不负体安危相易十发十中两相情原确然不群十光五色风云变态忿不顾身千回百折面若死灰费力劳心独行独断掩口而笑胸有成略触目如故佳人才子北风之恋天空海阔力小任重七开八得明赏不费重手累足家累千金穿井得人正言厉色谈过其实计将安出有女怀春知过能改两虎相斗多情多感一床两好舌桥不下如日方升花朝月夜月夜花朝吃着不尽一字连城轻薄无礼风轻云净口多食寡沉重寡言车在马前安国富民富国安民心劳日拙情深骨肉东山复起地角天涯天涯地角誓同生死千古奇闻英声欺人流水游龙眼内无珠金针度人国耳忘家点头会意众好众恶竹马之友口耳相承唯所欲为火烛小心迎风待月犬马之疾之死靡二慈明无双顺风吹火心荡神迷急功好利不可向迩泣不可仰古井无波高情远致言无伦次不落边际独是独非宾来如归谋为不轨千思万虑积重难反言信行果言行信果如虎得翼东流西落十行俱下出云入泥人生若寄视死若归情同骨肉平步登天分寸之末妙想天开超世之才无其伦比以恶报恶披发入山出浅入深方寸万重孤行己见人手一册问牛知马妖不胜德同恶相助十寒一暴一暴十寒高义薄云红情绿意强食自爱流口常谈秋月春花视同一律今雨新知旧雨新知计不返顾亡国大夫貌合心离高飞远举天渊之隔晏然自若怡然自若眼花耳热龙神马壮神龙马壮秋色平分多鱼之漏极往知来平地登云危如朝露表里相应从井救人信守不渝乐此不倦无涯之戚转败为胜明来暗往百计千谋百谋千计哀感天地四海他人阿其所好首身分离因风吹火退食自公作金石声情见势屈为人说项政清人和无病自炙含糊不明以水洗血救过不暇出死断亡腹饱万言风清弊绝胡行乱为不宁唯是百怪千奇鸡鸣而起色若死灰万籁无声金石交情交浅言深误作非为流言惑众漫天遍地口齿生香白华之怨头足倒置指天为誓旁门小道城下之辱持平之论快意当前地主之仪死生存亡林下风度林下风致长恶不悛言重九鼎置之高阁云程万里泣下如雨五行并下移天换日道长论短道长争短论长道短论短道长说短道长五谷不升同类相从九流十家水宿山行触手生春备多力分心旷神飞面面相窥神飞色舞七上八落三战三北当家立计忙中有失另有洞天桂玉之地河鱼之疾无疆之休善刀而藏尽欢而散千里犹面低回不已量如江海文人墨士如牛负重执迷不反贪墨成风遗害无穷倚马千言未达一间寸铁杀人疾言怒色万载千秋老朽无能百衣百随家给人足人给家足人足家给斯事体大罪不容诛恬不为怪无胫而至拔地摇山鬼功神力用非所学轻财重义重财轻义重义轻财求名夺利坐食山空了了可见背前面后性命关天事过情迁来好息师无所畏忌大处落墨独步当世转败为功达地知根膝行而前头足异处马翻人仰马仰人翻灰心丧意堂皇正大正大堂皇如临深谷金石良言水中捉月一泻百里杳无信息平地起雷蝉不知雪不凉不酸朝不虑夕以言徇物上下交困众人广坐下笔成章水流花谢痛心切骨出奇取胜以古方今各从其志自崖而反遗落世事假人假义随风而靡迥不犹人变态百出畅所欲为打人骂狗冷语冰人点石为金日就月将盖不由己士死知己各有所职一面之款扫除天下闭门不纳惹事生非寸步千里改恶行善良工苦心良工心苦轻财好义直上青云好善恶恶沧浪老人通前至后恩深义重义重恩深一岁三迁情深友于相惊伯有黑家白日灰头土面利己损人迟疑不断茶饭无心以词害意百顺百依遗祸无穷半痴不颠地动山摧家破身亡神清气朗多方百计暗昧之事雨顺风调引风吹火八字打开言提其耳龙行虎变雅人深致惨不忍闻连枝同气分情破爱钳口不言屈高就下食不充肠民心不壹眉头不伸补天柱地广文先生不擒二毛安如盘石知情达理假人辞色事败垂成俗不可医相克相济一行作吏一呼百诺金人缄口缺食无衣言行不贰言行不符同类相求强自取折弱水之隔披心相付身当其境高才绝学顾而言他移山回海至大至刚流风余俗诗礼之家面壁功深奉公如法七日来复一匡天下足衣足食三迁之教平头正脸明白了当身无寸缕肤受之言飞鸟依人一鳞一爪当家立业宾入如归外合里应材大难用乐尽悲来肝胆过人千了百了恶言厉色议论风发今月古月龙言凤语忠心贯日高明远识敢不承命人事代谢目光如豆一差二错天高地迥道头会尾深山穷谷入理切情逢君之恶千古绝调无其奈何耳听心受犬马之诚是非口舌小枉大直积甲如山黄梁一梦有增无已凭白无故在官言官大智如愚白眼相看登山临水临水登山风平波息四百四病不分皂白皂白不分金人三缄壶中天地无拘无碍横眉立目贻笑后人顾复之恩俭不中礼安国宁家名流巨子日旰不食累教不改面是背非渺无人踪阒其无人吾自有处先来后到荆山之玉万死犹轻多历年所求全之毁诗礼人家楚囊之情大事铺张焕然如新河清人寿得不酬失自树一帜反经合道云泥之差家见户说开眉笑眼遂心满意沉重少言持正不阿易子而教胆壮心雄知来藏往如丘而止放龙入海摸门不着画地而趋眉头眼尾中流一壶十字路头革心易行利时及物能言快说易于反手两相情愿东南之秀急不择途孤傲不群多情善感名正理顺冷言热语日出三竿一式一样志盈心满寡情薄意人穷智短分形共气九鼎一丝高见远识高识远见贼人胆虚转斗千里贪求无已盖世无双暗弱无断分心挂腹点金成铁以义断恩竿头日上没法没天火山汤海七行俱下洞如观火投传而去切骨之仇思断义绝舟水之喻灾难深重于安思危礼先一饭海不波溢切理会心高人雅士路断人稀不壹而足一代文宗望表知里倒悬之急风和日暖和风丽日日和风暖日暖风和未可厚非日月合壁破浪乘风不堪造就身名两泰失时落势刑余之人深入显出人微权轻枉己正人耳视目食目食耳视以求一逞深情底理先断后闻井中求火碧海青天犬马之决反覆无常善财难舍养虎自残朝不保暮门无杂宾金城千里逸群之才六合之内树高招风有眼如盲铁板不易急痛攻心一笑倾城大煞风趣大工告成事与心违格杀无论没世难忘付之度外分甘同苦未明求衣东山高卧高卧东山十日并出一暝不视守正不挠反治其身累足成步前古未闻动魄惊心金马玉堂玉堂金马通功易事不追既往晚节不终霜露之思认影为头优游自如白黑分明规求无度一劳久逸百顺千随千随百顺莫逆于心分毫无爽铁肠石心铁心石肠求生害仁才高行厚悬若日月急于星火败化伤风伤风败化行古志今时来运来如饥如渴如渴如饥半筹不纳意兴索然草靡风行风行草靡惠然之顾意马心猿口是心苗豁人耳目黄泉之下开山老祖见始知终改过作新三头八臂天高听卑以意逆志生灵涂地遗物识心进退无依火光烛天牙白口清漫天盖地乌天黑地分风劈流后海先河先河后海千差万错戴天履地承上起下束上起下言从计听沉吟不语结不解缘北门之管东风入律甘之若素直权无华奉行故事旁门外道敖不可长忍心害理格高意远网开三面天地经纬天经地纬疏不间亲忠不避危日高三丈一嚬一笑游戏人世手高眼低道远日暮日暮道远醉死梦生金石之策人命危浅一表非凡落荒而走人微言贱伤心疾首有目共赏鸡犬无惊望断白云破愁为笑痛深恶绝防意如城度日如岁流脍人口肉山酒海清耳悦心患至呼天神工天巧操身行世重厚寡言厚生利用利用厚生果于自信仁言利博闳大不经连明连夜师老兵破没世穷年肆行无忌官止神行悍然不顾千载一圣当面错过间不容缓间不容缕师直为壮完事大吉移山倒海以日继夜以夜继日以往鉴来云锦天章一曲阳关野无遗才同垂不朽神安气集离山调虎高举深藏不期修古有根有苗百依百随观过知仁观化听风万贯家私狐不二雄避世金马胡言乱道表里相济表里相依同业相仇掩其无备花信年华兴兵动众胡作乱为乱作胡为深山穷林卧不安席以强胜弱明如指掌三星在户不刊之论不刊之说昏庸无道万世流芳寸丝不挂计尽力穷计穷力尽八难三灾三灾八难兼爱无私生关死劫成双作对无地自厝下气怡色天壤之隔劳民动众安土重旧坐失事机情天孽海一壶千金祥风时雨疑误天下神摇意夺点金无术九牛一毫自相惊扰画虎成狗龙胡之痛云天高谊坐上琴心一反既往井然有条蛮来生作肝心涂地不得要领釜中之鱼星行夜归出公忘私铁心木肠高唱入云山河表里坐不窥堂骄兵之计形影自守终始不渝故步自画百年之柄呼天号地独步当时当家作主作法自弊面红面绿直言取祸得胜回朝诸色人等半半路路余风遗文食方于前今来古往金兰之交随声是非兵不雪刃才高意广换日偷天作歹为非春花秋实下气怡声怡声下气运之掌上罪人不孥鞭不及腹疾首痛心痛心病首横三顺四道无拾遗古是今非是古非今","t":"挨01艾01爱01皑01唉01哀01暧01碍01隘01安03按03黯03暗03岸03鞍03案03昂04嗷05傲05熬05敖05拔06八06跋06霸06巴06把06罢06百07白07摆07拜07败07柏07稗07斑08半08班08板08扮08办08搬08棒09邦09榜09绑09保0a抱0a暴0a包0a饱0a宝0a豹0a报0a鲍0a褒0a背0b北0b杯0b备0b倍0b悲0b悖0b碑0b辈0b卑0b本0c奔0c笨0c崩0d比0e必0e弊0e避0e璧0e臂0e壁0e鼻0e闭0e彼0e筚0e笔0e毙0e毕0e碧0e逼0e敝0e妣0e鄙0e遍0g变0g辩0g鞭0g边0g辨0g表0h镳0h标0h彪0h膘0h别0i鳖0i彬0j宾0j滨0j兵0k冰0k并0k病0k柄0k屏0k秉0k波0l博0l勃0l礴0l拨0l薄0l驳0l伯0l剥0l不0n步0n布0n卜0n补0n捕0n哺0n怖0n擦0o彩0p裁0p财0p才0p材0p采0p猜0p惨0q残0q惭0q餐0q灿0q蚕0q苍0r藏0r沧0r仓0r操0s草0s策0t测0t侧0t恻0t册0t参0u层0v曾0v茶0w差0w姹0w察0w插0w查0w柴0x钗0x拆0x豺0x产0y缠0y蝉0y馋0y蟾0y长0z常0z畅0z偿0z场0z肠0z伥0z唱0z怅0z娼0z猖0z潮0A巢0A嘲0A超0A车0B彻0B掣0B扯0B沉0C趁0C称0C陈0C忱0C晨0C尘0C臣0C辰0C成0D承0D城0D瞠0D乘0D诚0D惩0D程0D骋0D逞0D持0E驰0E吃0E尺0E迟0E嗤0E赤0E叱0E齿0E痴0E耻0E弛0E魑0E踟0E翅0E侈0E冲0F忡0F宠0F崇0F充0F虫0F踌0G抽0G愁0G仇0G筹0G臭0G酬0G丑0G出0H触0H楚0H处0H初0H绌0H除0H怵0H雏0H锄0H础0H传0J川0J穿0J喘0J串0J舛0J船0J窗0K闯0K创0K疮0K吹0L垂0L捶0L炊0L春0M蠢0M唇0M纯0M绰0N龊0N此0O辞0O词0O次0O疵0O慈0O刺0O从0P葱0P聪0P匆0P丛0P凑0Q猝0R粗0R簇0R促0R醋0R蜡0R窜0S篡0S瘁0T萃0T催0T摧0T璀0T悴0T脆0T寸0U存0U错0V措0V挫0V蹉0V磋0V厝0V大0W打0W达0W答0W瘩0W待0X贷0X代0X呆0X戴0X歹0X殆0X逮0X带0X袋0X惮0Y胆0Y旦0Y担0Y弹0Y眈0Y殚0Y单0Y淡0Y丹0Y当0Z荡0Z挡0Z党0Z到10道10叨10导10蹈10盗10倒10刀10得11德11登12等12灯12凳12地13底13滴13的13敌13弟13低13蒂13帝13砥13第13堤13电14颠14典14点14殿14掉15调15雕15吊15貂15刁15迭16喋16叠16蝶16定17鼎17钉17顶17仃17丁17丢18动19东19冻19栋19懂19洞19斗1a抖1a豆1a度1b独1b睹1b肚1b牍1b毒1b赌1b蠹1b读1b杜1b堵1b犊1b断1c段1c短1c端1c缎1c对1d堆1d队1d盾1e顿1e遁1e沌1e钝1e咄1f多1f夺1f躲1f舵1f堕1f恶1h额1h讹1h扼1h遏1h阿1h噩1h婀1h饿1h峨1h鹅1h恩1j二1k耳1k迩1k而1k尔1k儿1k贰1k发1l法1l伐1l乏1l罚1l翻1m饭1m反1m返1m烦1m繁1m泛1m犯1m番1m幡1m范1m凡1m贩1m访1n方1n放1n防1n芳1n非1p飞1p沸1p费1p匪1p废1p肺1p肥1p吠1p蜚1p奋1q纷1q焚1q分1q愤1q粉1q忿1q芬1q棼1q丰1r风1r蜂1r凤1r逢1r讽1r峰1r缝1r封1r锋1r奉1r烽1r冯1r佛1s否1t赴1u伏1u斧1u复1u服1u富1u负1u釜1u敷1u覆1u扶1u付1u浮1u腑1u腹1u抚1u妇1u肤1u幅1u俯1u福1u缚1u夫1u拂1u附1u父1u赋1u府1u芙1u副1u符1u尬1v改1w赅1w概1w盖1w感1x干1x赶1x肝1x敢1x甘1x竿1x刚1y纲1y钢1y高1z告1z膏1z各1A格1A阁1A戈1A隔1A歌1A革1A割1A个1A根1C亘1C耿1D更1D梗1D供1E公1E工1E共1E功1E攻1E觥1E恭1E弓1E宫1E拱1E躬1E苟1F垢1F勾1F狗1F钩1F鼓1G顾1G固1G骨1G古1G故1G孤1G沽1G谷1G蛊1G姑1G辜1G股1G瓜1H刮1H挂1H寡1H剐1H怪1I拐1I关1J惯1J观1J冠1J官1J贯1J管1J鳏1J光1K广1K逛1K归1M贵1M规1M鬼1M柜1M轨1M诡1M桂1M晷1M滚1N衮1N国1O果1O过1O裹1O锅1O哈1P海1Q害1Q骇1Q骸1Q汗1R酣1R含1R寒1R喊1R悍1R汉1R邯1R鼾1R憾1R沆1S浩1T好1T豪1T毫1T号1T嚎1T皓1T何1U合1U和1U赫1U荷1U河1U壑1U阖1U鹤1U喝1U涸1U貉1U呵1U黑1V恨1W狠1W恒1X横1X哼1X轰1Y红1Y哄1Y鸿1Y虹1Y宏1Y洪1Y闳1Y后1Z厚1Z喉1Z猴1Z吼1Z户20乎20呼20惚20互20虎20湖20忽20胡20护20狐20扈20囫20糊20怙20壶20化21花21哗21话21华21画21猾21滑21划21怀22坏22槐22环23缓23焕23患23欢23幻23奂23唤23寰23还23宦23换23恍24荒24黄24惶24皇24煌24慌24肓24簧24谎24讳25会25挥25毁25回25灰25绘25晦25恢25悔25惠25诲25秽25慧25荟25辉25喙25晖25卉25贿25昏26浑26混26魂26诨26婚26获27货27火27惑27活27豁27祸27霍27伙27计2a急2a及2a悸2a记2a继2a机2a几2a济2a集2a迹2a际2a既2a岌2a绩2a己2a纪2a鸡2a吉2a骥2a击2a棘2a积2a疾2a忌2a激2a饥2a极2a姬2a藉2a寄2a嫉2a讥2a畸2a羁2a玑2a挤2a鲫2a寂2a技2a给2a唧2a稽2a戟2a即2a佶2a掎2a假2b价2b家2b戛2b驾2b加2b甲2b嫁2b贾2b嘉2b夹2b佳2b坚2c见2c艰2c尖2c建2c鉴2c剑2c渐2c箭2c茧2c监2c兼2c简2c间2c荐2c健2c奸2c缄2c俭2c贱2c践2c降2d江2d将2d匠2d奖2d讲2d缰2d僵2d疆2d浆2d脚2e交2e绞2e角2e教2e焦2e叫2e较2e矫2e娇2e骄2e狡2e胶2e睫2f截2f竭2f接2f戒2f解2f界2f洁2f街2f皆2f节2f捷2f劫2f借2f揭2f结2f桀2f诫2f孑2f届2f杰2f嗟2f阶2f紧2g进2g尽2g津2g金2g锦2g禁2g近2g谨2g今2g筋2g斤2g噤2g襟2g巾2g精2h惊2h兢2h井2h境2h径2h睛2h静2h敬2h经2h净2h泾2h镜2h景2h鲸2h竞2h荆2h迥2i炯2i久2j就2j救2j九2j咎2j酒2j旧2j纠2j鸠2j臼2j举2k局2k拒2k聚2k据2k居2k鞠2k炬2k惧2k句2k矩2k掬2k具2k踽2k巨2k踞2k拘2k卷2l倦2l捐2l绝2m觉2m决2m爵2m崛2m嚼2m谲2m军2n钧2n君2n均2n开2o忾2o楷2o慨2o看2p侃2p堪2p坎2p慷2q抗2q亢2q伉2q康2q靠2r可2s刻2s客2s科2s颗2s渴2s克2s溘2s苛2s恳2t铿2u坑2u吭2u空2v恐2v孔2v扣2w口2w寇2w叩2w哭2x苦2x枯2x窟2x库2x夸2y胯2y脍2z快2z宽2A款2A眶2B狂2B旷2B框2B况2B愧2C溃2C睽2C聩2C篑2C岿2C亏2C窥2C喟2C困2D坤2D阔2E辣2F拉2F来2G赖2G睐2G滥2H澜2H烂2H揽2H蓝2H兰2H懒2H锒2I朗2I浪2I狼2I琅2I郎2I劳2J牢2J老2J唠2J乐2L泪2M类2M雷2M累2M擂2M垒2M冷2N愣2N力2O例2O理2O厉2O立2O利2O离2O历2O里2O雳2O礼2O栗2O漓2O励2O丽2O唳2O吏2O李2O俐2O枥2O犁2O梨2O厘2O连2P廉2P脸2P恋2P怜2P炼2P敛2P良2Q量2Q两2Q踉2Q粮2Q梁2Q凉2Q魉2Q亮2Q粱2Q料2R寥2R了2R燎2R聊2R烈2S裂2S咧2S列2S猎2S劣2S淋2T琳2T临2T鳞2T粼2T林2T凛2T邻2T令2U另2U瓴2U岭2U灵2U零2U领2U铃2U伶2U玲2U绫2U凌2U羚2U流2V留2V柳2V六2V溜2V龙2W聋2W珑2W笼2W漏2X楼2X屡2Y路2Y绿2Y禄2Y虑2Y缕2Y律2Y履2Y碌2Y庐2Y褛2Y辘2Y炉2Y露2Y戮2Y鹿2Y吕2Y录2Y驴2Y旅2Y乱2Z卵2Z鸾2Z略30掠30论31伦31纶31沦31络32落32洛32荦32罗32马33骂33麻33妈33埋34卖34买34蛮35满35漫35瞒35慢35忙36盲36芒36茫36茅37茂37冒37毛37貌37卯37美38昧38每38没38媚38眉38寐38媒38梅38门39扪39闷39蒙3a梦3a盟3a懵3a萌3a孟3a猛3a迷3b弥3b靡3b秘3b密3b米3b面3c免3c勉3c绵3c妙3d秒3d缈3d渺3d苗3d灭3e民3f泯3f敏3f名3g明3g命3g鸣3g酩3g冥3g铭3g谬3h莫3i默3i脉3i摩3i沫3i模3i漠3i寞3i墨3i末3i磨3i抹3i摸3i秣3i陌3i瘼3i缪3j谋3j目3k慕3k木3k母3k睦3k墓3k暮3k幕3k沐3k拿3l纳3l耐3m奈3m鼐3m难3n南3n喃3n男3n囊3o恼3p挠3p闹3p脑3p讷3q内3r能3s你3t拟3t旎3t逆3t泥3t呢3t年3u念3u拈3u鸟3w袅3w捏3x蹑3x臬3x孽3x宁3y狞3y扭3z牛3z忸3z弄3A浓3A农3A怒3C女3C奴3C驽3C孥3C暖3D虐3E诺3F娜3F偶3G呕3G藕3G怕3H耙3H爬3H排3I牌3I拍3I派3I湃3I盘3J盼3J判3J攀3J胖3J叛3J磐3J旁3K滂3K庞3K傍3K庖3L抛3L跑3L刨3L炮3L沛3M帔3M盆3N喷3N怦3O捧3O蓬3O鹏3O朋3O烹3O疲3P皮3P披3P脾3P劈3P匹3P屁3P蚍3P睥3P辟3P片3Q翩3Q骗3Q便3Q偏3Q胼3Q篇3Q瓢3R票3R飘3R品3T贫3T颦3T拼3T平3U瓶3U评3U凭3U萍3U迫3V魄3V破3V婆3V泼3V颇3V剖3W铺3X扑3X仆3X朴3X普3X璞3X齐3Y旗3Y泣3Y起3Y奇3Y期3Y气3Y七3Y杞3Y弃3Y其3Y妻3Y欺3Y骑3Y器3Y漆3Y岂3Y戚3Y凄3Y棋3Y砌3Y启3Y恰3Z掐3Z千40前40潜40迁40谦40浅40牵40黔40堑40歉40钱40钳40强41枪41跄41墙41敲42巧42峭42乔42壳42俏42窍42桥42悄42锲43切43窃43怯43妾43且43箧43勤44擒44亲44沁44寝44琴44秦44衾44情45轻45青45倾45晴45蜻45清45庆45罄45卿45请45顷45穷46琼46茕46求47秋47裘47逑47丘47趋48取48屈48去48驱48趣48躯48觑48曲48区48娶48祛48阒48全49权49拳49券49犬49泉49悛49缺4a雀4a确4a却4a鹊4a阙4a群4b裙4b然4c燃4c染4c苒4c攘4d让4d壤4d饶4e扰4e娆4e绕4e热4f惹4f任4g人4g仁4g忍4g认4g刃4g仞4g荏4g日4i融4j荣4j容4j戎4j蓉4j嵘4j熔4j肉4l柔4l如4m入4m辱4m茹4m儒4m乳4m孺4m软4n锐4o润4p弱4q若4q飒4r洒4r撒4r塞4s腮4s三4t散4t丧4u桑4u扫4v骚4v搔4v色4w涩4w瑟4w森4x僧4y煞4A沙4A杀4A铩4A傻4A歃4A晒4B山4C姗4C善4C潸4C跚4C煽4C闪4C删4C扇4C上4D伤4D赏4D商4D尚4D少4E稍4E梢4E烧4E哨4E劭4E舍4F舌4F涉4F蛇4F设4F赦4F射4F深4G身4G神4G审4G申4G甚4G慎4G绅4G伸4G哂4G生4H绳4H声4H盛4H胜4H升4H牲4H圣4H实4I是4I势4I史4I失4I视4I拭4I矢4I适4I试4I识4I事4I时4I拾4I世4I石4I始4I施4I食4I逝4I士4I诗4I十4I市4I室4I使4I尸4I恃4I师4I誓4I池4I舐4I虱4I守4J首4J受4J手4J收4J寿4J授4J瘦4J兽4J束4K数4K熟4K疏4K鼠4K殊4K术4K书4K树4K蜀4K输4K梳4K淑4K述4K倏4K竖4K属4K耍4L衰4M摔4M率4M霜4O双4O爽4O水4P睡4P谁4P税4P顺4Q瞬4Q说4R硕4R私4S四4S思4S肆4S司4S死4S似4S斯4S丝4S驷4S耸4T忪4T送4T诵4T擞4U搜4U素4V肃4V俗4V宿4V夙4V粟4V诉4V速4V算4W酸4W随4X碎4X祟4X遂4X髓4X岁4X虽4X笋4Y孙4Y损4Y索4Z所4Z缩4Z梭4Z锁4Z他50塔50踏50态51台51泰51胎51太51炭52叹52谈52昙52忐52贪52谭52探52袒52坦52堂53糖53汤53傥53螳53讨54逃54滔54韬54套54桃54饕54涛54特55忑55腾56体57蹄57踢57提57啼57涕57替57醍57惕57题57天58添58甜58田58填58恬58迢59条59跳59挑59眺59髫59铁5a铤5b庭5b挺5b听5b亭5b霆5b婷5b同5c统5c通5c痛5c铜5c童5c偷5d头5d投5d透5d荼5e土5e图5e涂5e兔5e吐5e徒5e途5e突5e团5f推5g退5g蜕5g囤5h吞5h脱5i唾5i沱5i拖5i跎5i托5i瓦5j挖5j蛙5j外5k歪5k万5l玩5l腕5l完5l晚5l纨5l顽5l弯5l宛5l剜5l往5m望5m忘5m亡5m网5m妄5m旺5m汪5m王5m枉5m为5n未5n味5n微5n蔚5n尾5n危5n违5n惟5n唯5n诿5n萎5n畏5n巍5n威5n位5n委5n慰5n围5n娓5n伪5n谓5n卫5n韦5n纬5n紊5o闻5o文5o问5o稳5o纹5o温5o瓮5p我5q幄5q握5q卧5q沃5q五5r无5r悟5r物5r鹜5r舞5r吾5r骛5r雾5r乌5r污5r误5r武5r屋5r务5r吴5r巫5r息5t喜5t席5t习5t熙5t夕5t细5t洗5t西5t稀5t析5t惜5t昔5t戏5t嬉5t隙5t膝5t兮5t禧5t系5t屣5t嘻5t犀5t下5u暇5u狭5u侠5u瑕5u虾5u瞎5u遐5u霞5u显5v鲜5v险5v先5v陷5v现5v闲5v线5v弦5v贤5v嫌5v仙5v纤5v宪5v咸5v巷5w详5w相5w向5w想5w香5w乡5w象5w像5w响5w祥5w项5w享5w小5x效5x晓5x销5x逍5x笑5x肖5x消5x霄5x骁5x孝5x萧5x宵5x淆5x枭5x嚣5x懈5y谢5y写5y邪5y谐5y协5y泄5y鞋5y斜5y心5z新5z信5z薪5z欣5z馨5z行5A兴5A醒5A形5A省5A星5A姓5A幸5A惺5A性5A腥5A杏5A刑5A雄5B汹5B胸5B凶5B兄5B秀5C袖5C休5C朽5C修5C绣5C羞5C栩5D絮5D序5D嘘5D吁5D需5D绪5D蓄5D虚5D徐5D酗5D旭5D叙5D须5D婿5D续5D许5D轩5F悬5F宣5F绚5F眩5F喧5F选5F玄5F谖5F雪5G学5G血5G削5G穴5G循5H徇5H讯5H逊5H勋5H驯5H峋5H寻5H训5H雅5I牙5I哑5I鸦5I揠5I涯5I睚5I言5J眼5J严5J奄5J掩5J炎5J盐5J烟5J艳5J偃5J雁5J延5J演5J焉5J咽5J厌5J颜5J湮5J嫣5J妍5J晏5J燕5J样5K扬5K恙5K洋5K养5K阳5K羊5K痒5K殃5K杨5K仰5K鸯5K央5K药5L摇5L夭5L遥5L杳5L要5L咬5L耀5L腰5L妖5L窈5L尧5L业5M夜5M野5M也5M叶5M液5M曳5M移5O一5O宜5O易5O议5O翼5O意5O异5O以5O义5O衣5O益5O疑5O溢5O已5O逸5O依5O痍5O艺5O谊5O怡5O遗5O夷5O倚5O奕5O毅5O颐5O亦5O医5O抑5O贻5O臆5O矣5O忆5O旖5O饴5O诣5O仪5O揖5O蚁5O壹5O因5Q引5Q隐5Q饮5Q音5Q阴5Q印5Q寅5Q茵5Q吟5Q垠5Q殷5Q喑5Q淫5Q荫5Q应5R影5R映5R迎5R膺5R营5R英5R蝇5R萦5R莺5R硬5R鹦5R鹰5R盈5R用5S涌5S勇5S永5S拥5S雍5S庸5S忧5T有5T由5T优5T犹5T游5T油5T尤5T幼5T诱5T悠5T友5T幽5T右5T又5T余5U与5U喻5U雨5U鱼5U语5U郁5U欲5U浴5U渝5U舆5U狱5U遇5U于5U愚5U玉5U渔5U誉5U寓5U瑜5U迂5U予5U鹬5U榆5U隅5U愈5U宇5U羽5U纡5U预5U虞5U谕5U源5V远5V缘5V愿5V怨5V原5V援5V圆5V垣5V渊5V冤5V园5V元5V院5V鸢5V猿5V约5W跃5W越5W月5W岳5W钥5W纭5X运5X云5X晕5X芸5X殒5X允5X杂5Y砸5Y再5Z在5Z载5Z灾5Z哉5Z赞60葬61赃61臧61凿62糟62早62灶62造62燥62躁62枣62皂62则63责63啧63择63泽63贼64增66憎66练67乍68炸68诈68扎68债69寨69窄69展6a崭6a战6a斩6a沾6a毡6a瞻6a辗6a绽6a占6a彰6b章6b掌6b张6b丈6b仗6b账6b嶂6b朝6c招6c赵6c照6c昭6c爪6c着6c兆6c辙6d折6d遮6d者6d真6e针6e珍6e振6e阵6e震6e枕6e争6f政6f证6f蒸6f症6f整6f正6f峥6f郑6f铮6f狰6f征6f筝6f知6g纸6g之6g致6g至6g直6g炙6g置6g志6g汁6g指6g帜6g止6g掷6g智6g支6g治6g只6g枝6g制6g执6g值6g殖6g质6g职6g栉6g趾6g枳6g咫6g织6g窒6g旨6g轾6g芝6g脂6g胝6g众6h重6h终6h衷6h中6h踵6h肿6h种6h忠6h钟6h仲6h肘6i舟6i周6i昼6i粥6i主6j助6j蛛6j瞩6j诸6j住6j柱6j筑6j注6j竹6j珠6j逐6j诛6j铸6j嘱6j烛6j驻6j杼6j抓6k转6m专6m馔6m壮6n撞6n状6n装6n庄6n坠6o追6o惴6o谆6p卓6q捉6q茁6q拙6q酌6q浊6q琢6q自6r子6r孜6r紫6r字6r姿6r锱6r恣6r兹6r龇6r赀6r趑6r总6s纵6s踪6s宗6s偬6s走6t奏6t足6u阻6u卒6u祖6u钻6v醉6w罪6w嘴6w尊6x座6y左6y作6y坐6y做6y","x":"01X16b04613406b02b06b13806p04H07315y07l16b0cN00F0cP15P0ks00F0lv13i0mP00F0pV01S0qK0040rU16b0tX1590u710D0wx10F0xz00D0Ch10F0DB10x0Er00F0IA05C0IT13i0KG16b0Ob15O0Pc16b0UY14H0VK15O0W600F0Xk16m0Yp11E0YQ05C11L00D12811u13e03P14y01L15M16m16g05219g00A1aN00E1aW00F1b912k1bG16b1cV15P1de11S1dq00F1eb0001ex06b1j815U1kQ0591kZ14w1m100g1nh00F1ow16j1p615v1pw03i1qU11S1ri10A1t206b1ug16g1wg0521xx0591As14D1AY04R1DY1521Ev11S1Fj03U1G716m1Gk14G1Hc16b1MQ12a1Ne12F1Oz0541Qg10m1Ra03i1SU16b1XG11S1Zy15O20611v20x16b21D11S21Z15C22M10b22W10A26916r27d00F27r05r28b16b28r05L28D13i29200a29h02L29E06b29Q15C2ar03i2bd11S2cc10D2cp00F2e416r2f912L2h900F2iQ14e2ni00F2oK16b2qX1522rz12a2tS05E2uy03i2uJ12P2xZ00q2zA00D2B710D2Bu05r2BP11v2BS10a2D311S2Dg16g2F700F2FI15r2Gm10F2Ha12j2Ir0282JW1592Kq14F2KS12L2LY1002MI01j2Ny03i2OO16b2R210A"};
 
 /* ===== 23b_idiom.js ===== */
-// 游戏厅 · 成语接龙：你和角色轮流接，同音（首字与上一条尾字同音或同字）/ 同字两种规则。角色出招全用本地词库，不调 AI。
+// 游戏厅 · 成语接龙（v1.2 多人）：你和邀请的角色轮流接。规则 经典(同字)/同音；玩法 标准/限时/无尽。
+// 成语校验和角色出招全部用本地词库（首尾字拼音也在词库里），AI 只用来说一句台词。
 // 词库在 23a_idiom_data.js（window.__GA_IDIOM），开局时才解码，加载顺序不影响。
 (function () {
 'use strict';
@@ -3998,142 +4398,203 @@ function linkOk(D, prev, i, homo) {
 
 const L = {
     open: ['我先来，接好了哦。', '成语接龙？我可是很厉害的。', '准备好了吗，我先出。'],
-    good: ['哟，接得不错。', '可以啊。', '这个我也想到了。', '嗯哼，轮到我了。'],
-    fail: ['……一时想不起来，算我输。', '卡住了，这个我真接不上。', '等等……不行，想不出来，你赢了。'],
+    good: ['哟，接得不错。', '可以啊。', '这个我也想到了。', '嗯哼，下一个。', '轮到你了。'],
+    fail: ['……一时想不起来。', '卡住了，这个我真接不上。', '等等……不行，想不出来。'],
     gloat: ['嘿嘿，接不上了吧？', '这局是我赢啦。', '下次再接再厉哦。'],
     timeout: ['时间到！', '太慢啦，时间到了。'],
+    out: ['出局一个！', '少了一个对手。', '还剩我们几个了。'],
 };
-const MODES = { homo: '同音', same: '同字' };
-const TIMES = { 0: '不限时', 20: '20 秒', 40: '40 秒' };
-const LEVELS = { easy: ['简单', 2500], normal: ['普通', 6000], hard: ['困难', 1e9] };
+const RULES = { homo: '同音', same: '经典' };
+const PLAYS = { std: '标准', time: '限时', endless: '无尽' };
+const TIMES = [15, 20, 30];
+const LEVELS = { easy: ['简单', 2500, 0.16], normal: ['普通', 6000, 0.07], hard: ['困难', 1e9, 0.025] };
 
 const ICON = '<rect x="3" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13" width="7.5" height="7.5" rx="1.8"/><path d="M10.5 7.25h3.5a3 3 0 0 1 3 3V13"/>';
 const IC = {
     bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.6.5 1 1.2 1 2v.5h4.4V15.5c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
     sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
     same: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>',
+    skip: '<path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
+    inf: '<path d="M7.5 9a3 3 0 1 0 0 6c2.5 0 6.5-6 9-6a3 3 0 1 1 0 6c-2.5 0-6.5-6-9-6z"/>',
+    chart: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
 };
-/* 开始页舞台：两排字块，首尾相接 */
+/* 开始页舞台：两排字块，首尾相接（银灰） */
 function stageSvg() {
-    const tile = (x, y, c, k) => `<g class="cy-st${k ? ' ' + k : ''}"><rect x="${x}" y="${y}" width="30" height="30" rx="7" fill="${k === 'dk' ? '#2b2b2e' : k === 'hot' ? '#f5ecd6' : '#fff'}" stroke="${k === 'hot' ? '#d9b765' : k === 'dk' ? '#2b2b2e' : '#d8d4c8'}" stroke-width="1.6"/><text x="${x + 15}" y="${y + 21}" text-anchor="middle" font-size="16" font-weight="700" fill="${k === 'dk' ? '#fff' : '#2b2b2e'}">${c}</text></g>`;
+    const tile = (x, y, c, k) => `<g class="cy-st${k ? ' ' + k : ''}"><rect x="${x}" y="${y}" width="30" height="30" rx="7" fill="${k === 'dk' ? '#2a2b30' : k === 'hot' ? '#eef0f4' : '#fff'}" stroke="${k === 'hot' ? '#8d929d' : k === 'dk' ? '#2a2b30' : '#d6d9df'}" stroke-width="1.6"/><text x="${x + 15}" y="${y + 21}" text-anchor="middle" font-size="16" font-weight="700" fill="${k === 'dk' ? '#fff' : '#2a2b30'}">${c}</text></g>`;
     const r1 = ['一', '心', '一', '意'], r2 = ['意', '气', '风', '发'];
     return `<svg viewBox="0 0 240 150" class="cy-art" aria-hidden="true">
   ${r1.map((c, i) => tile(48 + i * 37, 22, c, i === 3 ? 'hot' : '')).join('')}
-  <path d="M174 55v10H63v10" stroke="#c4bba8" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+  <path d="M174 55v10H63v10" stroke="#b9bdc6" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
   ${r2.map((c, i) => tile(48 + i * 37, 78, c, i === 0 ? 'hot' : 'dk')).join('')}
-  <g class="cy-st3"><rect x="48" y="124" width="30" height="22" rx="7" fill="none" stroke="#c4bba8" stroke-width="1.6" stroke-dasharray="4 3"/><text x="63" y="139.5" text-anchor="middle" font-size="13" font-weight="700" fill="#b0a690">发</text></g>
+  <g class="cy-st3"><rect x="48" y="124" width="30" height="22" rx="7" fill="none" stroke="#b9bdc6" stroke-width="1.6" stroke-dasharray="4 3"/><text x="63" y="139.5" text-anchor="middle" font-size="13" font-weight="700" fill="#a3a7b0">发</text></g>
 </svg>`;
 }
 
 GA.reg({
-    id: 'idiom', name: '成语接龙', desc: '轮流接成语，接不上就输', icon: ICON, order: 23,
+    id: 'idiom', name: '成语接龙', desc: '轮流接成语，接不上就出局', icon: ICON, order: 23, group: 'words',
+    players: { min: 2, max: 6, note: '轮流接龙，接不上的出局' },
     mount(el, api) {
         const { esc, svg } = api;
-        const ch = api.char.name;
+        const chars = api.chars;
         const D = db();
         if (!D) { el.innerHTML = '<div class="ga-empty">成语词库没有加载，重新安装一下扩展试试。</div>'; return; }
+        const nm = id => (api.player(id) || {}).name || 'TA';
         let st = api.store.get('st', null);
         if (!st || typeof st !== 'object') st = { win: 0, lose: 0, best: 0 };
+        if (!st.ps || typeof st.ps !== 'object') st.ps = {};
         const saveSt = () => api.store.set('st', st);
         const cfg = Object.assign({ mode: 'homo', time: 0, level: 'normal' }, api.store.get('cfg', {}));
-        let G = null, timer = 0, taTimer = 0;
+        if (!PLAYS[cfg.play]) cfg.play = cfg.time ? 'time' : 'std';
+        if (!TIMES.includes(cfg.time)) cfg.time = 20;
+        if (!RULES[cfg.mode]) cfg.mode = 'homo';
+        if (!LEVELS[cfg.level]) cfg.level = 'normal';
+        const saveCfg = () => api.store.set('cfg', cfg);
+        let G = null, timer = 0, taTimer = 0, armKey = '', armT = 0;
         const stopTimers = () => { clearInterval(timer); clearTimeout(taTimer); timer = 0; taTimer = 0; };
         const py = i => D.sy[D.L[i]] || '';
         const pyF = i => D.sy[D.F[i]] || '';
         const chainBox = () => el.querySelector('[data-chain]');
         const scrollEnd = () => { const b = chainBox(); if (b) requestAnimationFrame(() => { b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); }); };
         const lvDots = k => [1, 2, 3].map(n => `<i class="${n <= ({ easy: 1, normal: 2, hard: 3 })[k] ? 'on' : ''}"></i>`).join('');
+        const pKey = p => p.kind === 'user' ? '_me' : (p.key || p.name);
 
         /* ---------- 开始页 ---------- */
         function home(noSay) {
-            stopTimers(); G = null;
+            stopTimers(); clearArm(); G = null;
             el.classList.add('cy-fit');
-            api.turn(null); api.sub('ta', ''); api.info('ta', ''); api.info('me', ''); api.sub('me', `${st.win} 胜 ${st.lose} 负`);
+            api.turnP(null);
+            api.players.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, ''); api.outP(p.id, false); });
+            api.subP('me', `${st.win} 胜 ${st.lose} 负`);
+            const multi = chars.length > 1;
             el.innerHTML = `<div class="cy-menu">
-  <div class="cy-stage">${stageSvg()}<span class="cy-chip">最长 ${st.best} 轮</span></div>
+  <div class="cy-stage">${stageSvg()}<span class="cy-chip">最长 ${st.best} 个</span><span class="cy-chip r">${multi ? `${api.players.length} 人轮流` : `和 ${esc(chars[0].name)} 对接`}</span></div>
   <div class="cy-mcs">
+    <button type="button" class="cy-mc${cfg.mode === 'same' ? ' on' : ''}" data-cy="mode" data-v="same"><i>${svg(IC.same)}</i><b>经典接</b><span>尾字同字相接</span></button>
     <button type="button" class="cy-mc${cfg.mode === 'homo' ? ' on' : ''}" data-cy="mode" data-v="homo"><i>${svg(IC.sound)}</i><b>同音接</b><span>首尾同音就算</span></button>
-    <button type="button" class="cy-mc${cfg.mode === 'same' ? ' on' : ''}" data-cy="mode" data-v="same"><i>${svg(IC.same)}</i><b>同字接</b><span>必须是同一个字</span></button>
   </div>
+  <div class="cy-seg">${Object.keys(PLAYS).map(k => `<button type="button" class="${cfg.play === k ? 'on' : ''}" data-cy="play" data-v="${k}">${k === 'time' ? `限时 <em>${cfg.time}s</em>` : PLAYS[k]}</button>`).join('')}</div>
   <div class="cy-opts">
-    <button type="button" class="cy-opt" data-cy="level"><b>${esc(LEVELS[cfg.level][0])}</b><em class="cy-lv">${lvDots(cfg.level)}</em></button>
-    <button type="button" class="cy-opt" data-cy="time">${svg(IC.clock)}<b>${esc(TIMES[cfg.time])}</b></button>
+    <button type="button" class="cy-opt" data-cy="level"><span>角色</span><b>${esc(LEVELS[cfg.level][0])}</b><em class="cy-lv">${lvDots(cfg.level)}</em></button>
     <button type="button" class="cy-opt cy-rb" data-cy="rules">规则</button>
+    <button type="button" class="cy-opt cy-rb" data-cy="stats">战绩</button>
   </div>
   <button type="button" class="ga-btn cy-go" data-cy="start">开始接龙</button>
-  <div class="cy-rules" data-rules hidden><p>${esc(ch)} 先出一个成语，你用它的最后一个字接下一个，轮流来，接不上、超时或认输就输。同音接：首字和尾字读音相同（不论声调）也可以。词库收了常用成语 ${D.n} 条，不在词库里的不算。点上面的小按钮可以换 ${esc(ch)} 的水平和限时。</p></div>
+  <div class="cy-rules" data-rules hidden></div>
 </div>`;
-            if (!noSay) api.say(api.rnd(['来接龙吗？我词汇量可大了。', '成语接龙，输了的人要听对方一句话。', '今天想玩哪种规则？']));
+            if (!noSay) api.sayAs(chars[0].id, api.rnd(['来接龙吗？我词汇量可大了。', '成语接龙，输了的人要听对方一句话。', '今天想玩哪种规则？']));
+        }
+        function rulesHtml() {
+            return `<p>${esc(chars[0].name)} 先出一个成语，大家按顺序用上一个成语的最后一个字接下一个。<b>经典</b>必须同字；<b>同音</b>读音相同（不论声调）也算。<b>标准</b>接不上或认输就出局，剩到最后的赢；<b>限时</b>每回合 ${cfg.time} 秒，超时出局，快接有加分；<b>无尽</b>不出局，接不上只断连击，随时结束按分数排名。只认词库里的 ${D.n} 条成语。</p>`;
+        }
+        function statsHtml() {
+            const rows = api.players.map(p => { const s = st.ps[pKey(p)] || { g: 0, w: 0, n: 0, b: 0 }; return `<li>${api.avatarP(p.id, 'cy-av')}<b>${esc(p.kind === 'user' ? '你' : p.name)}</b><span>${s.g} 局 · ${s.w} 胜 · 接了 ${s.n} 个 · 最高连击 ${s.b}</span></li>`; }).join('');
+            return `<ul class="cy-stl">${rows}</ul>`;
         }
 
         /* ---------- 对局 ---------- */
         function opener(max) {
             for (let t = 0; t < 300; t++) {
                 const i = Math.floor(Math.random() * Math.min(1500, D.n));
+                if (G && G.used.has(i)) continue;
                 if (nextOf(D, i, cfg.mode === 'homo', null, Math.min(max, 4000)).length >= 6) return i;
             }
             return D.idx['一心一意'] ?? 0;
         }
         function start() {
-            stopTimers();
+            stopTimers(); clearArm();
             const homo = cfg.mode === 'homo';
-            G = { homo, used: new Set(), chain: [], who: [], hints: 3, over: false, turn: 'ta', max: LEVELS[cfg.level][1], left: 0 };
+            const order = [...chars.map(p => p.id), 'me'];
+            const ps = {};
+            api.players.forEach(p => { ps[p.id] = { id: p.id, score: 0, n: 0, streak: 0, best: 0, out: false, outAt: 0, why: '' }; });
+            G = { homo, used: new Set(), chain: [], who: [], hints: 3, over: false, turn: '', max: LEVELS[cfg.level][1], left: 0, order, cur: 0, ps, outN: 0, passes: 0, after: 0, aiN: 0, play: cfg.play, t0: 0 };
             el.classList.add('cy-fit');
-            el.innerHTML = `<div class="cy-play">
+            const endless = G.play === 'endless';
+            el.innerHTML = `<div class="cy-play" data-homo="${homo ? 1 : 0}">
   <div class="cy-chain" data-chain></div>
   <div class="cy-dock" data-dock>
     <div class="cy-row1">
       <div class="cy-need" data-need></div>
       <div class="cy-in"><input type="text" maxlength="8" enterkeyhint="send" autocomplete="off" data-q placeholder="接一个四字成语"><button type="button" class="ga-btn" data-cy="send">接</button></div>
     </div>
-    <div class="cy-row2"><span class="cy-tipb" data-tipb></span><button type="button" class="cy-act" data-cy="hint">${svg(IC.bulb)}提示 <em data-hn>3</em></button><button type="button" class="cy-act ghost" data-cy="quit">${svg(IC.flag)}<span>认输</span></button></div>
+    <div class="cy-row2"><span class="cy-tipb" data-tipb></span><button type="button" class="cy-act" data-cy="hint">${svg(IC.bulb)}提示 <em data-hn>3</em></button>${endless
+        ? `<button type="button" class="cy-act ghost" data-cy="skip">${svg(IC.skip)}<span>跳过</span></button><button type="button" class="cy-act ghost" data-cy="end">${svg(IC.stop)}<span>结束</span></button>`
+        : `<button type="button" class="cy-act ghost" data-cy="quit">${svg(IC.flag)}<span>认输</span></button>`}</div>
   </div>
 </div>`;
             el.querySelector('[data-q]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } });
-            api.sub('ta', `${MODES[cfg.mode]} · ${LEVELS[cfg.level][0]}`);
-            api.sub('me', '');
+            const tag = `${RULES[cfg.mode]} · ${PLAYS[G.play]}${G.play === 'time' ? ' ' + cfg.time + 's' : ''} · ${LEVELS[cfg.level][0]}`;
+            if (!api.multi) api.sub('ta', tag);
+            api.players.forEach(p => { api.outP(p.id, false); api.infoP(p.id, ''); if (api.multi || p.id === 'me') api.subP(p.id, '0 分'); });
+            if (api.multi) toast2(tag);
             const first = opener(G.max);
-            api.say(api.rnd(L.open));
-            play('ta', first);
-            userTurn();
+            api.sayAs(chars[0].id, api.rnd(L.open));
+            G.cur = 0;
+            play(order[0], first);
+            advance();
         }
-        /* 一排四个字块；和上一排之间画一条从尾字拐到首字的连线 */
-        function addRow(who, i) {
+        function toast2(t) { const b = chainBox(); if (b) b.appendChild(api.el(`<div class="cy-sep">${esc(t)}</div>`)); }
+        /* 一排：小头像 + 四个字块；和上一排之间画一条从尾字拐到首字的连线 */
+        function addRow(who, i, fresh) {
             const box = chainBox();
             const w = D.W[i];
             box.querySelectorAll('.cy-row.new').forEach(r => r.classList.remove('new'));
-            if (G.chain.length > 1) box.appendChild(api.el(`<svg class="cy-link" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path d="M88.4 0V8H11.6V16" vector-effect="non-scaling-stroke"/></svg>`));
-            const head = G.chain.length > 1;
-            box.appendChild(api.el(`<div class="cy-row new ${who}">${[...w].map((c, k) => `<span class="cy-t${k === 0 && head ? ' head' : ''}${k === 3 ? ' tail' : ''}" style="--d:${k * 60}ms">${esc(c)}${k === 3 ? `<small>${esc(py(i))}</small>` : k === 0 && head && G.homo ? `<small>${esc(pyF(i))}</small>` : ''}</span>`).join('')}</div>`));
+            const linked = G.chain.length > 1 && !fresh;
+            if (linked) box.appendChild(api.el(`<div class="cy-lk"><i></i><svg class="cy-link" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><path d="M88.4 0V8H11.6V16" vector-effect="non-scaling-stroke"/></svg></div>`));
+            box.appendChild(api.el(`<div class="cy-row new ${who === 'me' ? 'me' : 'ta'}">${api.avatarP(who, 'cy-av')}${[...w].map((c, k) => `<span class="cy-t${k === 0 && linked ? ' head' : ''}${k === 3 ? ' tail' : ''}" style="--d:${k * 60}ms">${esc(c)}${k === 3 ? `<small>${esc(py(i))}</small>` : k === 0 && linked && G.homo ? `<small>${esc(pyF(i))}</small>` : ''}</span>`).join('')}</div>`));
             scrollEnd();
         }
-        function play(who, i) {
+        function play(who, i, fresh) {
             G.used.add(i); G.chain.push(i); G.who.push(who);
-            addRow(who, i);
-            api.info('me', `第 ${Math.ceil((G.chain.length + 1) / 2)} 轮`);
+            G.passes = 0;
+            const p = G.ps[who];
+            if (p) {
+                p.n++; p.streak++; p.best = Math.max(p.best, p.streak);
+                let pts = 1;
+                if (G.play === 'time' && who === 'me' && G.t0 && Date.now() - G.t0 < cfg.time * 400) pts++;
+                if (p.streak >= 3 && p.streak % 3 === 0) pts++;
+                p.score += pts;
+                api.subP(who, `${p.score} 分`);
+                api.infoP(who, p.streak >= 2 ? '×' + p.streak : '');
+            }
+            addRow(who, i, fresh);
+            if (who === 'me' && !api.multi) api.info('me', `第 ${Math.ceil((G.chain.length + 1) / 2)} 轮`);
+        }
+        const alive = () => G.order.filter(id => !G.ps[id].out);
+        function advance() {
+            if (!G || G.over) return;
+            const al = alive();
+            if (G.play !== 'endless' && al.length <= 1) { finish(); return; }
+            if (G.play !== 'endless' && G.ps.me.out && G.after > 40) { finish(); return; }
+            let k = 0;
+            do { G.cur = (G.cur + 1) % G.order.length; k++; } while (G.ps[G.order[G.cur]].out && k <= G.order.length);
+            const id = G.order[G.cur];
+            if (G.ps.me.out) G.after++;
+            if (id === 'me') userTurn(); else charTurn(id);
         }
         const R = 25, CIRC = 2 * Math.PI * R;
-        function need(thinking) {
+        function need(thinking, who) {
             const n = el.querySelector('[data-need]');
             if (!n) return;
-            if (thinking) { n.className = 'cy-need wait'; n.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>'; return; }
+            if (thinking) { n.className = 'cy-need wait'; n.innerHTML = `${who ? api.avatarP(who, 'cy-nav') : ''}<span class="ga-dots"><i></i><i></i><i></i></span>`; return; }
             const last = G.chain[G.chain.length - 1];
-            n.className = 'cy-need' + (cfg.time ? ' timed' : '');
-            n.innerHTML = `${cfg.time ? `<svg viewBox="0 0 60 60" class="cy-ring"><circle cx="30" cy="30" r="${R}" class="bg"/><circle cx="30" cy="30" r="${R}" class="fg" data-ring style="stroke-dasharray:${CIRC};stroke-dashoffset:0"/></svg>` : ''}<b>${esc(D.W[last][3])}</b><small>${esc(py(last))}</small>${cfg.time ? `<em data-sec>${cfg.time}</em>` : ''}`;
+            const timed = G.play === 'time';
+            n.className = 'cy-need' + (timed ? ' timed' : '');
+            n.innerHTML = `${timed ? `<svg viewBox="0 0 60 60" class="cy-ring"><circle cx="30" cy="30" r="${R}" class="bg"/><circle cx="30" cy="30" r="${R}" class="fg" data-ring style="stroke-dasharray:${CIRC};stroke-dashoffset:0"/></svg>` : ''}<b>${esc(D.W[last][3])}</b><small>${esc(py(last))}</small>${timed ? `<em data-sec>${cfg.time}</em>` : ''}`;
         }
         function userTurn() {
             if (!G || G.over) return;
             G.turn = 'me';
-            api.turn('me');
+            api.turnP('me');
             need(false);
             setBar(true);
             tipb('');
             const inp = el.querySelector('[data-q]');
             inp.focus();
-            if (cfg.time) {
+            G.t0 = Date.now();
+            if (G.play === 'time') {
                 G.left = cfg.time;
                 tick();
                 timer = setInterval(() => { G.left--; tick(); if (G.left <= 0) { clearInterval(timer); timer = 0; timeUp(); } }, 1000);
@@ -4148,6 +4609,7 @@ GA.reg({
         }
         function setBar(on) {
             el.querySelectorAll('[data-dock] input,[data-dock] button').forEach(x => { x.disabled = !on; });
+            if (G && G.play === 'endless') { const e = el.querySelector('[data-cy=end]'); if (e) e.disabled = false; }
             const h = el.querySelector('[data-cy=hint]'); if (h && on) h.disabled = G.hints <= 0;
         }
         function tipb(html) { const t = el.querySelector('[data-tipb]'); if (t) t.innerHTML = html; }
@@ -4156,6 +4618,7 @@ GA.reg({
             const inp = el.querySelector('[data-q]');
             if (inp) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); clearTimeout(inp._t); inp._t = setTimeout(() => inp.classList.remove('shake'), 1200); }
         }
+        /* 校验只用本地词库，不问 AI */
         function submit() {
             if (!G || G.over || G.turn !== 'me') return;
             const inp = el.querySelector('[data-q]');
@@ -4163,34 +4626,37 @@ GA.reg({
             if (!w) { inp.focus(); return; }
             if (!/^[\u3400-\u9fff]{4}$/.test(w)) { bad('要四个字的成语'); return; }
             const i = D.idx[w];
-            if (i == null) { bad(`「${w}」不在词库里，换一个`); return; }
+            if (i == null) { bad(`「${w}」不在成语词库里，换一个`); return; }
             if (G.used.has(i)) { bad(`「${w}」已经用过了`); return; }
             const prev = G.chain[G.chain.length - 1];
-            if (!linkOk(D, prev, i, G.homo)) { bad(`「${w[0]}」接不上「${D.W[prev][3]}」`); return; }
+            if (!linkOk(D, prev, i, G.homo)) { bad(G.homo ? `「${w[0]}」(${pyF(i)}) 接不上「${D.W[prev][3]}」(${py(prev)})` : `要用「${D.W[prev][3]}」字开头`); return; }
             inp.value = '';
             clearInterval(timer); timer = 0;
+            G.turn = '';
             play('me', i);
-            taTurn();
+            advance();
         }
-        function taTurn() {
-            G.turn = 'ta';
-            api.turn('ta');
+        function charTurn(pid) {
+            G.turn = pid;
+            api.turnP(pid);
             setBar(false);
-            need(true);
-            tipb(`${esc(ch)} 在想…`);
+            need(true, pid);
+            tipb(`${esc(nm(pid))} 在想…`);
             const prev = G.chain[G.chain.length - 1];
+            const fast = G.ps.me.out;
             taTimer = setTimeout(() => {
                 taTimer = 0;
                 if (!G || G.over) return;
                 const cand = nextOf(D, prev, G.homo, G.used, G.max);
-                if (!cand.length) { taLose(); return; }
+                const slip = LEVELS[cfg.level][2] + Math.min(0.1, G.chain.length * 0.003);
+                if (!cand.length || Math.random() < slip) { fail(pid, cand.length ? '一时没想起来' : '接不上'); return; }
                 const i = choose(cand);
-                play('ta', i);
-                if (Math.random() < 0.3) api.say(api.rnd(L.good));
-                userTurn();
-            }, 600 + Math.random() * 700);
+                play(pid, i);
+                if (Math.random() < 0.25) api.sayAs(pid, api.rnd(L.good));
+                advance();
+            }, fast ? 380 + Math.random() * 300 : 600 + Math.random() * 700);
         }
-        /* 角色选词：简单=随便挑；普通=偏常用，偶尔使坏；困难=专挑让你难接的 */
+        /* 角色选词：简单=随便挑；普通=偏常用，偶尔使坏；困难=专挑让下家难接的 */
         function choose(cand) {
             const opts = i => { const u = new Set(G.used); u.add(i); return nextOf(D, i, G.homo, u, 6000).length; };
             if (cfg.level === 'easy') return api.rnd(cand.slice(0, 12));
@@ -4212,83 +4678,151 @@ GA.reg({
             G.hints--;
             el.querySelector('[data-hn]').textContent = G.hints;
             if (G.hints <= 0) el.querySelector('[data-cy=hint]').disabled = true;
-            if (!cand.length) { tipb('词库里也找不到能接的了……'); api.say('这个……好像真的没得接。'); return; }
+            if (!cand.length) { tipb('词库里也找不到能接的了……'); api.sayAs(chars[0].id, '这个……好像真的没得接。'); return; }
             const w = D.W[cand[0]];
             tipb(`试试 <b>${esc(w[0])}${esc(w[1])}</b><i>□□</i>`);
-            api.say(api.rnd(['给你个提示，别说我欺负你。', '偷偷告诉你开头两个字。']));
+            api.sayAs(chars[0].id, api.rnd(['给你个提示，别说我欺负你。', '偷偷告诉你开头两个字。']));
         }
-        async function taLose() {
-            const prev = G.chain[G.chain.length - 1];
-            finish(true, `${ch} 接不上「${D.W[prev][3]}」`, '');
-            api.think();
-            const t = await api.ai(`你们在玩成语接龙，对方出了「${D.W[prev]}」，你实在接不上，认输。用你的口吻说一句（可以不服气、撒娇或夸对方），20字以内。`, { maxTokens: 80, quiet: true });
-            if (!api.alive()) return;
-            api.say(t || api.rnd(L.fail));
-        }
-        function timeUp() {
+        /* 某人没接上：标准/限时出局；无尽只断连击，所有人都卡住就换个新开头 */
+        function fail(pid, why) {
             if (!G || G.over) return;
-            api.say(api.rnd(L.timeout));
-            youLose('时间到了');
-        }
-        async function youLose(why) {
+            stopTimers();
+            const p = G.ps[pid];
+            p.streak = 0; api.infoP(pid, '');
             const prev = G.chain[G.chain.length - 1];
-            const cand = nextOf(D, prev, G.homo, G.used, null);
-            finish(false, why, cand.length ? D.W[cand[0]] : '');
-            api.think();
-            const t = await api.ai(`你们在玩成语接龙，你出了「${D.W[prev]}」，对方${why === '时间到了' ? '超时了' : '认输了'}，你赢了。用你的口吻得意或安慰地说一句，20字以内。`, { maxTokens: 80, quiet: true });
-            if (!api.alive()) return;
-            api.say(t || api.rnd(L.gloat));
-        }
-        let quitArm = 0, quitT = 0;
-        function quit() {
-            if (!G || G.over) return;
-            const b = el.querySelector('[data-cy=quit]');
-            if (!quitArm) {
-                quitArm = 1; b.classList.add('arm'); b.querySelector('span').textContent = '确定认输？';
-                clearTimeout(quitT);
-                quitT = setTimeout(() => { quitArm = 0; if (b.isConnected) { b.classList.remove('arm'); b.querySelector('span').textContent = '认输'; } }, 3000);
+            const box = chainBox();
+            if (G.play === 'endless') {
+                G.passes++;
+                box.appendChild(api.el(`<div class="cy-sep">${esc(pid === 'me' ? '你' : nm(pid))} ${esc(why)} · 连击中断</div>`));
+                if (pid !== 'me') api.sayAs(pid, api.rnd(L.fail));
+                if (G.passes >= G.order.length) {
+                    G.passes = 0;
+                    box.appendChild(api.el(`<div class="cy-sep">都接不上「${esc(D.W[prev][3])}」，换个新开头</div>`));
+                    const id = G.order[(G.cur + 1) % G.order.length];
+                    G.cur = (G.cur + 1) % G.order.length;
+                    play(id, opener(G.max), true);
+                }
+                scrollEnd();
+                advance();
                 return;
             }
-            quitArm = 0; clearTimeout(quitT);
-            clearInterval(timer); timer = 0;
-            youLose('你认输了');
+            p.out = true; p.why = why; p.outAt = ++G.outN;
+            api.outP(pid, true); api.subP(pid, '出局');
+            box.appendChild(api.el(`<div class="cy-sep out">${esc(pid === 'me' ? '你' : nm(pid))} ${esc(why)} · 出局</div>`));
+            scrollEnd();
+            const al = alive();
+            if (al.length > 1 || (pid !== 'me' && al.length === 1 && false)) {
+                // 还有人在：插一句台词（只有关键时刻调 AI）
+                const sp = al.find(id => id !== 'me') || null;
+                if (sp) taunt(sp, pid === 'me' ? `你们在玩成语接龙，${api.me.name}接不上「${D.W[prev]}」出局了。用你的口吻说一句，15字以内。` : `你们在玩成语接龙，${nm(pid)}接不上「${D.W[prev]}」出局了。用你的口吻说一句，15字以内。`, api.rnd(L.out));
+                if (pid === 'me') { setBar(false); el.querySelector('[data-dock]').classList.add('watch'); tipb('你出局了，看 TA 们接完'); }
+                taTimer = setTimeout(advance, 700);
+                return;
+            }
+            finish();
         }
-        function finish(win, why, could) {
-            stopTimers();
+        async function taunt(pid, task, fb) {
+            if (G.aiN >= 2) { api.sayAs(pid, fb); return; }
+            G.aiN++;
+            api.thinkAs(pid);
+            const t = await api.aiAs(pid, task, { maxTokens: 60, quiet: true });
+            if (!api.alive()) return;
+            api.sayAs(pid, t || fb);
+        }
+        function timeUp() {
+            if (!G || G.over || G.turn !== 'me') return;
+            api.sayAs(chars[0].id, api.rnd(L.timeout));
+            G.turn = '';
+            fail('me', '超时');
+        }
+        function arm(key, b, label) {
+            if (armKey === key) { clearArm(); return true; }
+            clearArm();
+            armKey = key; b.classList.add('arm'); const sp = b.querySelector('span'); sp.dataset.t = sp.textContent; sp.textContent = label;
+            armT = setTimeout(clearArm, 3000);
+            return false;
+        }
+        function clearArm() {
+            clearTimeout(armT); armKey = '';
+            el.querySelectorAll('.cy-act.arm').forEach(b => { b.classList.remove('arm'); const sp = b.querySelector('span'); if (sp && sp.dataset.t) sp.textContent = sp.dataset.t; });
+        }
+        function finish() {
+            if (!G || G.over) return;
+            stopTimers(); clearArm();
             G.over = true;
-            const rounds = Math.floor(G.chain.length / 2);
+            const P = G.ps;
+            const ids = api.players.map(p => p.id);
+            let ranked, winners;
+            if (G.play === 'endless') {
+                ranked = ids.slice().sort((a, b) => P[b].score - P[a].score || P[b].n - P[a].n);
+                const top = P[ranked[0]].score;
+                winners = ranked.filter(id => P[id].score === top && top > 0);
+            } else {
+                const al = ids.filter(id => !P[id].out).sort((a, b) => P[b].score - P[a].score);
+                const outs = ids.filter(id => P[id].out).sort((a, b) => P[b].outAt - P[a].outAt);
+                ranked = [...al, ...outs];
+                winners = al;
+            }
+            const win = winners.includes('me');
+            const rounds = Math.floor(G.chain.length / Math.max(1, api.players.length));
             if (win) st.win++; else st.lose++;
-            const best = rounds > st.best;
-            if (best) st.best = rounds;
+            const best = G.chain.length > st.best;
+            if (best) st.best = G.chain.length;
+            api.players.forEach(p => {
+                const k = pKey(p), s = st.ps[k] || (st.ps[k] = { g: 0, w: 0, n: 0, b: 0 });
+                s.g++; if (winners.includes(p.id)) s.w++; s.n += P[p.id].n; s.b = Math.max(s.b, P[p.id].best);
+            });
             saveSt();
-            api.turn(null);
+            api.turnP(null);
             setBar(false);
             el.querySelector('[data-dock]').hidden = true;
             el.querySelectorAll('.cy-row.new').forEach(r => r.classList.remove('new'));
+            const prev = G.chain[G.chain.length - 1];
+            const meOut = P.me.out;
+            const cand = meOut ? nextOf(D, prev, G.homo, G.used, null) : [];
+            const why = G.play === 'endless' ? '无尽模式结束' : meOut ? `你${P.me.why}出局` : `${winners.length ? '坚持到了最后' : ''}`;
+            const me = P.me;
             api.result({
-                win, title: win ? '你赢了' : '你输了',
-                sub: `${why} · 接了 ${G.chain.length} 个成语`,
-                html: `<div class="ga-g-idiom cy-rs"><div><b>${rounds}</b><small>本局轮数${best ? ' · 新纪录' : ''}</small></div><div><b>${st.win}<i>:</i>${st.lose}</b><small>总战绩</small></div><div><b>${st.best}</b><small>最长</small></div></div>${could ? `<div class="ga-g-idiom cy-could">其实可以接 ${[...could].map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}`,
+                win, winners,
+                ranking: api.multi || G.play === 'endless' ? ranked.map(id => ({ id, text: `${P[id].score} 分 · ${P[id].n} 个${P[id].best >= 2 ? ' · 连' + P[id].best : ''}${P[id].out ? ' · 出局' : ''}` })) : undefined,
+                title: win ? (winners.length > 1 ? '并列第一' : '你赢了') : winners.length ? `${winners.map(nm).join('、')} 赢了` : '结束',
+                sub: `${why ? why + ' · ' : ''}接了 ${G.chain.length} 个成语`,
+                html: `<div class="ga-g-idiom cy-rs"><div><b>${me.score}</b><small>你的得分</small></div><div><b>${me.best}</b><small>最高连击</small></div><div><b>${G.chain.length}</b><small>本局${best ? ' · 新纪录' : '成语'}</small></div></div>${cand.length ? `<div class="ga-g-idiom cy-could">其实可以接 ${[...D.W[cand[0]]].map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}`,
                 again: start, againText: '再来一局',
             });
+            const sp = winners.find(id => id !== 'me') || chars[0].id;
+            taunt(sp, win ? `你们在玩成语接龙，${api.me.name}赢了你。用你的口吻说一句（可以不服气、撒娇或夸对方），20字以内。` : `你们在玩成语接龙，你${winners.includes(sp) ? '赢了' : '输了'}。用你的口吻说一句，20字以内。`, api.rnd(win ? L.fail : L.gloat));
+            void rounds;
         }
 
         const onClick = e => {
             const b = e.target.closest('[data-cy]');
             if (!b || !el.contains(b) || b.disabled) return;
             const a = b.dataset.cy;
-            if (a === 'mode') { cfg.mode = b.dataset.v; api.store.set('cfg', cfg); home(true); }
-            else if (a === 'level') { const ks = Object.keys(LEVELS); cfg.level = ks[(ks.indexOf(cfg.level) + 1) % ks.length]; api.store.set('cfg', cfg); home(true); }
-            else if (a === 'time') { const ks = Object.keys(TIMES).map(Number); cfg.time = ks[(ks.indexOf(cfg.time) + 1) % ks.length]; api.store.set('cfg', cfg); home(true); }
-            else if (a === 'rules') { const r = el.querySelector('[data-rules]'); r.hidden = !r.hidden; b.classList.toggle('on', !r.hidden); }
+            if (a === 'mode') { cfg.mode = b.dataset.v; saveCfg(); home(true); }
+            else if (a === 'play') {
+                const v = b.dataset.v;
+                if (v === 'time' && cfg.play === 'time') cfg.time = TIMES[(TIMES.indexOf(cfg.time) + 1) % TIMES.length];
+                cfg.play = v; saveCfg(); home(true);
+            }
+            else if (a === 'time') { cfg.play = 'time'; cfg.time = TIMES[(TIMES.indexOf(cfg.time) + 1) % TIMES.length]; saveCfg(); home(true); }
+            else if (a === 'level') { const ks = Object.keys(LEVELS); cfg.level = ks[(ks.indexOf(cfg.level) + 1) % ks.length]; saveCfg(); home(true); }
+            else if (a === 'rules' || a === 'stats') {
+                const r = el.querySelector('[data-rules]'); const was = b.classList.contains('on');
+                el.querySelectorAll('.cy-rb').forEach(x => x.classList.remove('on'));
+                r.innerHTML = a === 'rules' ? rulesHtml() : statsHtml();
+                r.hidden = was; b.classList.toggle('on', !was); if (!was) requestAnimationFrame(() => r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+            }
             else if (a === 'start') start();
             else if (a === 'send') submit();
             else if (a === 'hint') hint();
-            else if (a === 'quit') quit();
+            else if (a === 'quit') { if (G && !G.over && G.turn === 'me' && arm('quit', b, '确定认输？')) { G.turn = ''; fail('me', '认输'); } }
+            else if (a === 'skip') { if (G && !G.over && G.turn === 'me') { clearInterval(timer); timer = 0; G.turn = ''; fail('me', '跳过'); } }
+            else if (a === 'end') { if (G && !G.over && arm('end', b, '确定结束？')) finish(); }
         };
         el.addEventListener('click', onClick);
         home();
-        return () => { stopTimers(); clearTimeout(quitT); el.removeEventListener('click', onClick); G = null; };
+        return () => { stopTimers(); clearArm(); el.removeEventListener('click', onClick); G = null; };
     },
 });
 })();
@@ -5549,6 +6083,2346 @@ GA.reg({
         reset('rps');
         api.say(api.rnd(['玩什么？输了要受罚的。', '来比一比，谁输谁受罚。', '三局两胜，不许赖皮。']));
         return () => { dead = true; if (ro) ro.disconnect(); };
+    },
+});
+})();
+
+/* ===== 40_connect4.js ===== */
+// 游戏厅 · 四子棋：7×6 玻璃棋盘，棋子落到最低空位；横竖斜连四获胜，满盘平局。
+// 角色走法本地计算：简单 = 浅搜索 + 随机；普通 = 4 层；困难 = 负极大值 + α-β 7 层，中心优先排序。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+const W = 7, H = 6, ORDER = [3, 2, 4, 1, 5, 0, 6];
+/* 所有长度为 4 的窗口（69 个） */
+const WINS = [];
+for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [-1, 1]]) {
+    const cells = [];
+    for (let k = 0; k < 4; k++) { const y = r + dr * k, x = c + dc * k; if (y < 0 || y >= H || x >= W) break; cells.push(y * W + x); }
+    if (cells.length === 4) WINS.push(cells);
+}
+const CW = Array.from({ length: W * H }, (_, i) => WINS.filter(w => w.includes(i)));
+const lineAt = (b, i, p) => { for (const w of CW[i]) if (b[w[0]] === p && b[w[1]] === p && b[w[2]] === p && b[w[3]] === p) return w; return null; };
+const top = (b, c) => { for (let r = H - 1; r >= 0; r--) if (!b[r * W + c]) return r; return -1; };
+function evalB(b, p) {
+    const q = 3 - p; let s = 0;
+    for (let r = 0; r < H; r++) { if (b[r * W + 3] === p) s += 3; else if (b[r * W + 3] === q) s -= 3; }
+    for (const w of WINS) {
+        let a = 0, o = 0;
+        for (const j of w) { const v = b[j]; if (v === p) a++; else if (v === q) o++; }
+        if (a && o) continue;
+        if (a === 3) s += 5; else if (a === 2) s += 2;
+        if (o === 3) s -= 4; else if (o === 2) s -= 2;
+    }
+    return s;
+}
+function negamax(b, depth, alpha, beta, p, left) {
+    if (!left) return 0;
+    if (!depth) return evalB(b, p);
+    let best = -1e9;
+    for (const c of ORDER) {
+        const r = top(b, c); if (r < 0) continue;
+        const i = r * W + c; b[i] = p;
+        const sc = lineAt(b, i, p) ? 100000 + depth : -negamax(b, depth - 1, -beta, -alpha, 3 - p, left - 1);
+        b[i] = 0;
+        if (sc > best) best = sc;
+        if (sc > alpha) alpha = sc;
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+/* lvl: 0 简单 1 普通 2 困难 */
+function aiMove(b, p, lvl) {
+    const cols = ORDER.filter(c => top(b, c) >= 0);
+    const left = b.filter(v => !v).length;
+    const depth = [2, 4, 7][lvl];
+    // 立即获胜 / 必须堵
+    for (const who of [p, 3 - p]) for (const c of cols) { const i = top(b, c) * W + c; b[i] = who; const w = lineAt(b, i, who); b[i] = 0; if (w && (who === p || lvl > 0 || Math.random() < .7)) return c; }
+    if (lvl === 0 && Math.random() < .45) return cols[Math.floor(Math.random() * cols.length)];
+    let best = -1e9, pick = cols[0], scores = [];
+    for (const c of cols) {
+        const i = top(b, c) * W + c; b[i] = p;
+        const sc = -negamax(b, depth - 1, -1e9, 1e9, 3 - p, left - 1);
+        b[i] = 0; scores.push([c, sc]);
+        if (sc > best) { best = sc; pick = c; }
+    }
+    if (lvl === 1 && Math.random() < .15) { const ok = scores.filter(s => s[1] > -50000 && s[1] >= best - 6); if (ok.length) pick = ok[Math.floor(Math.random() * ok.length)][0]; }
+    return pick;
+}
+
+const chip = (k, t) => `<span class="c4-chip"><i class="c4-dot ${k}"></i>${t}</span>`;
+const DIFF = ['简单', '普通', '困难'];
+
+GA.reg({
+    id: 'connect4',
+    name: '四子棋',
+    desc: '竖着落子，先连四子者胜',
+    icon: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8" cy="9.5" r="1.6"/><circle cx="12" cy="9.5" r="1.6"/><circle cx="16" cy="9.5" r="1.6"/><circle cx="8" cy="14.5" r="1.6" fill="currentColor"/><circle cx="12" cy="14.5" r="1.6"/><circle cx="16" cy="14.5" r="1.6" fill="currentColor"/>',
+    order: 40,
+    group: 'board',
+    players: { min: 2, max: 2 },
+    _t: { aiMove, lineAt, top },
+    mount(el, api) {
+        const ta = api.chars[0].id, me = api.me.name, taN = api.chars[0].name;
+        let b, hist, over = true, busy = false, lvl = api.store.get('lvl', 1), first = 1, timers = [], games = 0;
+        const rec = () => api.store.get('rec', { w: 0, l: 0, d: 0 });
+        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
+
+        el.innerHTML = `
+<div class="c4-stage" data-st>
+  <div class="c4-wrap" data-wrap>
+    <svg class="c4-bd" viewBox="0 0 72 70" data-bd>
+      <defs><clipPath id="c4clip"><rect x="1" y="9" width="70" height="60" rx="5"/></clipPath></defs>
+      <g data-hov></g>
+      <g clip-path="url(#c4clip)"><rect x="1" y="9" width="70" height="60" rx="5" class="c4-back"/><g data-holes></g><g data-pc></g></g>
+      <rect x="1" y="9" width="70" height="60" rx="5" class="c4-glass"/>
+      <g data-mk></g>
+    </svg>
+  </div>
+</div>
+<div class="c4-act" data-act></div>`;
+        const $ = s => el.querySelector(s);
+        const bd = $('[data-bd]'), wrap = $('[data-wrap]'), st = $('[data-st]');
+        let holes = '';
+        for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) holes += `<circle cx="${6 + c * 10}" cy="${14 + r * 10}" r="3.9" class="c4-hole"/>`;
+        $('[data-holes]').innerHTML = holes;
+        const fit = () => {
+            const w = st.clientWidth - 16, h = st.clientHeight - 16;
+            if (w <= 0 || h <= 0) return;
+            const s = Math.max(140, Math.min(w, h * 72 / 70));
+            wrap.style.width = Math.floor(s) + 'px'; wrap.style.height = Math.floor(s * 70 / 72) + 'px';
+        };
+        const ro = new ResizeObserver(fit); ro.observe(st);
+
+        const talk = async (task, fb, ctx) => {
+            api.thinkAs(ta);
+            const t = await api.aiAs(ta, task, { maxTokens: 70, ctx });
+            if (!api.alive()) return;
+            api.sayAs(ta, t || api.rnd(fb));
+        };
+        const recTxt = () => { const r = rec(); return `${r.w} 胜 ${r.l} 负${r.d ? ' ' + r.d + ' 平' : ''}`; };
+        const piece = (r, c, v, cls = '') => `<g class="c4-p ${v === 1 ? 'me' : 'ta'} ${cls}" style="--from:${-(r + 1) * 10 - 4}px"><circle cx="${6 + c * 10}" cy="${14 + r * 10}" r="4.15" class="c4-pb"/><circle cx="${6 + c * 10}" cy="${14 + r * 10}" r="2.7" class="c4-pr"/><ellipse cx="${4.6 + c * 10}" cy="${12.4 + r * 10}" rx="1.3" ry=".8" class="c4-ph"/></g>`;
+        function draw(line, anim) {
+            let s = '';
+            for (let i = 0; i < W * H; i++) if (b[i]) s += piece(Math.floor(i / W), i % W, b[i], anim === i ? 'drop' : '');
+            $('[data-pc]').innerHTML = s;
+            let m = '';
+            if (line) {
+                line.forEach(i => { m += `<circle cx="${6 + (i % W) * 10}" cy="${14 + Math.floor(i / W) * 10}" r="4.6" class="c4-win"/>`; });
+                const a = line[0], z = line[3];
+                m += `<line x1="${6 + (a % W) * 10}" y1="${14 + Math.floor(a / W) * 10}" x2="${6 + (z % W) * 10}" y2="${14 + Math.floor(z / W) * 10}" class="c4-wl"/>`;
+            } else if (hist.length) {
+                const i = hist[hist.length - 1];
+                m += `<circle cx="${6 + (i % W) * 10}" cy="${14 + Math.floor(i / W) * 10}" r=".9" class="c4-last"/>`;
+            }
+            $('[data-mk]').innerHTML = m;
+        }
+        function hover(c) {
+            const g = $('[data-hov]');
+            if (c == null || over || busy || top(b, c) < 0) { g.innerHTML = ''; return; }
+            g.innerHTML = `<g class="c4-p me ghost"><circle cx="${6 + c * 10}" cy="4.4" r="3.6" class="c4-pb"/></g>`;
+        }
+        function bar() {
+            const a = $('[data-act]');
+            if (over) {
+                a.innerHTML = `<div class="c4-menu"><div class="c4-mt">${hist && hist.length ? '再来一局？' : '选择难度'}<span>${recTxt()}</span></div><div class="c4-mb">${DIFF.map((t, i) => `<button type="button" class="ga-btn${i === lvl ? '' : ' ghost'}" data-lv="${i}">${t}</button>`).join('')}</div></div>`;
+            } else {
+                a.innerHTML = `<div class="c4-row"><button type="button" class="ga-btn ghost" data-a="undo"${busy || hist.length < 2 ? ' disabled' : ''}>悔棋</button><button type="button" class="ga-btn ghost" data-a="restart">重开</button></div>`;
+            }
+        }
+        const seats = () => { api.infoP('me', chip('me', '珍珠白')); api.infoP(ta, chip('ta', '深银')); };
+        const turnTo = w => {
+            api.turnP(w);
+            api.subP(ta, w === ta ? '思考中…' : DIFF[lvl]);
+            api.subP('me', w === 'me' ? '轮到你落子' : '');
+        };
+
+        function newGame(l) {
+            timers.forEach(clearTimeout); timers = [];
+            api.closeResult && api.closeResult();
+            if (l != null) { lvl = l; api.store.set('lvl', lvl); }
+            b = new Array(W * H).fill(0); hist = []; over = false; busy = false;
+            first = games++ % 2 === 0 ? 1 : 2;
+            seats(); draw(); bar();
+            talk(`新一局四子棋开始，难度「${DIFF[lvl]}」，${first === 1 ? me + '先手' : '你先手'}。说一句开局的话，20字内。`,
+                first === 1 ? ['你先来，看你往哪儿落。', '中间那列可是好位置哦。', '这次我不会手下留情。'] : ['这局我先下咯。', '看好了，我要落子啦。', '先手归我，你接招。']);
+            if (first === 2) taTurn(); else turnTo('me');
+        }
+        function end(who, line) {
+            over = true; busy = false;
+            draw(line); hover(null);
+            const r = rec(); if (who === 1) r.w++; else if (who === 2) r.l++; else r.d++; api.store.set('rec', r);
+            api.turnP(null); api.subP(ta, ''); api.subP('me', '');
+            bar();
+            if (who === 1) talk(`${me}在四子棋里连成四子赢了你，说一句不服或认输的话，20字内。`, ['居然被你连上了……再来！', '好吧，这局你赢了。', '我刚刚没看到那条斜线！']);
+            else if (who === 2) talk(`你在四子棋里连成四子赢了${me}，说一句得意或安慰的话，20字内。`, ['四子连线，这局是我的。', '嘿嘿，你没发现我在布局吧？', '承让啦，要不要再来？']);
+            else talk('四子棋下满了，平局，说一句话，20字内。', ['平局，旗鼓相当嘛。', '谁都没赢，再来一局定胜负。']);
+            later(() => api.result({
+                win: who === 1 ? true : who === 2 ? false : null,
+                title: who === 1 ? '四子连线，你赢了' : who === 2 ? `${taN}赢了` : '平局',
+                sub: `${DIFF[lvl]} · 第 ${hist.length} 手${who ? '' : ' · 棋盘下满'} · 战绩 ${recTxt()}`,
+                again: () => newGame(),
+            }), line ? 1200 : 400);
+        }
+        function drop(c, v) {
+            const r = top(b, c); if (r < 0) return null;
+            const i = r * W + c; b[i] = v; hist.push(i);
+            draw(null, i);
+            return i;
+        }
+        function after(i, v) {
+            const line = lineAt(b, i, v);
+            if (line) { end(v, line); return true; }
+            if (hist.length >= W * H) { end(0); return true; }
+            return false;
+        }
+        function taTurn() {
+            busy = true; bar(); turnTo(ta); hover(null);
+            later(() => {
+                if (over) return;
+                const t0 = performance.now();
+                const c = aiMove(b.slice(), 2, lvl);
+                const wait = Math.max(0, 420 - (performance.now() - t0));
+                later(() => {
+                    if (over) return;
+                    const i = drop(c, 2);
+                    if (after(i, 2)) return;
+                    busy = false; turnTo('me'); bar();
+                    // 关键时刻：对方下一手能赢 / 你下一手能赢
+                    const threat = who => [0, 1, 2, 3, 4, 5, 6].some(x => { const r = top(b, x); if (r < 0) return false; const j = r * W + x; b[j] = who; const w = lineAt(b, j, who); b[j] = 0; return !!w; });
+                    if (!said.ta && threat(2)) { said.ta = 1; talk(`四子棋里你下一手就能连成四子了，挑衅${me}一句，20字内。`, ['看到我这三颗了吗？', '你只能堵一边哦。', '嘿，这下你麻烦了。']); }
+                    else if (!said.me && threat(1)) { said.me = 1; talk(`四子棋里${me}下一手就能连成四子，你有点慌，说一句，20字内。`, ['等等，你这里要连上了？', '糟糕，我得堵住……', '你什么时候摆成这样的！']); }
+                }, wait);
+            }, 260);
+        }
+        let said = {};
+        const colAt = e => {
+            const m = bd.getScreenCTM(); if (!m) return null;
+            const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+            const c = Math.floor((p.x - 1) / 10);
+            return c >= 0 && c < W ? c : null;
+        };
+        bd.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') hover(colAt(e)); });
+        bd.addEventListener('pointerleave', () => hover(null));
+        bd.addEventListener('pointerup', e => {
+            if (over || busy) return;
+            const c = colAt(e); if (c == null || top(b, c) < 0) return;
+            const i = drop(c, 1); hover(null);
+            if (after(i, 1)) return;
+            taTurn();
+        });
+        el.addEventListener('click', e => {
+            const lv = e.target.closest('[data-lv]');
+            if (lv) { said = {}; newGame(+lv.dataset.lv); return; }
+            const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+            if (a === 'restart') { said = {}; timers.forEach(clearTimeout); timers = []; over = true; busy = false; hist = []; b.fill(0); draw(); bar(); api.turnP(null); api.subP('me', ''); api.subP(ta, ''); api.sayAs(ta, api.rnd(['重新来？好，选个难度。', '这局不算，重来！'])); }
+            else if (a === 'undo' && !over && !busy && hist.length >= 2) {
+                // 撤回到你上一次落子之前
+                let n = 0;
+                while (hist.length) { const i = hist.pop(); const v = b[i]; b[i] = 0; n++; if (v === 1) break; }
+                draw(); turnTo('me'); bar();
+                api.sayAs(ta, api.rnd(['悔棋？好吧，就让你这一次。', '想好了再下哦。', '行行行，你重新下。']));
+                if (!hist.length && first === 2) taTurn();
+            }
+        });
+
+        el._t = () => ({ b, hist, over, busy, lvl, newGame });
+        b = new Array(W * H).fill(0); hist = [];
+        seats(); draw(); bar();
+        api.sayAs(ta, api.rnd(['来下四子棋吧，选个难度。', '四颗连成一线就赢，敢不敢选困难？', '我已经准备好啦。']));
+        return () => { timers.forEach(clearTimeout); ro.disconnect(); };
+    },
+});
+})();
+
+/* ===== 41_puzzle.js ===== */
+// 游戏厅 · 拼图：内置图（canvas 现画的银白抽象图 + 角色/你的头像）或自己上传；3×3 ~ 6×6。
+// 拖一块到另一格就交换，放对的块锁定。模式：单人 / 和角色竞速（角色进度本地模拟）/ 轮流（角色按概率放对一块）。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+const SZ = 600;
+function cv() { const c = document.createElement('canvas'); c.width = c.height = SZ; return [c, c.getContext('2d')]; }
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+/* 三张内置图：都是银灰同色系，块与块之间有足够区别 */
+function artWaves() {
+    const [c, g] = cv();
+    g.fillStyle = '#f4f5f7'; g.fillRect(0, 0, SZ, SZ);
+    const tones = ['#d9dce2', '#c3c7cf', '#a9aeb8', '#8b919c', '#6d737e', '#e7e9ed'];
+    for (let i = 0; i < 9; i++) {
+        g.beginPath(); g.moveTo(0, SZ);
+        for (let x = 0; x <= SZ; x += 10) g.lineTo(x, 130 + i * 52 + Math.sin(x / 70 + i * .9) * (26 + i * 3) + Math.cos(x / 31 + i) * 8);
+        g.lineTo(SZ, SZ); g.closePath(); g.fillStyle = tones[i % tones.length]; g.globalAlpha = .55 + (i % 3) * .15; g.fill();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#fbfbfc'; g.beginPath(); g.arc(440, 120, 62, 0, 7); g.fill();
+    g.strokeStyle = '#8b919c'; g.lineWidth = 3; g.beginPath(); g.arc(440, 120, 62, 0, 7); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(150, 140, 30 + i * 18, 3.4, 5.6); g.stroke(); }
+    return c.toDataURL('image/jpeg', .9);
+}
+function artFacets() {
+    const [c, g] = cv(), r = rng(7), n = 6, s = SZ / n, pts = [];
+    for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) pts.push([x * s + (x % n ? (r() - .5) * s * .7 : 0), y * s + (y % n ? (r() - .5) * s * .7 : 0)]);
+    const P = (x, y) => pts[y * (n + 1) + x];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const a = P(x, y), b = P(x + 1, y), d = P(x, y + 1), e = P(x + 1, y + 1);
+        for (const tri of [[a, b, e], [a, e, d]]) {
+            const v = Math.round(150 + 95 * ((Math.sin(x * 1.3 + y * .7) + 1) / 2) * (.6 + r() * .4));
+            g.fillStyle = `rgb(${v - 6},${v - 3},${v + 4})`;
+            g.beginPath(); g.moveTo(...tri[0]); g.lineTo(...tri[1]); g.lineTo(...tri[2]); g.closePath(); g.fill();
+            g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5; g.stroke();
+        }
+    }
+    g.strokeStyle = '#4d525b'; g.lineWidth = 5; g.beginPath(); g.moveTo(60, 470); g.lineTo(300, 160); g.lineTo(540, 470); g.stroke();
+    return c.toDataURL('image/jpeg', .9);
+}
+function artRings() {
+    const [c, g] = cv();
+    g.fillStyle = '#eceef1'; g.fillRect(0, 0, SZ, SZ);
+    const C = [[170, 190, 150, '#c9cdd4'], [410, 230, 120, '#9da3ad'], [300, 430, 140, '#dfe2e7'], [470, 480, 70, '#6d737e'], [110, 470, 60, '#fbfbfc']];
+    for (const [x, y, rr, col] of C) {
+        g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
+        g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+        for (let k = rr - 16; k > 8; k -= 16) { g.beginPath(); g.arc(x, y, k, 0, 7); g.stroke(); }
+    }
+    g.strokeStyle = '#3f434b'; g.lineWidth = 4; g.strokeRect(36, 36, SZ - 72, SZ - 72);
+    g.fillStyle = '#3f434b'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(80 + i * 88, 80, 6, 0, 7); g.fill(); }
+    return c.toDataURL('image/jpeg', .9);
+}
+/* 把任意图片裁成正方形 dataURL（头像 / 上传） */
+function squareOf(src) {
+    return new Promise(res => {
+        if (!src) return res(null);
+        const im = new Image();
+        im.onload = () => {
+            try {
+                const [c, g] = cv(), m = Math.min(im.naturalWidth, im.naturalHeight);
+                if (!m) return res(null);
+                g.fillStyle = '#fff'; g.fillRect(0, 0, SZ, SZ);
+                g.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, SZ, SZ);
+                res(c.toDataURL('image/jpeg', .9));
+            } catch (e) { res(null); }
+        };
+        im.onerror = () => res(null);
+        im.src = src;
+    });
+}
+const fmt = s => (s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + '″');
+const MODES = [['solo', '单人'], ['race', '和角色竞速'], ['turn', '轮流']];
+const DIFF = ['轻松', '普通', '高手'];
+
+GA.reg({
+    id: 'puzzle',
+    name: '拼图游戏',
+    desc: '拖动碎片，拼回原图',
+    icon: '<path d="M4 4h7v3a1.5 1.5 0 0 0 3 0V4h6v7h-3a1.5 1.5 0 0 0 0 3h3v6h-7v-3a1.5 1.5 0 0 0-3 0v3H4v-7h3a1.5 1.5 0 0 0 0-3H4z"/>',
+    order: 41,
+    group: 'brain',
+    players: { min: 1, max: 4, note: '轮流或竞速时角色一起玩' },
+    mount(el, api) {
+        const $ = s => el.querySelector(s);
+        let N = api.store.get('n', 3), mode = api.store.get('mode', 'solo'), diff = api.store.get('diff', 1), pick = api.store.get('pick', 0);
+        let imgs = [], img = null, at = [], moves = 0, t0 = 0, over = true, busy = false, timers = [], tick = null, sel = -1;
+        let race = [], order = [], tp = 0, placed = {}, saidHalf = false;
+        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
+        const clearT = () => { timers.forEach(clearTimeout); timers = []; clearInterval(tick); tick = null; };
+        const lead = () => api.chars[0].id;
+        const talk = async (pid, task, fb, ctx) => {
+            api.thinkAs(pid);
+            const t = await api.aiAs(pid, task, { maxTokens: 70, ctx });
+            if (!api.alive()) return;
+            api.sayAs(pid, t || api.rnd(fb));
+        };
+
+        /* ---------- 图片 ---------- */
+        imgs = [{ name: '银波', src: artWaves() }, { name: '棱镜', src: artFacets() }, { name: '月环', src: artRings() }];
+        const avs = [[api.chars[0], api.chars[0].name], [api.me, '你']];
+        Promise.all(avs.map(([p]) => squareOf(p && p.avatar))).then(rs => {
+            if (!api.alive()) return;
+            rs.forEach((src, i) => { if (src) imgs.push({ name: avs[i][1], src, av: 1 }); });
+            if (over && $('[data-imgs]')) menu();
+        });
+
+        /* ---------- 菜单 ---------- */
+        function menu() {
+            clearT(); over = true; busy = false;
+            api.closeResult && api.closeResult();
+            api.turnP(null); api.subP('me', ''); api.infoP('me', '');
+            api.chars.forEach(c => { api.subP(c.id, ''); api.infoP(c.id, ''); });
+            if (pick >= imgs.length) pick = 0;
+            const best = api.store.get('best', {})[N];
+            el.innerHTML = `
+<div class="pz-menu">
+  <div class="pz-hero"><div class="pz-prev"><img src="${imgs[pick].src}" alt=""><i class="pz-grid g${N}"></i></div>
+    <div class="pz-hi"><div class="pz-h1">拼图游戏</div><div class="pz-h2">${N}×${N} · ${N * N} 块${best ? ` · 最佳 ${fmt(best.t)} / ${best.m} 步` : ''}</div></div></div>
+  <div class="pz-lab">选图</div>
+  <div class="pz-imgs" data-imgs>${imgs.map((m, i) => `<button type="button" class="pz-ti${i === pick ? ' on' : ''}" data-img="${i}"><img src="${m.src}" alt=""><span>${api.esc(m.name)}</span></button>`).join('')}
+    <label class="pz-ti pz-up"><input type="file" accept="image/*" data-up hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>上传</span></label></div>
+  <div class="pz-lab">块数</div>
+  <div class="ga-seg pz-seg" data-g="n">${[3, 4, 5, 6].map(n => `<button type="button" data-v="${n}" class="${n === N ? 'on' : ''}">${n}×${n}</button>`).join('')}</div>
+  <div class="pz-lab">模式</div>
+  <div class="ga-seg pz-seg" data-g="mode">${MODES.map(([k, t]) => `<button type="button" data-v="${k}" class="${k === mode ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="ga-seg pz-seg" data-g="diff"${mode === 'solo' ? ' hidden' : ''}>${DIFF.map((t, i) => `<button type="button" data-v="${i}" class="${i === diff ? 'on' : ''}">角色${t}</button>`).join('')}</div>
+</div>
+<div class="pz-act"><button type="button" class="ga-btn" data-a="go">开始拼图</button></div>`;
+            if (!menu.said) { menu.said = 1; api.sayAs(lead(), api.rnd(['选一张图，我们来拼吧。', '要不要拼我的头像？', '块数越多越难哦。'])); }
+        }
+
+        /* ---------- 对局 ---------- */
+        function start() {
+            clearT();
+            api.closeResult && api.closeResult();
+            img = imgs[pick] || imgs[0];
+            const T = N * N;
+            do { at = api.shuffle([...Array(T).keys()]); } while (at.some((p, s) => p === s));
+            moves = 0; over = false; busy = false; sel = -1; saidHalf = false;
+            placed = {}; api.players.forEach(p => { placed[p.id] = 0; });
+            el.innerHTML = `
+<div class="pz-stage" data-st>
+  <div class="pz-race" data-race hidden></div>
+  <div class="pz-bwrap" data-bw><div class="pz-board" data-bd style="--n:${N}"><img class="pz-full" src="${img.src}" alt="" data-full></div></div>
+</div>
+<div class="pz-act">
+  <button type="button" class="ga-btn ghost sm" data-a="menu">换图</button>
+  <button type="button" class="ga-btn ghost" data-a="peek">原图</button>
+  <button type="button" class="ga-btn ghost" data-a="redo">重新打乱</button>
+</div>`;
+            const bd = $('[data-bd]');
+            let h = '';
+            for (let id = 0; id < T; id++) h += `<div class="pz-pc" data-id="${id}" style="background-image:url(${img.src});background-position:${(id % N) / (N - 1) * 100}% ${Math.floor(id / N) / (N - 1) * 100}%"></div>`;
+            bd.insertAdjacentHTML('beforeend', h);
+            layout(); fit();
+            t0 = Date.now();
+            api.subP('me', `${N}×${N} · 0 步`);
+            if (mode === 'race') {
+                const spp = [5.2, 3.4, 2.2][diff];
+                race = api.chars.map(c => ({ id: c.id, total: T * spp * 1000 * (0.85 + Math.random() * 0.35) * (window.__gaRace || 1), p: 0 }));
+                race.forEach(r => api.subP(r.id, '拼图中…'));
+                talk(lead(), `你和${api.me.name}比赛拼一张${N}×${N}的拼图，说一句开赛的话，20字内。`, ['开始！看谁先拼完。', '这张图我熟，你可要快点。', '输了的人请喝奶茶哦。']);
+            } else if (mode === 'turn') {
+                order = ['me', ...api.chars.map(c => c.id)]; tp = 0;
+                api.chars.forEach(c => api.subP(c.id, '等待'));
+                talk(lead(), `你们轮流拼一张${N}×${N}的拼图，每人一次交换两块，说一句开场的话，20字内。`, ['轮流来，你先换一块。', '我们一起拼，看谁放对的多。', '你先，我在后面接着拼。']);
+            } else {
+                race = [];
+                api.chars.forEach(c => api.subP(c.id, '观战'));
+                talk(lead(), `${api.me.name}开始拼一张${N}×${N}的拼图，你在旁边看，说一句鼓励的话，20字内。`, ['先从角落拼起会快一点。', '加油，我看着你拼。', '慢慢来，不着急。']);
+            }
+            bars(); fit();
+            tick = setInterval(upd, 400); upd();
+            turnTo('me');
+        }
+        const nOk = () => at.filter((p, s) => p === s).length;
+        function bars() {
+            const box = $('[data-race]'); if (!box) return;
+            const st = $('[data-st]');
+            // 舞台太矮时不画进度条（座位角标里已有百分比）
+            if (mode !== 'race' || !st || st.clientHeight < 300 + race.length * 18) { if (!box.hidden) { box.hidden = true; fit(); } return; }
+            if (box.hidden) { box.hidden = false; requestAnimationFrame(fit); }
+            const rows = [{ id: 'me', p: nOk() / (N * N) }].concat(race.map(r => ({ id: r.id, p: r.p })));
+            box.innerHTML = rows.map(r => `<div class="pz-rr">${api.avatarP(r.id, 'pz-rav')}<span class="pz-bar"><b style="width:${Math.round(r.p * 100)}%"></b></span><em>${Math.round(r.p * 100)}%</em></div>`).join('');
+        }
+        function upd() {
+            if (!api.alive() || over) return;
+            const s = Math.floor((Date.now() - t0) / 1000);
+            api.infoP('me', fmt(s));
+            if (mode === 'race') {
+                for (const r of race) {
+                    // 模拟：进度随时间推进，带一点停顿感
+                    const lin = Math.min(1, (Date.now() - t0) / r.total);
+                    r.p = Math.max(r.p, Math.floor(lin * N * N * (0.92 + Math.random() * .08)) / (N * N));
+                    if (lin >= 1) r.p = 1;
+                    api.infoP(r.id, Math.round(r.p * 100) + '%');
+                    if (r.p >= 1) { bars(); return finish(r.id); }
+                }
+                bars();
+            }
+        }
+        function turnTo(pid) {
+            api.turnP(pid);
+            if (mode === 'turn') {
+                api.chars.forEach(c => api.subP(c.id, c.id === pid ? '思考中…' : `放对 ${placed[c.id]} 块`));
+                api.subP('me', pid === 'me' ? `轮到你 · 放对 ${placed.me} 块` : `放对 ${placed.me} 块`);
+            } else api.subP('me', `${N}×${N} · ${moves} 步`);
+        }
+
+        /* ---------- 棋盘 ---------- */
+        function layout(won) {
+            const bd = $('[data-bd]'); if (!bd) return;
+            bd.querySelectorAll('.pz-pc').forEach(e => {
+                const id = +e.dataset.id, s = at.indexOf(id);
+                e.style.left = (s % N) * 100 / N + '%'; e.style.top = Math.floor(s / N) * 100 / N + '%';
+                e.classList.toggle('ok', s === id); e.classList.toggle('sel', s === sel && !won);
+            });
+        }
+        const fit = () => {
+            const st = $('[data-st]'), bw = $('[data-bw]'); if (!st || !bw) return;
+            const rc = $('[data-race]'), rh = rc && !rc.hidden ? rc.offsetHeight + 8 : 0;
+            const s = Math.max(150, Math.min(st.clientWidth - 16, st.clientHeight - 16 - rh));
+            bw.style.width = bw.style.height = Math.floor(s) + 'px';
+        };
+        const ro = new ResizeObserver(() => { fit(); if (!over && mode === 'race') bars(); }); ro.observe(el);
+        function swap(a, b, who) {
+            if (a === b || a < 0 || b < 0) return false;
+            if (at[a] === a || at[b] === b) return false;
+            const before = nOk();
+            [at[a], at[b]] = [at[b], at[a]];
+            const got = nOk() - before;
+            placed[who] = (placed[who] || 0) + Math.max(0, got);
+            if (who === 'me') moves++;
+            sel = -1; layout();
+            if (mode === 'race') bars();
+            if (nOk() === N * N) { finish(who); return true; }
+            if (!saidHalf && nOk() >= N * N / 2) {
+                saidHalf = true;
+                const pid = mode === 'turn' && who !== 'me' ? who : lead();
+                talk(pid, `拼图已经拼好一半了，说一句话，20字内。`, ['一半啦，图案出来了！', '快了快了，再加把劲。', '我已经看出来是什么了。']);
+            }
+            if (mode === 'turn') nextTurn(); else turnTo('me');
+            return true;
+        }
+        function nextTurn() {
+            tp = (tp + 1) % order.length;
+            const pid = order[tp];
+            turnTo(pid);
+            if (pid === 'me') { busy = false; return; }
+            busy = true;
+            later(() => {
+                if (over) return;
+                const p = [0.45, 0.65, 0.85][diff];
+                const free = [...Array(N * N).keys()].filter(s => at[s] !== s);
+                if (Math.random() < p) {
+                    const s = api.rnd(free), from = at.indexOf(s); // 把属于 s 的那块换过来
+                    swap(s, from, pid);
+                } else {
+                    const a = api.rnd(free); let b = api.rnd(free.filter(x => x !== a));
+                    if (b == null) b = a;
+                    if (!swap(a, b, pid)) nextTurn();
+                }
+            }, 650 + Math.random() * 450);
+        }
+        function finish(who) {
+            if (over) return;
+            over = true; busy = false; clearInterval(tick); tick = null;
+            const sec = Math.round((Date.now() - t0) / 1000);
+            const youWin = who === 'me' || mode === 'turn';
+            if (who === 'me' || mode === 'turn') { $('[data-bd]')?.classList.add('won'); at = [...Array(N * N).keys()]; layout(true); }
+            api.turnP(null);
+            const name = img.name;
+            let rec = '';
+            if (mode === 'solo') {
+                const all = api.store.get('best', {}), b = all[N];
+                if (!b || sec < b.t) { all[N] = { t: sec, m: moves }; api.store.set('best', all); rec = '新纪录！'; }
+                const bb = api.store.get('best', {})[N]; rec = rec || `最佳 ${fmt(bb.t)} / ${bb.m} 步`;
+            }
+            const html = `<div class="pz-res"><img src="${img.src}" alt=""><div class="ga-sub">${N}×${N} · 用时 ${fmt(sec)} · ${moves} 步${rec ? ' · ' + rec : ''}</div></div>`;
+            const o = { html, again: start };
+            if (mode === 'solo') {
+                Object.assign(o, { win: true, title: '拼好了', sub: `「${name}」完成` });
+                talk(lead(), `${api.me.name}用${sec}秒拼好了${N}×${N}的拼图，夸一句，20字内。`, ['拼得好快，厉害！', '完美，一块不差。', '下次挑战更多块？']);
+            } else if (mode === 'race') {
+                const ranking = [{ id: 'me', p: who === 'me' ? 2 : nOk() / (N * N) }].concat(race.map(r => ({ id: r.id, p: r.id === who ? 2 : r.p }))).sort((a, b) => b.p - a.p)
+                    .map(x => ({ id: x.id, text: x.p >= 2 ? '完成 ' + fmt(sec) : Math.round(x.p * 100) + '%' }));
+                Object.assign(o, { winners: [who], ranking, title: youWin ? '你先拼完了' : `${api.player(who).name}先拼完了`, sub: `${N}×${N} 竞速 · 角色${DIFF[diff]}` });
+                if (!api.multi) o.win = youWin;
+                if (youWin) talk(lead(), `${api.me.name}比你先拼完了拼图，说一句不服的话，20字内。`, ['你也太快了！再来一局。', '我就差一点点……']);
+                else talk(who, `你比${api.me.name}先拼完了拼图，得意地说一句，20字内。`, ['我拼完啦！你还差好几块呢。', '嘿嘿，这局是我的。']);
+            } else {
+                const ranking = api.players.map(p => ({ id: p.id, n: placed[p.id] || 0 })).sort((a, b) => b.n - a.n);
+                const top = ranking[0].n, winners = ranking.filter(r => r.n === top).map(r => r.id);
+                Object.assign(o, { winners, ranking: ranking.map(r => ({ id: r.id, text: `放对 ${r.n} 块` })), title: winners.includes('me') ? '你放对的最多' : `${api.player(winners[0]).name}放对的最多`, sub: `${N}×${N} 轮流拼图完成` });
+                if (!api.multi) o.win = winners.length > 1 ? null : winners[0] === 'me';
+                talk(winners.includes('me') ? lead() : winners[0], `你们轮流把拼图拼完了，${api.player(winners[0]).name}放对的块最多，说一句话，20字内。`, ['一起拼完啦，好有成就感。', '合作愉快！再来一张？']);
+            }
+            later(() => api.result(o), who === 'me' || mode === 'turn' ? 1100 : 500);
+        }
+
+        /* ---------- 交互：拖到另一格交换；或点一块再点一块 ---------- */
+        let drag = null;
+        const slotAt = (x, y) => {
+            const r = $('[data-bd]').getBoundingClientRect();
+            const c = Math.floor((x - r.left) / r.width * N), rr = Math.floor((y - r.top) / r.height * N);
+            return c >= 0 && c < N && rr >= 0 && rr < N ? rr * N + c : -1;
+        };
+        el.addEventListener('pointerdown', e => {
+            const pc = e.target.closest('.pz-pc'); if (!pc || over || busy) return;
+            const id = +pc.dataset.id, s = at.indexOf(id);
+            if (s === id) return;
+            e.preventDefault();
+            drag = { pc, s, x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };
+            try { pc.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        });
+        el.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.pid) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+            drag.moved = true; drag.pc.classList.add('drag');
+            drag.pc.style.transform = `translate(${dx}px,${dy}px) scale(1.06)`;
+        });
+        const up = e => {
+            if (!drag || e.pointerId !== drag.pid) return;
+            const d = drag; drag = null;
+            d.pc.classList.remove('drag'); d.pc.style.transform = '';
+            if (over || busy) return;
+            if (d.moved) { const t = slotAt(e.clientX, e.clientY); if (t >= 0 && t !== d.s) swap(d.s, t, 'me'); return; }
+            if (sel < 0) { sel = d.s; layout(); }
+            else if (sel === d.s) { sel = -1; layout(); }
+            else swap(sel, d.s, 'me');
+        };
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('change', e => {
+            const f = e.target.closest('[data-up]')?.files?.[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = async () => {
+                const src = await squareOf(rd.result);
+                if (!api.alive()) return;
+                if (!src) { api.toast('这张图片读不了'); return; }
+                imgs.push({ name: '我的图', src }); pick = imgs.length - 1; menu();
+            };
+            rd.readAsDataURL(f);
+        });
+        el.addEventListener('click', e => {
+            const t = e.target.closest('[data-img],[data-a],[data-g] [data-v]'); if (!t) return;
+            if (t.dataset.img != null) { pick = +t.dataset.img; if (!imgs[pick].av && pick < 3) api.store.set('pick', pick); menu(); return; }
+            if (t.dataset.v != null) {
+                const g = t.parentNode.dataset.g, v = t.dataset.v;
+                if (g === 'n') { N = +v; api.store.set('n', N); menu(); return; }
+                if (g === 'mode') { mode = v; api.store.set('mode', mode); }
+                if (g === 'diff') { diff = +v; api.store.set('diff', diff); }
+                t.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === t));
+                const dg = $('[data-g=diff]'); if (dg) dg.hidden = mode === 'solo';
+                return;
+            }
+            const a = t.dataset.a;
+            if (a === 'go') start();
+            else if (a === 'menu') menu();
+            else if (a === 'redo' && !over && !busy) start();
+            else if (a === 'peek') { const b = $('[data-bd]'); b.classList.toggle('peek'); t.classList.toggle('on', b.classList.contains('peek')); t.textContent = b.classList.contains('peek') ? '收起原图' : '原图'; }
+        });
+
+        el._t = () => ({ N, at, over, busy, mode, race, placed, moves, swap, start, menu, imgs,
+            set: o => { if (o.n) N = o.n; if (o.mode) mode = o.mode; if (o.diff != null) diff = o.diff; },
+            solveStep: () => { const s = at.findIndex((p, i) => p !== i); if (s >= 0) swap(s, at.indexOf(s), 'me'); return s; } });
+        menu();
+        return () => { clearT(); ro.disconnect(); };
+    },
+});
+})();
+
+/* ===== 42_tangram.js ===== */
+// 游戏厅 · 七巧板：标准 7 块（4×4 大正方形切分），拖动 / 点按旋转 45° / 平行四边形翻转，吸附整格。
+// 关卡剪影 = 7 块的一组解的并集，所以必然可解；判定 = 离屏 canvas 栅格化后覆盖率 ≥97% 且溢出 <3%。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+/* ---------- 几何（单位：格，大正方形边长 4） ---------- */
+const CAN = { L: [[0, 0], [4, 0], [2, 2]], M: [[0, 0], [2, 0], [0, 2]], S: [[0, 0], [2, 0], [1, 1]], Q: [[1, 0], [2, 1], [1, 2], [0, 1]], P: [[0, 0], [2, 0], [3, 1], [1, 1]] };
+const KINDS = ['L', 'L', 'M', 'S', 'S', 'Q', 'P'];
+const COLS = ['#fbfbfc', '#e4e6ea', '#cfd2d8', '#f1f2f4', '#bfc3ca', '#d9dce1', '#eceef1'];
+const R2 = Math.SQRT1_2;
+const COS = [1, R2, 0, -R2, -1, -R2, 0, R2], SIN = [0, R2, 1, R2, 0, -R2, -1, -R2];
+function xf(kind, k, f, tx, ty) {
+    k = ((k % 8) + 8) % 8;
+    return CAN[kind].map(([x, y]) => { if (f) x = -x; return [x * COS[k] - y * SIN[k] + tx, x * SIN[k] + y * COS[k] + ty]; });
+}
+const cen = pts => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+
+/* 关卡：每块 [种类, 旋转(45°步), 翻转, tx, ty]，由 7 块拼出（tests/tg/figs.py 校验过不重叠、面积 16） */
+const LV = [
+    ['square', '正方形', [['L', 0, 0, 0, 0], ['L', 6, 0, 0, 4], ['M', 4, 0, 4, 4], ['S', 2, 0, 4, 0], ['Q', 0, 0, 2, 1], ['S', 4, 0, 3, 3], ['P', 0, 1, 3, 3]]],
+    ['house', '小屋', [['L', 4, 0, 4, 3], ['P', 2, 1, 4, 3], ['L', 4, 0, 4, 5], ['M', 0, 0, 0, 3], ['S', 0, 0, 2, 3], ['S', 2, 0, 4, 3], ['Q', 0, 0, -1, 1]]],
+    ['arrow', '箭头', [['L', 6, 0, 4, 4], ['L', 4, 0, 4, 3], ['M', 0, 0, 0, 1], ['S', 0, 0, 2, 1], ['S', 2, 0, 4, 1], ['P', 2, 1, 0, 3], ['Q', 0, 0, -2, 2]]],
+    ['fish', '鱼', [['L', 4, 0, 6, 4], ['L', 0, 0, 2, 4], ['M', 4, 0, 8, 4], ['S', 0, 0, 6, 4], ['S', 2, 0, 8, 4], ['P', 0, 0, 4, 2], ['Q', 0, 0, 0, 3]]],
+    ['cat', '猫', [['Q', 0, 0, 1, 1], ['S', 6, 0, 1, 2], ['S', 2, 0, 3, 0], ['L', 6, 0, 2, 7], ['L', 4, 0, 6, 7], ['M', 4, 0, 2, 7], ['P', 0, 0, 5, 6]]],
+    ['candle', '蜡烛', [['Q', 0, 0, 0, 0], ['L', 6, 0, 0, 6], ['M', 2, 0, 2, 2], ['S', 4, 0, 2, 6], ['S', 2, 0, 2, 4], ['L', 0, 0, -1, 6], ['P', 0, 1, 2, 8]]],
+    ['rabbit', '兔子', [['L', 4, 0, 4, 8], ['L', 2, 0, 4, 4], ['Q', 0, 0, 2, 3], ['P', 2, 1, 4, 4], ['S', 6, 0, 2, 4], ['S', 6, 0, 4, 6], ['M', 6, 0, 4, 8]]],
+    ['boat', '帆船', [['L', 2, 0, 3, 0], ['M', 6, 0, 3, 4], ['S', 4, 0, 2, 5], ['P', 0, 0, 1, 4], ['S', 0, 0, 3, 4], ['L', 0, 0, 0, 5], ['Q', 0, 0, 2, -2]]],
+    ['swan', '天鹅', [['L', 4, 0, 6, 8], ['L', 0, 0, 4, 6], ['M', 4, 0, 8, 6], ['Q', 0, 0, 2, 5], ['P', 2, 0, 3, 3], ['S', 6, 0, 2, 4], ['S', 4, 0, 2, 4]]],
+    ['bird', '小鸟', [['L', 4, 0, 6, 6], ['L', 2, 0, 6, 2], ['P', 2, 0, 3, 3], ['Q', 0, 0, 1, 2], ['S', 0, 0, 0, 2], ['S', 6, 0, 6, 4], ['M', 6, 0, 4, 8]]],
+    ['triangle', '三角形', [['P', 0, 1, 3, 3], ['S', 4, 0, 3, 3], ['Q', 0, 0, 2, 1], ['M', 4, 0, 4, 4], ['S', 2, 0, 4, 0], ['L', 6, 0, 4, 4], ['L', 4, 0, 8, 4]]],
+    ['runner', '奔跑的人', [['Q', 0, 0, 2, 0], ['L', 0, 0, 1, 2], ['L', 4, 0, 3, 4], ['P', 2, 0, 4, 3], ['S', 4, 0, 5, 6], ['M', 4, 0, 7, 2], ['S', 4, 0, 1, 2]]],
+];
+/* 目标区 12×11，剪影居中（整格平移，保证解仍在格点上） */
+const TW = 12, TH = 11;
+const LEVELS = LV.map(([id, name, sol]) => {
+    const polys = sol.map(s => xf(...s));
+    const xs = polys.flat().map(p => p[0]), ys = polys.flat().map(p => p[1]);
+    const dx = Math.round(TW / 2 - (Math.min(...xs) + Math.max(...xs)) / 2), dy = Math.round(TH / 2 - (Math.min(...ys) + Math.max(...ys)) / 2);
+    const s2 = sol.map(([k, r, f, x, y]) => [k, r, f, x + dx, y + dy]);
+    return { id, name, sol: s2, polys: s2.map(s => xf(...s)) };
+});
+/* 托盘：竖屏在下（12×6），横屏在右（8.5×11）。值 = 该块包围盒左上角 */
+const TRAY = {
+    port: { W: 12, H: 17.2, at: [[0.4, 11.6], [4.8, 11.6], [9.4, 11.4], [3.4, 14.6], [6.0, 14.6], [0.6, 14.4], [8.6, 14.6]] },
+    land: { W: 21, H: 11, at: [[12.6, 0.5], [16.6, 3.2], [12.6, 3.0], [12.8, 9.4], [16.2, 9.6], [18.6, 6.0], [15.0, 6.6]] },
+};
+const pts2s = ps => ps.map(p => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(' ');
+const fmt = s => (s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + '″');
+const star = on => `<svg viewBox="0 0 20 20" class="tg-star${on ? ' on' : ''}"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.7l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>`;
+const stars = n => [1, 2, 3].map(i => star(i <= n)).join('');
+const thumb = (lv, cls = '') => {
+    const xs = lv.polys.flat().map(p => p[0]), ys = lv.polys.flat().map(p => p[1]);
+    const x0 = Math.min(...xs) - .4, y0 = Math.min(...ys) - .4, w = Math.max(...xs) - x0 + .4, h = Math.max(...ys) - y0 + .4, m = Math.max(w, h);
+    return `<svg class="tg-th ${cls}" viewBox="${x0 - (m - w) / 2} ${y0 - (m - h) / 2} ${m} ${m}">${lv.polys.map(p => `<polygon points="${pts2s(p)}"/>`).join('')}</svg>`;
+};
+
+GA.reg({
+    id: 'tangram',
+    name: '七巧板',
+    desc: '七块板拼出剪影',
+    icon: '<path d="M4 4h16v16H4z"/><path d="M4 4l16 16M20 4L12 12M8 16l4-4 4 4M16 8l2-2"/>',
+    order: 42,
+    group: 'brain',
+    players: { min: 1, max: 3, note: '单人闯关或和角色竞速' },
+    _t: { LEVELS, xf, CAN, KINDS },
+    mount(el, api) {
+        const $ = s => el.querySelector(s);
+        let mode = api.store.get('mode', 'solo'), diff = api.store.get('diff', 1);
+        let lv = null, li = 0, pcs = [], sel = -1, t0 = 0, hints = 0, done = false, tick = null, timers = [], layout = 'port', race = [], finished = [];
+        const later = (fn, ms) => { const t = setTimeout(() => { if (api.alive()) fn(); }, ms * (window.__gaSpeed || 1)); timers.push(t); };
+        const clearT = () => { timers.forEach(clearTimeout); timers = []; clearInterval(tick); tick = null; };
+        const prog = () => api.store.get('prog', {});
+        const unlocked = i => i === 0 || !!prog()[LEVELS[i - 1].id];
+        const talk = async (pid, task, fb, ctx) => {
+            api.thinkAs(pid);
+            const t = await api.aiAs(pid, task, { maxTokens: 70, ctx });
+            if (!api.alive()) return;
+            api.sayAs(pid, t || api.rnd(fb));
+        };
+        const lead = () => api.chars[0].id;
+
+        /* ---------- 菜单 ---------- */
+        function menu() {
+            clearT(); done = true; lv = null;
+            api.closeResult && api.closeResult();
+            api.turnP(null); api.subP('me', ''); api.infoP('me', '');
+            api.chars.forEach(c => { api.subP(c.id, ''); api.infoP(c.id, ''); });
+            const P = prog(), nDone = LEVELS.filter(l => P[l.id]).length;
+            el.innerHTML = `
+<div class="tg-menu">
+  <div class="tg-hero"><div><div class="tg-h1">七巧板</div><div class="tg-h2">已完成 ${nDone} / ${LEVELS.length} 关 · ★ ${Object.values(P).reduce((a, b) => a + b, 0)}</div></div>
+    <div class="ga-seg tg-seg" data-g="mode"><button type="button" data-v="solo" class="${mode === 'solo' ? 'on' : ''}">单人闯关</button><button type="button" data-v="race" class="${mode === 'race' ? 'on' : ''}">和角色竞速</button></div>
+    <div class="ga-seg tg-seg" data-g="diff"${mode === 'race' ? '' : ' hidden'}>${['轻松', '普通', '高手'].map((t, i) => `<button type="button" data-v="${i}" class="${diff === i ? 'on' : ''}">${t}</button>`).join('')}</div>
+  </div>
+  <div class="tg-grid">${LEVELS.map((l, i) => `<button type="button" class="tg-lv${unlocked(i) ? '' : ' lock'}${P[l.id] ? ' done' : ''}" data-lv="${i}"${unlocked(i) ? '' : ' disabled'}>${thumb(l)}<b>${i + 1}. ${l.name}</b><span class="tg-sts">${unlocked(i) ? stars(P[l.id] || 0) : '未解锁'}</span></button>`).join('')}</div>
+</div>`;
+            api.sayAs(lead(), api.rnd(['挑一关吧，我陪你拼。', '七块板子能拼出好多东西呢。', mode === 'race' ? '比比谁拼得快？' : '慢慢来，不着急。']));
+        }
+
+        /* ---------- 对局 ---------- */
+        function start(i) {
+            clearT();
+            api.closeResult && api.closeResult();
+            li = i; lv = LEVELS[i]; hints = 0; done = false; sel = -1; finished = [];
+            el.innerHTML = `
+<div class="tg-stage" data-st><svg class="tg-svg" data-svg><g data-tgt></g><g data-hint></g><g data-pcs></g></svg></div>
+<div class="tg-act">
+  <button type="button" class="ga-btn ghost sm" data-a="menu">关卡</button>
+  <button type="button" class="ga-btn ghost" data-a="rot">旋转</button>
+  <button type="button" class="ga-btn ghost" data-a="flip" disabled>翻转</button>
+  <button type="button" class="ga-btn" data-a="hint">提示</button>
+</div>`;
+            const svg = $('[data-svg]');
+            $('[data-tgt]').innerHTML = lv.polys.map(p => `<polygon points="${pts2s(p)}" class="tg-sil"/>`).join('');
+            pcs = KINDS.map((kind, j) => ({ kind, k: 0, f: 0, tx: 0, ty: 0, tray: true, el: null, j }));
+            $('[data-pcs]').innerHTML = pcs.map((p, j) => `<polygon data-i="${j}" class="tg-pc" style="fill:${COLS[j]}"/>`).join('');
+            pcs.forEach((p, j) => { p.el = svg.querySelector(`[data-i="${j}"]`); });
+            fit(true);
+            t0 = Date.now();
+            api.turnP('me'); api.subP('me', `第 ${i + 1} 关 · ${lv.name}`);
+            const upd = () => {
+                if (!api.alive()) return;
+                const s = Math.floor((Date.now() - t0) / 1000);
+                api.infoP('me', fmt(s));
+                if (mode === 'race') race.forEach(r => {
+                    if (r.fin) return;
+                    const pr = Math.min(1, (Date.now() - t0) / r.ms);
+                    api.infoP(r.id, Math.floor(pr * 100) + '%');
+                    if (pr >= 1) charDone(r);
+                });
+            };
+            if (mode === 'race') {
+                const base = (40 + i * 9) * 1000 * [1.6, 1.1, 0.72][diff];
+                race = api.chars.map(c => ({ id: c.id, ms: base * (0.85 + Math.random() * 0.4) * (window.__gaRace || 1), fin: 0 }));
+                race.forEach(r => { api.subP(r.id, '拼图中…'); api.infoP(r.id, '0%'); });
+                talk(lead(), `你们开始比赛拼七巧板「${lv.name}」，说一句开赛的话，20字内。`, ['预备——开始！谁慢谁请喝奶茶。', '这关我可熟了，你小心点。', '比就比，我不会让你的。']);
+            } else {
+                race = [];
+                api.chars.forEach(c => { api.subP(c.id, '观战'); api.infoP(c.id, ''); });
+                talk(lead(), `${api.me.name}开始拼七巧板第${i + 1}关「${lv.name}」，你在旁边看，说一句鼓励的话，20字内。`, ['先找大三角的位置，加油。', '这个形状好可爱，我看着你拼。', '慢慢来，我在旁边看着呢。']);
+            }
+            tick = setInterval(upd, 500); upd();
+        }
+        function charDone(r) {
+            r.fin = Date.now() - t0; finished.push(r.id);
+            api.infoP(r.id, '完成'); api.subP(r.id, `用时 ${fmt(Math.round(r.fin / 1000))}`);
+            if (finished.length === 1) talk(r.id, `你比${api.me.name}先拼好了七巧板「${lv.name}」，得意地说一句，20字内。`, ['我拼好啦！你还差多少？', '嘿嘿，我先完成了。', '搞定！要不要我教你？']);
+        }
+
+        /* ---------- 布局 / 绘制 ---------- */
+        function fit(force) {
+            const st = $('[data-st]'), svg = $('[data-svg]');
+            if (!st || !svg || !lv) return;
+            const W = st.clientWidth, H = st.clientHeight;
+            if (!W || !H) return;
+            const nl = W / H > 1.15 ? 'land' : 'port';
+            if (nl !== layout || force) {
+                layout = nl;
+                const T = TRAY[layout];
+                svg.setAttribute('viewBox', `-0.3 -0.3 ${T.W + .6} ${T.H + .6}`);
+                pcs.forEach((p, j) => { if (p.tray || force) toTray(p, j); else clampIn(p); draw(p); });
+            }
+            const T = TRAY[layout], s = Math.min(W / (T.W + .6), H / (T.H + .6));
+            svg.style.width = Math.floor((T.W + .6) * s) + 'px'; svg.style.height = Math.floor((T.H + .6) * s) + 'px';
+        }
+        const ro = new ResizeObserver(() => fit(false));
+        ro.observe(el);
+        function toTray(p, j) {
+            const [x, y] = TRAY[layout].at[j];
+            p.k = 0; p.f = 0; p.tray = true;
+            const ps = xf(p.kind, 0, 0, 0, 0), mx = Math.min(...ps.map(q => q[0])), my = Math.min(...ps.map(q => q[1]));
+            p.tx = x - mx; p.ty = y - my;
+        }
+        function clampIn(p) {
+            const T = TRAY[layout], ps = xf(p.kind, p.k, p.f, p.tx, p.ty);
+            const xs = ps.map(q => q[0]), ys = ps.map(q => q[1]);
+            p.tx += Math.max(0, -Math.min(...xs)) - Math.max(0, Math.max(...xs) - T.W);
+            p.ty += Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - T.H);
+            p.tx = Math.round(p.tx); p.ty = Math.round(p.ty);
+        }
+        const draw = p => { p.el.setAttribute('points', pts2s(xf(p.kind, p.k, p.f, p.tx, p.ty))); p.el.classList.toggle('sel', p.j === sel); };
+        const select = j => {
+            sel = j; pcs.forEach(draw);
+            const fb = $('[data-a=flip]'); if (fb) fb.disabled = !(j >= 0 && pcs[j].kind === 'P');
+        };
+        function rotate(p, d = 1) {
+            const c0 = cen(xf(p.kind, p.k, p.f, p.tx, p.ty));
+            p.k = (p.k + d + 8) % 8;
+            const c1 = cen(xf(p.kind, p.k, p.f, 0, 0));
+            p.tx = Math.round(c0[0] - c1[0]); p.ty = Math.round(c0[1] - c1[1]);
+            p.tray = false; clampIn(p); draw(p);
+        }
+        function flip(p) {
+            const c0 = cen(xf(p.kind, p.k, p.f, p.tx, p.ty));
+            p.f = 1 - p.f;
+            const c1 = cen(xf(p.kind, p.k, p.f, 0, 0));
+            p.tx = Math.round(c0[0] - c1[0]); p.ty = Math.round(c0[1] - c1[1]);
+            p.tray = false; clampIn(p); draw(p);
+        }
+
+        /* ---------- 判定：离屏栅格 ---------- */
+        const RS = 8;
+        let cvA = null, cvB = null;
+        function raster(cv, polys) {
+            const T = TRAY.land.W > TRAY.port.W ? TRAY.land : TRAY.port; // 足够大的画布覆盖两种布局
+            const w = Math.ceil(Math.max(TRAY.land.W, TRAY.port.W) * RS) + 8, h = Math.ceil(Math.max(TRAY.land.H, TRAY.port.H) * RS) + 8;
+            void T;
+            if (cv.width !== w) { cv.width = w; cv.height = h; }
+            const c = cv.getContext('2d', { willReadFrequently: true });
+            c.clearRect(0, 0, w, h); c.fillStyle = '#000';
+            polys.forEach(ps => { c.beginPath(); ps.forEach(([x, y], i) => (i ? c.lineTo : c.moveTo).call(c, x * RS + 4, y * RS + 4)); c.closePath(); c.fill(); });
+            return c.getImageData(0, 0, w, h).data;
+        }
+        function score() {
+            if (!lv) return { cover: 0, spill: 1 };
+            cvA = cvA || document.createElement('canvas'); cvB = cvB || document.createElement('canvas');
+            const A = raster(cvA, lv.polys), B = raster(cvB, pcs.map(p => xf(p.kind, p.k, p.f, p.tx, p.ty)));
+            let ta = 0, both = 0, sp = 0;
+            for (let i = 3; i < A.length; i += 4) {
+                const a = A[i] > 127, b = B[i] > 127;
+                if (a) { ta++; if (b) both++; } else if (b) sp++;
+            }
+            return { cover: both / ta, spill: sp / ta };
+        }
+        function check() {
+            if (done || !lv) return false;
+            const s = score();
+            if (s.cover >= 0.97 && s.spill < 0.03) { win(); return true; }
+            return false;
+        }
+
+        /* ---------- 胜负 ---------- */
+        function win() {
+            done = true; clearInterval(tick); tick = null;
+            const sec = Math.round((Date.now() - t0) / 1000), par = 45 + li * 12;
+            const n = hints === 0 && sec <= par ? 3 : hints <= 1 && sec <= par * 2 ? 2 : 1;
+            const P = prog(); if ((P[lv.id] || 0) < n) { P[lv.id] = n; api.store.set('prog', P); }
+            const best = api.store.get('best', {}); if (!best[lv.id] || sec < best[lv.id]) { best[lv.id] = sec; api.store.set('best', best); }
+            $('[data-st]')?.classList.add('won'); select(-1);
+            api.turnP(null);
+            const beat = race.filter(r => r.fin);
+            const youWin = mode !== 'race' || beat.length === 0;
+            const lastLv = li >= LEVELS.length - 1;
+            if (mode === 'race') race.forEach(r => { if (!r.fin) { api.subP(r.id, '没拼完'); } });
+            const pid = beat.length ? beat[0].id : lead();
+            if (youWin) talk(pid, mode === 'race' ? `${api.me.name}比你先拼好了七巧板「${lv.name}」，说一句不服或夸奖的话，20字内。` : `${api.me.name}拼好了七巧板「${lv.name}」，用时${sec}秒，夸一句，20字内。`,
+                mode === 'race' ? ['你也太快了吧！下一关我要赢回来。', '好吧，这关算你厉害。'] : ['拼得真漂亮！', '一模一样，厉害。', '这个形状被你拼活了。']);
+            else talk(pid, `你比${api.me.name}先拼完七巧板，他也终于拼好了，说一句安慰的话，20字内。`, ['拼好啦！只是比我慢一点点。', '下一关你肯定能赢我。']);
+            const ranking = [{ id: 'me', ms: sec * 1000 }].concat(race.map(r => ({ id: r.id, ms: r.fin || Infinity }))).sort((a, b) => a.ms - b.ms)
+                .map(x => ({ id: x.id, text: x.ms === Infinity ? '未完成' : fmt(Math.round(x.ms / 1000)) }));
+            const html = `<div class="tg-res">${thumb(lv, 'big')}<div class="tg-res-st">${stars(n)}</div><div class="ga-sub">用时 ${fmt(sec)} · 提示 ${hints} 次 · 最佳 ${fmt(best[lv.id])}</div></div>`;
+            const o = {
+                title: youWin ? (mode === 'race' ? '你先拼好了' : `「${lv.name}」完成`) : '慢了一步',
+                sub: `第 ${li + 1} 关${lastLv && youWin ? ' · 全部关卡通关' : ''}`,
+                html,
+                again: youWin && !lastLv ? () => start(li + 1) : () => start(li),
+                againText: youWin && !lastLv ? '下一关' : '再玩一次',
+            };
+            if (api.multi || mode === 'race') { o.winners = [ranking[0].id]; o.ranking = ranking; if (!api.multi) o.win = youWin; }
+            else o.win = true;
+            later(() => api.result(o), 900);
+        }
+
+        /* ---------- 交互 ---------- */
+        let drag = null;
+        const wpt = (svg, e) => { const m = svg.getScreenCTM(); if (!m) return [0, 0]; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, p.y]; };
+        el.addEventListener('pointerdown', e => {
+            const pg = e.target.closest('.tg-pc'); if (!pg || done) return;
+            const svg = $('[data-svg]'), j = +pg.dataset.i, p = pcs[j];
+            e.preventDefault();
+            pg.parentNode.appendChild(pg);
+            const w = wpt(svg, e);
+            drag = { j, x: w[0], y: w[1], tx: p.tx, ty: p.ty, moved: false, id: e.pointerId };
+            try { svg.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            select(j); pg.classList.add('drag');
+        });
+        el.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const p = pcs[drag.j], w = wpt($('[data-svg]'), e);
+            const dx = w[0] - drag.x, dy = w[1] - drag.y;
+            if (!drag.moved && Math.hypot(dx, dy) < .25) return;
+            drag.moved = true; p.tray = false;
+            p.tx = drag.tx + dx; p.ty = drag.ty + dy; draw(p);
+        });
+        const up = e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const p = pcs[drag.j]; p.el.classList.remove('drag');
+            if (drag.moved) { p.tx = Math.round(p.tx); p.ty = Math.round(p.ty); clampIn(p); draw(p); }
+            else rotate(p, 1);
+            drag = null; check();
+        };
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('click', e => {
+            const b = e.target.closest('[data-a],[data-lv],[data-g] [data-v]'); if (!b) return;
+            if (b.dataset.lv != null) { if (!b.disabled) start(+b.dataset.lv); return; }
+            if (b.dataset.v != null) {
+                const g = b.parentNode.dataset.g;
+                if (g === 'mode') { mode = b.dataset.v; api.store.set('mode', mode); }
+                else { diff = +b.dataset.v; api.store.set('diff', diff); }
+                b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+                const dg = $('[data-g=diff]'); if (dg) dg.hidden = mode !== 'race';
+                return;
+            }
+            const a = b.dataset.a;
+            if (a === 'menu') menu();
+            if (done) return;
+            if (a === 'rot') { if (sel < 0) { api.toast('先点一块板'); return; } rotate(pcs[sel], 1); check(); }
+            else if (a === 'flip' && sel >= 0) { flip(pcs[sel]); check(); }
+            else if (a === 'hint') hint();
+        });
+        function hint() {
+            // 找一块不在任何同类解位置上的板，短暂显示它的正确位置
+            const key = ps => ps.map(p => Math.round(p[0] * 100) + ',' + Math.round(p[1] * 100)).sort().join('|');
+            const placed = new Set(pcs.map(p => key(xf(p.kind, p.k, p.f, p.tx, p.ty))));
+            const miss = lv.sol.map((s, i) => ({ s, ps: lv.polys[i] })).filter(o => !placed.has(key(o.ps)));
+            if (!miss.length) return;
+            const o = miss.find(m => m.s[0] === 'L') || miss[0];
+            hints++;
+            const g = $('[data-hint]');
+            g.innerHTML = `<polygon points="${pts2s(o.ps)}" class="tg-hint"/>`;
+            later(() => { if (g.isConnected) g.innerHTML = ''; }, 1800);
+            if (hints === 1) api.sayAs(lead(), api.rnd(['看，这块放这里。', '偷偷告诉你，在这儿。', '这块应该放在亮起来的地方。']));
+        }
+
+        el._t = () => ({ lv, li, pcs, done, layout, score, check, mode, race,
+            place: (j, k, f, tx, ty) => { const p = pcs[j]; Object.assign(p, { k, f, tx, ty, tray: false }); draw(p); },
+            solve: () => { const used = new Set(); lv.sol.forEach(s => { const j = pcs.findIndex((p, i) => p.kind === s[0] && !used.has(i)); used.add(j); Object.assign(pcs[j], { k: s[1], f: s[2], tx: s[3], ty: s[4], tray: false }); draw(pcs[j]); }); },
+            start, menu });
+        menu();
+        return () => { clearT(); ro.disconnect(); };
+    },
+});
+})();
+
+/* ===== 50_spy.js ===== */
+// 游戏厅 · 谁是卧底：2 人对决（同词 / 异词判断，三局两胜）；3–8 人经典（描述 → 投票 → 找出卧底）
+(function () {
+'use strict';
+if (!window.GA) return;
+
+/* 词库：A,B,难度(1 简单 2 普通 3 困难)|A 的提示/…|B 的提示/… */
+const RAW = {
+    '食物': `饺子,馄饨,2|过年必吃/捏出褶子|汤里漂着/皮很薄
+汉堡,三明治,1|快餐店招牌/圆圆的面包夹着|切成三角形/早餐常见
+火锅,麻辣烫,2|一大锅涮着吃/适合聚会|一个人也能吃/按重量算钱
+面条,米粉,2|长长的一根根/小麦做的|米做的/南方常见
+蛋糕,面包,1|过生日要有/上面有奶油|每天早上吃/烤箱里出来
+薯条,薯片,1|蘸番茄酱/炸得金黄一根根|袋装零食/咔嚓咔嚓脆
+粽子,月饼,1|端午节/用叶子包着|中秋节/圆圆的有馅
+寿司,饭团,2|日料店/上面放生鱼片|三角形的/便利店常有`,
+    '饮品': `可乐,雪碧,1|黑色带气/冰的最好喝|透明带气/柠檬味
+奶茶,咖啡,1|里面有珍珠/甜甜的|提神/有点苦
+豆浆,牛奶,2|早餐摊/黄豆磨的|补钙/奶牛产的
+啤酒,香槟,2|撸串配它/有泡沫|庆祝时开瓶/会喷出来
+绿茶,红茶,2|颜色清亮/春天的新叶|颜色深/可以加奶
+果汁,汽水,1|新鲜榨的/维生素多|一开就呲的一声/冒气泡
+酸奶,牛奶,2|酸酸的/要放冰箱|白白的/早餐配面包`,
+    '水果': `苹果,梨,1|红红的/一天一个|水分很多/不能分着吃
+西瓜,哈密瓜,2|夏天必备/黑籽绿皮|新疆特产/皮上有网纹
+草莓,樱桃,2|表面有小籽/做蛋糕装饰|有长长的梗/一颗一颗的
+橙子,橘子,2|适合榨汁/皮比较难剥|一剥就开/冬天边烤火边吃
+香蕉,芒果,1|弯弯的/猴子爱吃|黄色果肉/很香很甜
+葡萄,提子,3|一串一串/可以酿酒|个头更大/皮比较脆
+榴莲,菠萝蜜,2|味道冲/外壳有刺|一瓣一瓣的/一个特别大
+柠檬,青柠,3|很酸/切片泡水喝|绿色小小的/常用来调酒`,
+    '日用品': `牙刷,牙膏,1|每天早晚用/有刷毛|挤出来用/薄荷味
+枕头,抱枕,2|睡觉垫在头下/在床上|在沙发上/抱在怀里
+雨伞,雨衣,1|要撑开/下雨天|穿在身上/骑车时用
+镜子,玻璃,2|照自己/洗手间里有|窗户上/透明的
+毛巾,浴巾,2|擦脸/挂在架子上|洗完澡/裹在身上
+台灯,手电筒,2|放在书桌上/晚上看书|拿在手里/停电时
+口红,唇膏,2|涂在嘴上/颜色很多|防干裂/冬天必备
+拖鞋,凉鞋,1|在家穿/踢踏踢踏|夏天出门穿/露脚趾`,
+    '动物': `猫,狗,1|喵喵叫/爱抓沙发|汪汪叫/会看家
+老虎,狮子,2|额头上有花纹/森林之王|有一圈鬃毛/草原上
+蝴蝶,蜜蜂,1|翅膀很漂亮/毛毛虫变的|嗡嗡嗡/会采蜜
+企鹅,北极熊,2|在南极/走路摇摇摆摆|白色毛/在北极
+兔子,仓鼠,2|长耳朵/爱吃胡萝卜|腮帮子塞满/爱跑轮子
+鹦鹉,八哥,3|学人说话/羽毛五颜六色|也会说话/黑色的鸟
+海豚,鲸鱼,2|很聪明/会表演|最大的动物/会喷水
+熊猫,考拉,2|黑白配色/吃竹子|抱着树睡/澳大利亚`,
+    '地点': `图书馆,书店,2|很安静/可以借|可以买/有的带咖啡角
+医院,诊所,2|要挂号/穿白大褂的人很多|规模小一点/社区里
+电影院,剧院,2|爆米花/大银幕|看话剧/现场演出
+超市,便利店,1|推着购物车/东西特别多|二十四小时/就在楼下
+公园,广场,2|有树有湖/散步|跳广场舞/很空旷
+机场,火车站,1|起飞/要过安检|铁轨/检票进站
+学校,幼儿园,1|上课/考试|小朋友/有滑梯
+海边,湖边,2|沙滩/咸咸的风|很平静/淡水`,
+    '职业': `医生,护士,2|看病/开药|打针/照顾病人
+老师,教授,2|讲课/批作业|在大学/做研究
+警察,保安,2|抓坏人/打一一零|守大门/小区里
+厨师,面包师,2|炒菜/在后厨|守着烤箱/凌晨就起床
+演员,歌手,1|拍戏/讲究演技|唱歌/开演唱会
+司机,飞行员,1|开车/握方向盘|开飞机/叫机长
+画家,摄影师,2|画笔/颜料|相机/按快门
+律师,法官,2|辩护/打官司|宣判/敲法槌`,
+    '交通': `地铁,公交,1|在地下跑/刷卡进站|在站台等/在路上开
+自行车,电动车,1|用脚蹬/顺便锻炼|要充电/不用费力
+飞机,火箭,1|坐着去旅行/有空乘|发射/去太空
+出租车,网约车,3|路边招手/车顶有灯|手机下单/走平台
+轮船,游艇,2|海上航行/很大一艘|有钱人的/海上派对
+高铁,动车,3|特别快/复兴号|车次字母不一样/也挺快`,
+    '娱乐': `麻将,扑克,1|四个人一桌/胡了|五十四张/斗地主
+钢琴,吉他,1|黑白键/很大一台|六根弦/抱着弹
+篮球,排球,2|运球/投篮|网前扣球/垫球
+足球,橄榄球,2|世界杯/用脚踢|椭圆的/抱着跑
+跳舞,唱歌,1|跟着节奏动/舞台上|拿话筒/去KTV
+围棋,象棋,2|黑白子/围地盘|楚河汉界/将军
+电影,电视剧,1|两个小时左右/去影院|好多集/追着看
+魔术,杂技,2|凭空变出东西/手很快|高难度动作/马戏团`,
+    '学习办公': `铅笔,钢笔,2|可以擦掉/要削|要灌墨水/写字好看
+橡皮,修正带,2|擦掉/会掉屑|白色的带子/盖住错字
+书包,行李箱,1|背在背上/上学用|有轮子/出远门
+笔记本,日记本,2|上课用/记重点|每天写/有的带锁
+键盘,鼠标,1|敲字/很多按键|点来点去/有滚轮
+手机,平板,1|随身带/打电话|屏幕更大/看视频
+微信,QQ,2|绿色的/朋友圈|企鹅头像/空间`,
+    '自然天气': `太阳,月亮,1|白天/很热|晚上/形状会变
+雨,雪,1|要打伞/滴答滴答|白色的/可以堆人
+彩虹,极光,2|雨后出现/七种颜色|在很北的地方/会飘的光
+星星,流星,2|一闪一闪/晚上很多|对着它许愿/一下就没了
+大海,湖泊,2|一望无际/咸的|比较平静/看得到岸
+春天,秋天,1|花开了/暖和|落叶/凉爽
+台风,龙卷风,2|从海上来/每个都有名字|像一根柱子/能卷走东西
+沙漠,戈壁,3|骆驼/全是沙子|石头比较多/西北常见`,
+    '生活': `婚礼,生日,1|新娘/交换戒指|蛋糕/许愿
+情人节,七夕,2|玫瑰/二月里|牛郎织女/鹊桥
+男朋友,前男友,3|现在的/正在恋爱|过去的/已经分手
+姐姐,妹妹,2|比你大/会照顾你|比你小/总跟着你
+早餐,夜宵,2|早上吃/豆浆油条|深夜吃/撸串
+红包,压岁钱,2|过年发/群里抢|长辈给的/小孩最开心
+自拍,合照,2|自己拍自己/开美颜|好几个人/一起拍
+闹钟,手表,2|早上叫醒你/很响|戴在手腕上/看时间`,
+};
+const CAT_HINT = {
+    '食物': ['是吃的', '饿的时候会想'], '饮品': ['是喝的', '渴了会想到'], '水果': ['是水果', '洗干净就能吃'], '日用品': ['家里一般都有', '每天都可能用到'],
+    '动物': ['是活的', '动物园可能见到'], '地点': ['是个地方', '我最近还去过'], '职业': ['是一种工作', '身边就有人干这个'], '交通': ['能载人', '出门可能用得上'],
+    '娱乐': ['玩的时候很开心', '周末会想起它'], '学习办公': ['上学上班都可能用', '桌上常见'], '自然天气': ['跟大自然有关', '抬头可能看到'], '生活': ['生活里常见', '跟人有关'],
+};
+const ANY_HINT = ['生活里挺常见的', '我还挺喜欢的', '这个你肯定见过', '说多了就暴露了', '跟心情有点关系', '大部分人都接触过'];
+const PAIRS = [];
+Object.keys(RAW).forEach(c => RAW[c].split('\n').forEach(l => {
+    const [h, ha, hb] = l.split('|'); const [a, b, d] = h.split(',');
+    PAIRS.push({ a, b, d: +d || 2, c, ha: (ha || '').split('/'), hb: (hb || '').split('/') });
+}));
+const CATS = Object.keys(RAW);
+
+/* 文字工具 */
+const norm = s => String(s || '').toLowerCase().replace(/[\s，。！？、,.!?~…“”"'‘’（）()：:；;「」\-—]/g, '');
+const bg = s => { s = norm(s); const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); if (s.length === 1) o.add(s); return o; };
+function overlap(a, b) { const A = bg(a), B = bg(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / Math.min(A.size, B.size); }
+
+GA.reg({
+    id: 'spy', name: '谁是卧底', desc: '一句话描述，找出不同词的人', order: 50, group: 'party',
+    players: { min: 2, max: 8, note: '2 人是对决模式；3 人以上经典模式' },
+    icon: '<rect x="3.5" y="5" width="7.5" height="11" rx="1.6"/><rect x="13" y="8" width="7.5" height="11" rx="1.6"/><path d="M6 9.5h2.5M15.5 12.5h2.5"/>',
+    mount(el, api) {
+        const P = api.players, ME = 'me', duel = P.length === 2;
+        const name = id => (id === ME ? '你' : (api.player(id) || {}).name || '?');
+        const cfg = Object.assign({ cat: '全部', diff: 0 }, api.store.get('cfg', {}));
+        let custom = api.store.get('custom', []);
+        let pend = null;
+        const wait = () => new Promise(r => { pend = r; });
+        const fire = v => { const f = pend; pend = null; if (f) f(v); };
+        const Q = s => el.querySelector(s);
+        const alive = () => api.alive();
+        const sleep = ms => api.sleep(ms);
+        const hintsFor = (pair, w) => {
+            const own = pair.a === w ? pair.ha : pair.b === w ? pair.hb : [];
+            return { own: own.filter(Boolean), gen: [...(CAT_HINT[pair.c] || []), ...ANY_HINT, `${w.length} 个字`] };
+        };
+        let G = null; // 当前局
+
+        /* ---------------- 菜单 ---------------- */
+        function menu() {
+            api.turnP(null); api.hideSay();
+            P.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, ''); api.outP(p.id, false); });
+            const st = api.store.get('stats', { n: 0, w: 0 });
+            const cats = ['全部', ...CATS, ...(custom.length ? ['自定义'] : [])];
+            el.innerHTML = `<div class="sp-menu">
+  <div class="sp-hero"><div class="sp-cards"><span class="sp-cd">?</span><span class="sp-cd b">?</span></div>
+   <div class="ga-big">谁是卧底</div><div class="ga-sub">${duel ? '对决：你们的词一样还是不一样？三局两胜' : `${P.length} 人经典：${P.length >= 6 ? '两' : '一'}个卧底拿着相近的词，描述、投票、把卧底找出来`}</div></div>
+  <div class="sp-sec-t">词库</div>
+  <div class="sp-pills">${cats.map(c => `<button type="button" class="sp-pl${cfg.cat === c ? ' on' : ''}" data-cat="${c}">${c}</button>`).join('')}</div>
+  <div class="sp-sec-t">难度</div>
+  <div class="sp-seg">${['混合', '简单', '普通', '困难'].map((t, i) => `<button type="button" data-diff="${i}" class="${cfg.diff === i ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <button type="button" class="sp-cus-t" data-a="cus">自定义词对 · ${custom.length}<span>${G && G.cusOpen ? '收起' : '添加'}</span></button>
+  <div class="sp-cus"${G && G.cusOpen ? '' : ' hidden'}>
+   <div class="ga-in"><input class="sp-ci" maxlength="20" placeholder="两个相近的词，空格隔开，如：牛奶 豆浆"><button type="button" class="ga-btn sm" data-a="add">添加</button></div>
+   <div class="sp-cl">${custom.map((x, i) => `<span class="sp-cw">${api.esc(x.a)} / ${api.esc(x.b)}<button type="button" data-del="${i}" aria-label="删除">×</button></span>`).join('') || '<span class="ga-sub">还没有自定义词对</span>'}</div>
+  </div>
+  <div class="sp-go"><span class="ga-sub">战绩 ${st.w} 胜 / ${st.n} 局</span><button type="button" class="ga-btn" data-a="start">开始游戏</button></div>
+</div>`;
+        }
+        function pickPair() {
+            let pool = cfg.cat === '自定义' ? custom.map(x => ({ a: x.a, b: x.b, d: 2, c: '自定义', ha: [], hb: [] })) : PAIRS.filter(p => cfg.cat === '全部' || p.c === cfg.cat);
+            if (cfg.diff && cfg.cat !== '自定义') { const f = pool.filter(p => p.d === cfg.diff); if (f.length) pool = f; }
+            if (!pool.length) pool = PAIRS;
+            const used = G && G.used || [];
+            const fresh = pool.filter(p => !used.includes(p.a + p.b));
+            const p = api.rnd(fresh.length ? fresh : pool);
+            if (G) G.used.push(p.a + p.b);
+            return Math.random() < 0.5 ? { ...p } : { ...p, a: p.b, b: p.a, ha: p.hb, hb: p.ha };
+        }
+
+        /* ---------------- 游戏界面 ---------------- */
+        function frame(top) {
+            el.innerHTML = `<div class="sp-top">${top}</div><div class="sp-secw"></div><div class="ga-card sp-board"></div><div class="sp-ctl"></div>`;
+        }
+        function setTop(h) { const t = Q('.sp-top'); if (t) t.innerHTML = h; }
+        function board() {
+            const b = Q('.sp-board'); if (!b || !G) return;
+            const ids = G.order;
+            b.innerHTML = ids.map(id => {
+                const ds = G.desc[id] || [], out = G.out && G.out[id];
+                const vt = G.votes ? Object.values(G.votes).filter(v => v === id).length : 0;
+                const sel = G.pick === id;
+                return `<button type="button" class="sp-row${out ? ' out' : ''}${sel ? ' sel' : ''}${G.voting && !out && id !== ME ? ' can' : ''}" data-pid="${id}">
+  ${api.avatarP(id)}<span class="sp-rb"><b>${api.esc(name(id))}${out ? `<em>出局 · ${api.esc(out)}</em>` : ''}</b>
+  <span class="sp-ds">${ds.length ? ds.map((d, i) => `<span class="sp-d${i === ds.length - 1 ? ' last' : ''}">${api.esc(d)}</span>`).join('') : '<span class="sp-d none">还没发言</span>'}</span></span>
+  ${vt ? `<span class="sp-vt">${vt} 票</span>` : ''}${sel ? '<span class="sp-vt me">投 TA</span>' : ''}</button>`;
+            }).join('') + (G.qa && G.qa.length ? `<div class="sp-qa">${G.qa.map(m => `<div class="ga-msg ${m.me ? 'me' : 'ta'}">${api.esc(m.t)}</div>`).join('')}</div>` : '');
+            b.scrollTop = b.scrollHeight;
+        }
+        function ctl(h) { const c = Q('.sp-ctl'); if (c) c.innerHTML = h; const i = c && c.querySelector('input'); if (i) setTimeout(() => { try { i.focus({ preventScroll: true }); } catch (e) { /* */ } }, 50); }
+        function wordOf(id) { return G.word[id]; }
+
+        /* 角色描述：AI 优先，兜底用词语提示 */
+        async function charDesc(id, extra) {
+            const w = wordOf(id), h = hintsFor(G.pair, w);
+            api.turnP(id); api.thinkAs(id); api.subP(id, '描述中…');
+            const said = Object.keys(G.desc).map(k => (G.desc[k] || []).map(d => `${name(k)}：${d}`).join('；')).filter(Boolean).join('；');
+            let t = await api.aiAs(id, '轮到你描述自己的词：一句话暗示，不能说出词本身，也别太直白，15 字内。只输出这句话。', {
+                ctx: `你的词是「${w}」。${extra || '其中有人拿到的是一个相近但不同的词，你不知道自己是不是那个人。'}${said ? `已有描述：${said.slice(-240)}` : ''}`, maxTokens: 60,
+            });
+            if (!alive()) throw 'x';
+            t = String(t || '').replace(/^["“「]|["”」]$/g, '').split('\n')[0].slice(0, 30);
+            if (!t || t.includes(w)) {
+                const usedAll = Object.values(G.desc).flat();
+                const c = h.own.filter(x => !usedAll.includes(x));
+                t = c.length ? c[0] : api.rnd(h.gen.filter(x => !usedAll.includes(x)).concat(h.gen[0]));
+            }
+            (G.desc[id] = G.desc[id] || []).push(t);
+            api.sayAs(id, t); api.subP(id, '已描述'); board();
+            await sleep(G.ff ? 200 : 900);
+        }
+        async function userDesc(label) {
+            api.turnP(ME); api.subP(ME, '轮到你描述');
+            ctl(`<div class="sp-tip">${label || '轮到你了：一句话描述你的词，别说出词本身'}</div><div class="ga-in"><input class="sp-in" maxlength="30" placeholder="比如：早上经常见到它"><button type="button" class="ga-btn" data-a="desc">描述</button></div>`);
+            for (;;) {
+                const t = String(await wait() || '').trim();
+                if (!t) { api.toast('先写一句描述'); continue; }
+                if (t.includes(wordOf(ME))) { api.toast('不能直接说出你的词'); continue; }
+                (G.desc[ME] = G.desc[ME] || []).push(t.slice(0, 30));
+                api.subP(ME, '已描述'); board(); ctl(''); return;
+            }
+        }
+        /* 一个人的描述和某个词的吻合度（角色只知道自己的词） */
+        function fit(id, w) {
+            const h = hintsFor(G.pair, w);
+            return (G.desc[id] || []).reduce((s, d) => {
+                let v = 0;
+                h.own.forEach(x => { v += overlap(d, x) >= 0.5 ? 2 : overlap(d, x) * 1.5; });
+                [...w].forEach(ch => { if (d.includes(ch)) v += 0.8; });
+                if (h.gen.includes(d)) v += 0.2;
+                return s + v;
+            }, 0);
+        }
+
+        /* ======================= 2 人对决 ======================= */
+        async function playDuel() {
+            const C = api.chars[0].id;
+            G.score = { me: 0, [C]: 0 }; G.rounds = [];
+            for (let r = 1; r <= 3; r++) {
+                const pair = pickPair(), same = Math.random() < 0.5;
+                const flip = Math.random() < 0.5;
+                G.pair = pair; G.same = same; G.desc = {}; G.qa = []; G.order = [ME, C];
+                G.word = { me: flip ? pair.a : pair.b, [C]: same ? (flip ? pair.a : pair.b) : (flip ? pair.b : pair.a) };
+                frame('');
+                const top = ph => setTop(`<span class="ga-pill">第 ${r} / 3 局</span><span class="ga-pill">${ph}</span><span class="sp-sc">你 <b>${G.score.me}</b> : <b>${G.score[C]}</b> ${api.esc(name(C))}</span>`);
+                top('看词');
+                Q('.sp-secw').appendChild(api.secretFor(ME, `你的词：<b class="sp-w">${api.esc(G.word.me)}</b>`, { title: '你的词', hint: '点一下查看；对方的词可能一样，也可能不一样' }));
+                api.secretFor(C, G.word[C]);
+                api.infoP(ME, String(G.score.me)); api.infoP(C, String(G.score[C]));
+                board();
+                ctl(`<div class="sp-tip">记住你的词。轮流描述两轮，然后判断：你们的词一样吗？</div><div class="ga-actions"><button type="button" class="ga-btn" data-a="go">开始描述</button></div>`);
+                await wait();
+                top('描述');
+                const first = r % 2 ? ME : C, second = first === ME ? C : ME;
+                for (let k = 0; k < 2; k++) for (const id of [first, second]) {
+                    if (id === ME) await userDesc(k ? '第二轮：再描述一句' : null);
+                    else await charDesc(id, '对方的词可能和你一样，也可能是一个相近但不同的词。');
+                }
+                api.turnP(null);
+                top('提问');
+                let asks = 0;
+                const qctl = () => ctl(`<div class="sp-tip">可以问 ${api.esc(name(C))} 问题（还能问 ${2 - asks} 个），或者直接判断</div>
+<div class="ga-in"><input class="sp-in" maxlength="30" placeholder="比如：它一般在哪儿？"${asks >= 2 ? ' disabled' : ''}><button type="button" class="ga-btn ghost" data-a="ask"${asks >= 2 ? ' disabled' : ''}>问</button></div>
+<div class="ga-actions"><button type="button" class="ga-btn" data-a="judge">去判断</button></div>`);
+                qctl();
+                for (;;) {
+                    const v = await wait();
+                    if (v === 'judge') break;
+                    const q = String(v || '').trim(); if (!q || asks >= 2) continue;
+                    asks++; G.qa.push({ me: 1, t: q }); board(); ctl('<div class="sp-tip">…</div>');
+                    api.thinkAs(C);
+                    let a = await api.aiAs(C, `对方问你：「${q}」。按你的词诚实但含糊地回答，不能说出词本身，20 字内。`, { ctx: `你的词是「${G.word[C]}」。对方的词可能一样也可能不同。`, maxTokens: 60 });
+                    if (!alive()) throw 'x';
+                    a = String(a || '').split('\n')[0].slice(0, 40);
+                    if (!a || a.includes(G.word[C])) { const h = hintsFor(pair, G.word[C]); a = '嗯……我只能说，' + api.rnd(h.own.length ? h.own : h.gen); }
+                    G.qa.push({ t: a }); api.sayAs(C, a); board(); qctl();
+                }
+                /* 角色先锁定判断（本地逻辑；有 AI 时让 TA 自己判断） */
+                const f = fit(ME, G.word[C]);
+                const local = Math.random() < 0.72 ? f >= 1 : f < 1;
+                ctl('<div class="sp-tip">你们同时提交判断</div><div class="ga-actions sp-judge"><button type="button" class="ga-btn ghost" data-a="same">一样</button><button type="button" class="ga-btn ghost" data-a="diff">不一样</button></div>');
+                top('判断'); api.subP(C, '判断中…'); api.thinkAs(C);
+                const aiP = api.aiJSONAs(C, '根据对方的描述和回答，判断对方的词和你的是否相同。只输出JSON：{"same":true或false}', { same: local }, {
+                    ctx: `你的词是「${G.word[C]}」。对方的描述：${(G.desc.me || []).join('；')}。`, maxTokens: 40,
+                });
+                const mine = await wait();
+                api.subP(ME, '已提交');
+                const rj = await aiP; if (!alive()) throw 'x';
+                const cSame = typeof rj?.same === 'boolean' ? rj.same : local;
+                const meOK = (mine === 'same') === same, cOK = cSame === same;
+                if (meOK) G.score.me++;
+                if (cOK) G.score[C]++;
+                G.rounds.push({ r, same, a: G.word.me, b: G.word[C], meOK, cOK });
+                api.infoP(ME, String(G.score.me)); api.infoP(C, String(G.score[C]));
+                api.subP(C, cSame ? '判断：一样' : '判断：不一样'); api.subP(ME, mine === 'same' ? '判断：一样' : '判断：不一样');
+                top('揭晓');
+                const s = Q('.sp-secw'); s.innerHTML = `<div class="sp-rev ${same ? 'same' : 'diff'}">
+  <div class="sp-rc"><em>你的词</em><b>${api.esc(G.word.me)}</b><span class="${meOK ? 'ok' : 'no'}">${meOK ? '判断对了 +1' : '判断错了'}</span></div>
+  <div class="sp-rm">${same ? '一样' : '不一样'}</div>
+  <div class="sp-rc"><em>${api.esc(name(C))}的词</em><b>${api.esc(G.word[C])}</b><span class="${cOK ? 'ok' : 'no'}">${cOK ? '判断对了 +1' : '判断错了'}</span></div></div>`;
+                const line = meOK && cOK ? '我们都猜对了，这局算平手。' : cOK ? '嘿嘿，这局我看穿你了。' : meOK ? '可恶，被你看穿了……' : '我们俩都猜错了，哈哈。';
+                api.sayAs(C, line);
+                const left = 3 - r, diff = Math.abs(G.score.me - G.score[C]);
+                const done = r === 3 || diff > left;
+                ctl(`<div class="ga-actions"><button type="button" class="ga-btn" data-a="next">${done ? '看结果' : '下一局'}</button></div>`);
+                await wait();
+                if (done) break;
+            }
+            const a = G.score.me, b = G.score[C];
+            const winners = a > b ? [ME] : b > a ? [C] : [];
+            finish(winners, {
+                title: a > b ? '你赢了' : b > a ? `${name(C)} 赢了` : '平局',
+                sub: `比分 ${a} : ${b}`,
+                ranking: [ME, C].sort((x, y) => G.score[y] - G.score[x]).map(id => ({ id, text: G.score[id] + ' 分' })),
+                html: `<div class="sp-sum">${G.rounds.map(x => `<div><span>第 ${x.r} 局 · ${x.same ? '同词' : '异词'}</span><b>${api.esc(x.a)} / ${api.esc(x.b)}</b><em>${x.meOK ? '你对' : '你错'} · ${x.cOK ? 'TA对' : 'TA错'}</em></div>`).join('')}</div>`,
+            });
+        }
+
+        /* ======================= 3+ 人经典 ======================= */
+        async function playClassic() {
+            const pair = pickPair(); G.pair = pair;
+            const nSpy = P.length >= 6 ? 2 : 1;
+            const ids = P.map(p => p.id);
+            const spies = api.shuffle(ids.slice()).slice(0, nSpy);
+            G.spies = spies; G.word = {}; G.desc = {}; G.out = {}; G.order = ids; G.hist = [];
+            ids.forEach(id => { G.word[id] = spies.includes(id) ? pair.b : pair.a; });
+            frame('');
+            const top = (r, ph) => setTop(`<span class="ga-pill">第 ${r} 轮</span><span class="ga-pill">${ph}</span><span class="sp-sc">卧底 ${nSpy} · 存活 ${ids.filter(i => !G.out[i]).length}</span><button type="button" class="ga-btn ghost sm" data-a="ff">${G.ff ? '快进中' : '快进'}</button>`);
+            top(1, '看词');
+            Q('.sp-secw').appendChild(api.secretFor(ME, `你的词：<b class="sp-w">${api.esc(G.word.me)}</b>`, { title: '你的词', hint: '点一下查看；你可能就是卧底' }));
+            api.chars.forEach(c => api.secretFor(c.id, G.word[c.id]));
+            board();
+            ctl(`<div class="sp-tip">每轮每人描述一句，然后投票。卧底全部出局平民胜；卧底人数追平平民则卧底胜。</div><div class="ga-actions"><button type="button" class="ga-btn" data-a="go">开始描述</button></div>`);
+            await wait();
+            let start = Math.floor(Math.random() * ids.length);
+            for (let r = 1; r <= ids.length + 1; r++) {
+                top(r, '描述');
+                const live = ids.filter(i => !G.out[i]);
+                const order = live.map((_, k) => live[(k + start) % live.length]);
+                start++;
+                ids.forEach(i => { if (!G.out[i]) api.subP(i, ''); });
+                for (const id of order) {
+                    if (id === ME) await userDesc(); else await charDesc(id);
+                }
+                /* 投票 */
+                top(r, '投票'); api.turnP(null); G.votes = {}; G.voting = true; G.pick = null; board();
+                const voters = order.slice();
+                const cvP = voters.filter(v => v !== ME).map(async v => {
+                    const fb = { vote: localVote(v) };
+                    const cand = live.filter(x => x !== v);
+                    const j = await api.aiJSONAs(v, `投票选出你认为拿着不同词的卧底（不能投自己）。候选：${cand.map(name).join('、')}。只输出JSON：{"vote":"名字"}`, fb, {
+                        ctx: `你的词是「${G.word[v]}」（你不知道自己是不是卧底）。本局描述：${live.map(k => `${name(k)}：${(G.desc[k] || []).join('／')}`).join('；')}`.slice(0, 600), maxTokens: 40,
+                    });
+                    const hit = cand.find(x => j && typeof j.vote === 'string' && (name(x) === j.vote.trim() || j.vote.includes(name(x))));
+                    return [v, hit || fb.vote];
+                });
+                if (!G.out.me) {
+                    ctl('<div class="sp-tip">点上面的一位玩家，投给你怀疑的卧底</div><div class="ga-actions"><button type="button" class="ga-btn" data-a="vote" disabled>投票</button></div>');
+                    for (;;) { const v = await wait(); if (v === 'vote' && G.pick) break; }
+                    G.votes.me = G.pick; api.subP(ME, '已投票');
+                } else ctl('<div class="sp-tip">你已出局，看看大家怎么投……</div>');
+                const cv = await Promise.all(cvP); if (!alive()) throw 'x';
+                for (const [v, t] of cv) { G.votes[v] = t; api.subP(v, '投 ' + name(t)); board(); await sleep(G.ff ? 80 : 350); }
+                G.voting = false; G.pick = null;
+                const tally = {}; Object.values(G.votes).forEach(t => { tally[t] = (tally[t] || 0) + 1; });
+                const mx = Math.max(...Object.values(tally));
+                const top1 = Object.keys(tally).filter(k => tally[k] === mx);
+                board();
+                if (top1.length > 1) {
+                    G.hist.push({ r, t: '平票，无人出局' });
+                    ctl(`<div class="sp-tip">${top1.map(name).join('、')} 平票，本轮无人出局</div><div class="ga-actions"><button type="button" class="ga-btn" data-a="next">下一轮</button></div>`);
+                    api.sayAs(api.chars[0].id, '平票了……下一轮说清楚点。');
+                    await waitNext();
+                } else {
+                    const o = top1[0], isSpy = spies.includes(o);
+                    G.hist.push({ r, t: `${name(o)} 出局（${isSpy ? '卧底' : '平民'}）` });
+                    G.out[o] = `第 ${r} 轮 · ${isSpy ? '卧底' : '平民'}`; api.outP(o, true); api.subP(o, isSpy ? '卧底' : '平民');
+                    board();
+                    if (o !== ME) api.sayAs(o, isSpy ? api.rnd(['被你们发现了……', '唉，还是没藏住。', '我的词是「' + G.word[o] + '」，你们好厉害。']) : api.rnd(['我是平民啊！投错了！', '冤枉……我真的不是卧底。', '你们会后悔的。']));
+                    ctl(`<div class="sp-tip"><b>${api.esc(name(o))}</b> 出局，身份是 <b>${isSpy ? '卧底' : '平民'}</b></div><div class="ga-actions"><button type="button" class="ga-btn" data-a="next">继续</button></div>`);
+                    await waitNext();
+                }
+                G.votes = null;
+                const sa = spies.filter(s => !G.out[s]).length, ca = ids.filter(i => !G.out[i] && !spies.includes(i)).length;
+                if (!sa || sa >= ca) return endClassic(!sa);
+            }
+            endClassic(false);
+        }
+        function waitNext() { return G.out.me || G.ff ? Promise.race([wait(), sleep(G.ff ? 300 : 1600)]).then(() => { pend = null; }) : wait(); }
+        function localVote(v) {
+            const live = G.order.filter(i => !G.out[i] && i !== v);
+            const w = G.word[v];
+            let best = live[0], bs = -1e9;
+            live.forEach(j => { const s = -fit(j, w) + Math.random() * 1.4 + ((G.desc[j] || []).length ? 0 : 0.5); if (s > bs) { bs = s; best = j; } });
+            return best;
+        }
+        function endClassic(civWin) {
+            const ids = G.order, sp = G.spies;
+            const winners = ids.filter(i => civWin ? !sp.includes(i) : sp.includes(i));
+            finish(winners, {
+                title: civWin ? '平民胜利' : '卧底胜利',
+                sub: `平民词「${G.pair.a}」 · 卧底词「${G.pair.b}」`,
+                ranking: [...winners, ...ids.filter(i => !winners.includes(i))].map(id => ({ id, text: `${sp.includes(id) ? '卧底' : '平民'}${G.out[id] ? ' · 出局' : ' · 存活'}` })),
+                html: `<div class="sp-sum">${G.hist.map(h => `<div><span>第 ${h.r} 轮</span><b>${api.esc(h.t)}</b></div>`).join('')}</div>`,
+            });
+        }
+        function finish(winners, o) {
+            api.turnP(null);
+            const st = api.store.get('stats', { n: 0, w: 0 }); st.n++; if (winners.includes(ME)) st.w++; api.store.set('stats', st);
+            const C = api.chars[0].id;
+            if (winners.includes(C) && !winners.includes(ME)) api.sayAs(C, '这局是我赢啦。'); else if (winners.includes(ME)) api.sayAs(C, '你也太会猜了吧。');
+            api.result({ winners, ...o, again: () => { G = null; menu(); }, againText: '再来一局' });
+        }
+
+        async function run() {
+            G = { used: (G && G.used) || [], ff: false };
+            try { if (duel) await playDuel(); else await playClassic(); } catch (e) { if (e !== 'x') console.error('[谁是卧底]', e); }
+        }
+
+        el.addEventListener('click', e => {
+            const t = e.target;
+            const cat = t.closest('[data-cat]'); if (cat) { cfg.cat = cat.dataset.cat; api.store.set('cfg', cfg); menu(); return; }
+            const df = t.closest('[data-diff]'); if (df) { cfg.diff = +df.dataset.diff; api.store.set('cfg', cfg); menu(); return; }
+            const del = t.closest('[data-del]'); if (del) { custom.splice(+del.dataset.del, 1); api.store.set('custom', custom); if (!custom.length && cfg.cat === '自定义') cfg.cat = '全部'; menu(); return; }
+            const row = t.closest('.sp-row');
+            if (row && G && G.voting && !G.out.me) { const id = row.dataset.pid; if (id === ME || G.out[id]) return; G.pick = id; board(); const b = Q('[data-a=vote]'); if (b) b.disabled = false; return; }
+            const a = t.closest('[data-a]'); if (!a || a.disabled) return;
+            const k = a.dataset.a;
+            if (k === 'cus') { G = G || { used: [] }; G.cusOpen = !G.cusOpen; menu(); return; }
+            if (k === 'add') {
+                const v = String(Q('.sp-ci').value || '').trim().split(/[\s/,，、]+/).filter(Boolean);
+                if (v.length !== 2 || v[0] === v[1]) { api.toast('写两个不同的词，用空格隔开'); return; }
+                custom.push({ a: v[0].slice(0, 8), b: v[1].slice(0, 8) }); api.store.set('custom', custom); G = G || { used: [] }; G.cusOpen = true; menu(); return;
+            }
+            if (k === 'start') { run(); return; }
+            if (k === 'ff') { if (G) { G.ff = !G.ff; a.textContent = G.ff ? '快进中' : '快进'; a.classList.toggle('on', G.ff); if (G.ff && G.out && G.out.me) fire('next'); } return; }
+            if (k === 'desc' || k === 'ask') { const i = Q('.sp-in'); const v = i ? i.value : ''; fire(v); return; }
+            fire(k);
+        });
+        el.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.isComposing) return;
+            if (e.target.matches('.sp-in')) { e.preventDefault(); fire(e.target.value); }
+            if (e.target.matches('.sp-ci')) { e.preventDefault(); Q('[data-a=add]').click(); }
+        });
+        menu();
+        return () => { pend = null; };
+    },
+});
+})();
+
+/* ===== 51_tacit.js ===== */
+// 游戏厅 · 默契大考验：同一道题大家各自作答，同时揭晓，看看谁和你最合拍
+(function () {
+'use strict';
+if (!window.GA) return;
+
+/* 题库：「题目|A/B/C」单选；「*题目|A/B/C」多选；「题目|=候选/候选」填空（候选是没有 AI 时角色的答案池） */
+const BANK = {
+    '日常生活': `周末早上你通常几点起床？|8 点前/8–10 点/10–12 点/睡到中午以后
+洗澡你更喜欢？|早上洗/晚上洗/想起来就洗
+你的手机电量低于多少会开始焦虑？|50%/30%/10%/关机了都不慌
+你出门最不能忘带的是？|手机/钥匙/耳机/充电宝
+你更常用的社交方式？|打字/语音/视频/当面聊
+你的房间一般是？|整整齐齐/乱中有序/乱但我找得到东西/一言难尽
+下雨天你最想做什么？|睡觉/看剧/听雨发呆/出门踩水
+*你睡前常做的事（可多选）|刷手机/看书/听音乐/想东想西/护肤
+你的闹钟习惯？|一个就起/定好几个/从来不定闹钟/闹钟响了继续睡
+你更喜欢哪种天气？|晴天/阴天/雨天/下雪天
+早餐你通常？|认真吃一顿/随便买点/经常不吃/早午饭一起解决
+你会给自己的东西起名字吗？|会/不会/偶尔会
+最能让你放松的声音是？|雨声/海浪声/猫咪呼噜/喜欢的歌
+用一个词形容你理想的周末|=睡觉/宅家/出去玩/约朋友/看电影
+你最常用的手机 App 是哪一类？|聊天/视频/音乐/购物/游戏
+你更喜欢哪个季节？|春/夏/秋/冬
+你洗碗的态度是？|吃完马上洗/放一会儿再洗/能不洗就不洗/有洗碗机
+你的消费习惯？|精打细算/想买就买/攒钱买大件/看心情`,
+    '食物偏好': `火锅你选哪个锅底？|麻辣/番茄/菌汤/鸳鸯都要
+甜豆花还是咸豆花？|甜/咸/都可以/都不吃
+吃粽子你喜欢？|甜粽/咸粽/都爱/不爱吃
+香菜你怎么看？|超爱/还行/讨厌/看菜
+奶茶甜度选？|全糖/七分糖/三分糖/无糖
+*你会被哪些零食吸引（可多选）|薯片/巧克力/辣条/坚果/果冻
+夜宵首选？|烧烤/泡面/炸鸡/不吃夜宵
+吃饭时你会？|先吃喜欢的/最后吃喜欢的/一起混着吃
+你最想天天吃的一道菜是？|=红烧肉/火锅/糖醋排骨/番茄炒蛋/麻辣烫
+你能吃多辣？|不吃辣/微辣/中辣/越辣越好
+你更爱哪种水果？|草莓/西瓜/芒果/葡萄
+咖啡你喝什么？|美式/拿铁/不喝咖啡/只喝速溶
+吃饺子蘸什么？|醋/酱油/辣椒油/什么都不蘸
+你最常点的外卖是？|快餐/面食/轻食沙拉/奶茶甜品
+螺蛳粉你怎么看？|超爱/想试试/闻到就跑/吃过不爱
+一个人吃饭你会？|认真做饭/点外卖/去店里吃/随便对付
+你更偏爱的口味？|甜/咸/酸/辣
+你最喜欢的甜点是？|=蛋糕/冰淇淋/布丁/提拉米苏/蛋挞`,
+    '旅行': `旅行你更喜欢？|做好详细攻略/大致规划/说走就走
+理想的旅行目的地？|海边/雪山/古城/大城市
+*旅行必带（可多选）|相机/充电宝/零食/小说/防晒霜
+你更喜欢的交通方式？|飞机/高铁/自驾/慢慢的绿皮火车
+住宿你会选？|酒店/民宿/青旅/朋友家
+旅行中最重要的是？|美食/风景/拍照/放松
+你最想去的国家或城市是？|=日本/冰岛/巴黎/成都/云南
+跟团还是自由行？|跟团/自由行/都行
+旅行时你负责？|做攻略/拍照/找好吃的/跟着走就好
+飞机上你选？|靠窗/过道/中间也无所谓
+你更想看哪种景色？|日出/日落/星空/极光
+旅行打卡你会？|每个景点都打卡/挑重点/拍风景不拍人/不怎么拍照
+行李你一般？|收拾得很满/轻装上阵/出门前一晚才收拾
+下雨打乱行程你会？|改室内行程/冒雨也要去/干脆在酒店休息
+你会买纪念品吗？|一定会/只买冰箱贴/不买/给别人买
+旅行最想和谁一起？|朋友/恋人/家人/一个人
+最想体验哪种旅行？|房车旅行/邮轮/徒步/穷游
+旅行回来第一件事？|睡觉/整理照片/发朋友圈/吃家里的饭`,
+    '趣味联想': `听到「夏天」，你第一个想到？|=西瓜/冰淇淋/空调/蝉/海边
+「猫」让你想到什么颜色？|=橘色/黑色/白色/灰色
+如果你是一种动物？|猫/狗/鸟/鱼
+说一个代表「幸福」的东西|=热饭/阳光/拥抱/被窝/家
+如果有超能力你想要？|瞬间移动/读心术/隐身/时间暂停
+看到「星星」想到？|=夜晚/许愿/月亮/宇宙
+如果你是一种天气？|晴天/阵雨/大雾/彩虹
+用一种颜色形容你自己？|=蓝色/白色/黑色/黄色/绿色
+听到「下雪」第一反应？|=堆雪人/冷/好美/打雪仗
+如果把心情比作饮料？|热可可/冰美式/汽水/白开水
+提到「童年」你想到？|=动画片/零食/外婆家/玩具/暑假
+你觉得自己像哪种花？|向日葵/玫瑰/雏菊/仙人掌
+说一个让你想到「家」的味道|=饭菜香/米饭/妈妈做的菜/洗衣粉味
+如果你是一首歌，你是？|欢快的流行歌/安静的轻音乐/热血的摇滚/老情歌
+想到「深夜」你会想到什么？|=失眠/泡面/星空/安静
+如果可以变成一样东西一天？|一只猫/一朵云/一本书/一棵树
+「月亮」让你联想到？|=中秋/月饼/思念/嫦娥/晚上
+用一个字形容今天|=累/好/困/甜/忙`,
+    '性格偏好': `在聚会上你通常是？|气氛担当/安静听着/和熟人聊/想早点回家
+你做决定靠？|理性分析/直觉/问朋友/抛硬币
+生气的时候你会？|直接说出来/冷战/自己消化/吃东西
+你觉得自己是？|内向/外向/看场合
+*你最看重朋友的哪些品质（可多选）|真诚/有趣/靠谱/懂我/大方
+被夸的时候你会？|开心地说谢谢/不好意思/怀疑是不是客套/夸回去
+你是计划型还是随性型？|计划型/随性型/一半一半
+遇到困难你会？|自己扛/找人倾诉/先睡一觉/转移注意力
+你更在意？|过程/结果/都在意
+对于迟到你？|总是提前到/准时/偶尔迟到/经常迟到
+你更喜欢什么样的相处？|天天黏在一起/各有空间/偶尔见面但很聊得来
+你哭点高还是低？|很低，看广告都会哭/一般/很高，很少哭
+吵架后谁先道歉？|我先/对方先/谁错谁道歉/假装没发生
+你更像哪种人？|说到做到/想到再说/边想边做
+一个人的时候你更喜欢？|安静待着/找事情做/找人聊天
+你觉得自己最大的优点是？|=善良/靠谱/有趣/耐心/温柔
+你会记仇吗？|会/不会/记性不好，记不住
+你更享受？|热闹/安静/都行`,
+    '情景选择': `中了 100 万你先做什么？|存起来/去旅行/买房/请大家吃饭
+在路上捡到钱包你会？|交给警察/原地等失主/按证件联系/发朋友圈找人
+朋友深夜打电话哭诉，你会？|陪着聊到天亮/马上去找 TA/安慰几句让 TA 先睡
+被困在荒岛上只能带一样东西？|刀/打火机/一本书/手机
+世界末日前最后一天你会？|和家人在一起/吃顿最好的/去看海/照常生活
+如果能回到过去，你想回到？|童年/学生时代/昨天/不想回去
+排队时有人插队，你会？|直接提醒/小声嘀咕/算了不说/让工作人员处理
+收到不喜欢的礼物你会？|开心收下/委婉说出来/转送别人/默默收好
+餐厅上错菜你会？|直接吃/让服务员换/看情况
+朋友让你评价 TA 不好看的新发型？|说实话/说好看/委婉建议
+如果明天放一周假，你会？|宅家/出去旅行/见朋友/学点新东西
+同时收到两个邀约你会？|先答应谁就去谁/选更想去的/都推掉在家
+电梯里只有你和陌生人，你会？|看手机/盯着楼层数字/打个招呼
+如果可以和一个动物说话，你选？|猫/狗/海豚/鹦鹉
+停电一整晚你会？|早早睡觉/点蜡烛聊天/出门逛逛/抱着充电宝刷手机
+在网上和人吵架你会？|据理力争/直接拉黑/懒得回/截图发给朋友
+你被大雨困在店里会？|等雨停/冒雨跑回去/买把伞/叫车
+如果能实现一个愿望？|=永远开心/家人健康/有很多钱/世界和平/环游世界`,
+    '二选一': `猫还是狗？|猫/狗
+早起还是熬夜？|早起/熬夜
+海边还是山里？|海边/山里
+电影院还是在家看？|电影院/在家看
+夏天还是冬天？|夏天/冬天
+甜还是咸？|甜/咸
+打电话还是发消息？|打电话/发消息
+日出还是日落？|日出/日落
+书还是电影？|书/电影
+城市还是乡村？|城市/乡村
+米饭还是面条？|米饭/面条
+可乐还是雪碧？|可乐/雪碧
+白天还是夜晚？|白天/夜晚
+冰淇淋还是热可可？|冰淇淋/热可可
+计划还是惊喜？|计划/惊喜
+被窝还是户外？|被窝/户外
+听歌还是看剧？|听歌/看剧
+长发还是短发？|长发/短发`,
+};
+const CATS = Object.keys(BANK);
+const QS = [];
+CATS.forEach(c => BANK[c].split('\n').forEach((l, i) => {
+    let [q, o] = l.split('|'); const multi = q[0] === '*'; if (multi) q = q.slice(1);
+    const free = o[0] === '=';
+    QS.push({ id: c + i, c, q, multi, free, o: (free ? o.slice(1) : o).split('/') });
+}));
+
+const norm = s => String(s || '').toLowerCase().replace(/[\s，。！？、,.!?~…“”"'‘’（）()：:；;「」\-—的了吧啊呀呢嘛]/g, '');
+function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function seeded(s) { let a = hash(s); return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const TRAITS = [
+    [/安静|内向|害羞|冷淡|高冷|沉默|孤僻|社恐|宅/, /宅|在家|安静|一个人|书|睡|被窝|轻音乐|自己|内向|发呆|听着|靠窗|雨/],
+    [/活泼|开朗|热情|外向|阳光|元气|吵|话多|社牛/, /聚会|朋友|出去|热闹|外向|气氛|旅行|派对|户外|夏天|晴天|狗|汽水|摇滚/],
+    [/温柔|体贴|善良|治愈|母性|照顾/, /温柔|陪着|善良|家人|拥抱|热可可|安慰|开心收下|真诚|守护/],
+    [/理性|冷静|聪明|严谨|学霸|精英|理智/, /理性|计划|攻略|存起来|准时|提前|美式|结果|分析|整整齐齐/],
+    [/懒|慵懒|随性|佛系|散漫/, /睡|随便|随性|说走就走|外卖|不定闹钟|中午|懒|算了/],
+    [/甜|可爱|撒娇|少女/, /甜|草莓|奶茶|蛋糕|全糖|可爱|猫|冰淇淋|粉/],
+    [/魔法|森林|自然|精灵|守护/, /森林|自然|树|花|星空|山里|月亮|雨声|晴天/],
+];
+
+GA.reg({
+    id: 'tacit', name: '默契大考验', desc: '同题作答，看看谁最懂你', order: 51, group: 'party',
+    players: { min: 2, max: 6, note: '每题大家各自作答，同时揭晓' },
+    icon: '<circle cx="8.5" cy="12" r="5"/><circle cx="15.5" cy="12" r="5"/>',
+    mount(el, api) {
+        const ME = 'me', CH = api.chars.map(c => c.id);
+        const nm = id => (id === ME ? '你' : (api.player(id) || {}).name || '?');
+        const cfg = Object.assign({ n: 10, cat: '全部' }, api.store.get('cfg', {}));
+        let custom = api.store.get('custom', []);
+        let pend = null, G = null, cusOpen = false;
+        const wait = () => new Promise(r => { pend = r; });
+        const fire = v => { const f = pend; pend = null; if (f) f(v); };
+        const Q = s => el.querySelector(s);
+        const allQs = () => [...QS, ...custom.map((x, i) => ({ id: 'u' + i + x.q, c: '自定义', q: x.q, multi: !!x.multi, free: !x.o.length, o: x.o.length ? x.o : [] }))];
+
+        function menu() {
+            api.turnP(null); api.hideSay();
+            api.players.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, ''); });
+            const hist = api.store.get('hist', []);
+            const best = hist.reduce((m, h) => Math.max(m, h.pct), 0);
+            const cats = ['全部', ...CATS, ...(custom.length ? ['自定义'] : [])];
+            el.innerHTML = `<div class="tc-menu">
+  <div class="tc-hero"><div class="tc-rings"><span></span><span></span></div><div class="ga-big">默契大考验</div><div class="ga-sub">${CH.length > 1 ? `你和 ${CH.length} 位角色同题作答，看谁最懂你` : `你和 ${api.esc(nm(CH[0]))} 同题作答，看看你们有多合拍`}</div></div>
+  <div class="tc-t">题数</div>
+  <div class="tc-seg">${[10, 20, 30].map(n => `<button type="button" data-n="${n}" class="${cfg.n === n ? 'on' : ''}">${n} 题</button>`).join('')}</div>
+  <div class="tc-t">题目范围</div>
+  <div class="tc-pills">${cats.map(c => `<button type="button" class="tc-pl${cfg.cat === c ? ' on' : ''}" data-cat="${c}">${c}</button>`).join('')}</div>
+  <button type="button" class="tc-cus-t" data-a="cus">自定义题目 · ${custom.length}<span>${cusOpen ? '收起' : '添加'}</span></button>
+  <div class="tc-cus"${cusOpen ? '' : ' hidden'}>
+    <input class="tc-cq" maxlength="40" placeholder="题目，例如：最想养什么宠物？">
+    <div class="ga-in"><input class="tc-co" maxlength="60" placeholder="选项用 / 隔开；不填就是自由作答"><button type="button" class="ga-btn sm" data-a="add">添加</button></div>
+    <label class="tc-mul"><input type="checkbox" class="tc-cm"> 多选题</label>
+    <div class="tc-cl">${custom.map((x, i) => `<div class="tc-cw"><span>${api.esc(x.q)}<em>${x.o.length ? (x.multi ? '多选 · ' : '') + api.esc(x.o.join(' / ')) : '自由作答'}</em></span><button type="button" data-del="${i}" aria-label="删除">×</button></div>`).join('')}</div>
+  </div>
+  ${hist.length ? `<div class="tc-t">最近</div><div class="tc-hist">${hist.slice(-3).reverse().map(h => `<div><b>${h.pct}%</b><span>${api.esc(h.names)}</span><em>${h.d}</em></div>`).join('')}</div>` : ''}
+  <div class="tc-go"><span class="ga-sub">${hist.length ? `最高默契 ${best}% · 共 ${hist.length} 次` : '每题同时揭晓，连续默契有加分'}</span><button type="button" class="ga-btn" data-a="start">开始答题</button></div>
+</div>`;
+        }
+
+        /* 角色兜底作答：同一角色同一题固定（种子），并受人设关键词影响 */
+        function localAns(cid, q) {
+            const p = api.player(cid) || {}, persona = (p.persona || '') + (p.name || '');
+            const r = seeded(cid + p.name + q.q);
+            if (q.free) return { t: q.o.length ? q.o[Math.floor(r() * q.o.length)] : api.rnd(['不知道', '随便', '都行']) };
+            const sc = q.o.map(o => {
+                let s = r();
+                TRAITS.forEach(([a, b]) => { if (a.test(persona) && b.test(o)) s += 0.9; });
+                for (let i = 0; i < o.length - 1; i++) if (persona.includes(o.slice(i, i + 2))) { s += 0.6; break; }
+                return s;
+            });
+            const idx = sc.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]);
+            if (q.multi) { const k = 1 + Math.floor(r() * 2.2); return { i: idx.slice(0, Math.min(k, q.o.length)).map(x => x[1]).sort() }; }
+            return { i: idx[0][1] };
+        }
+        async function charAns(cid, q) {
+            const fb = localAns(cid, q);
+            const opts = q.o.map((o, i) => `${i}.${o}`).join('  ');
+            const task = q.free ? `默契题：「${q.q}」。以你自己的真实喜好回答，答案 8 字以内。只输出JSON：{"a":"答案","why":"一句话理由，15字内"}`
+                : q.multi ? `默契题（多选）：「${q.q}」 选项：${opts}。按你的性格选一个或几个。只输出JSON：{"i":[序号],"why":"一句话理由，15字内"}`
+                    : `默契题：「${q.q}」 选项：${opts}。按你的性格真实地选一个。只输出JSON：{"i":序号,"why":"一句话理由，15字内"}`;
+            const j = await api.aiJSONAs(cid, task, fb, { maxTokens: 80 });
+            const why = j && typeof j.why === 'string' ? j.why.slice(0, 30) : '';
+            if (q.free) { const t = j && typeof j.a === 'string' && j.a.trim() ? j.a.trim().slice(0, 12) : fb.t; return { t, why }; }
+            const ok = v => Number.isInteger(+v) && +v >= 0 && +v < q.o.length;
+            if (q.multi) { let a = Array.isArray(j?.i) ? j.i.filter(ok).map(Number) : ok(j?.i) ? [+j.i] : null; if (!a || !a.length) a = fb.i; return { i: [...new Set(a)].sort(), why }; }
+            return { i: ok(j?.i) ? +j.i : (Array.isArray(j?.i) && ok(j.i[0]) ? +j.i[0] : fb.i), why };
+        }
+        const txt = (q, a) => !a ? '—' : q.free ? a.t : q.multi ? a.i.map(i => q.o[i]).join('、') : q.o[a.i];
+        function localSame(x, y) { x = norm(x); y = norm(y); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 2 && (x.includes(y) || y.includes(x)))); }
+        function match(q, a, b) {
+            if (q.free) return localSame(a.t, b.t) ? 1 : 0;
+            if (q.multi) { const A = new Set(a.i), B = new Set(b.i); let n = 0; A.forEach(v => { if (B.has(v)) n++; }); const u = new Set([...A, ...B]).size; return u ? (n / u >= 0.5 ? 1 : 0) : 0; }
+            return a.i === b.i ? 1 : 0;
+        }
+
+        /* ---------------- 答题 ---------------- */
+        function frame() {
+            el.innerHTML = `<div class="tc-top"></div><div class="tc-stage"><div class="tc-q"></div><div class="tc-ans"></div></div><div class="tc-ctl"></div>`;
+        }
+        function top() {
+            const t = Q('.tc-top'); if (!t) return;
+            t.innerHTML = `<span class="ga-pill">第 ${G.k + 1} / ${G.qs.length} 题</span><span class="ga-pill">${api.esc(G.qs[G.k].c)}</span><span class="tc-sc">默契分 <b>${G.score}</b></span>
+<div class="tc-prog"><i style="width:${(G.k / G.qs.length) * 100}%"></i></div>`;
+        }
+        function drawQ(q, sel) {
+            const b = Q('.tc-q');
+            b.innerHTML = `<div class="tc-qt">${q.multi ? '<em>多选</em>' : q.free ? '<em>自由作答</em>' : ''}${api.esc(q.q)}</div>` +
+                (q.free ? `<div class="ga-in tc-free"><input class="tc-in" maxlength="16" placeholder="写下你的答案"></div>` :
+                    `<div class="tc-opts${q.o.length === 2 ? ' two' : ''}">${q.o.map((o, i) => `<button type="button" class="tc-o${sel.includes(i) ? ' on' : ''}" data-o="${i}"><span>${'ABCDEFG'[i]}</span>${api.esc(o)}</button>`).join('')}</div>`);
+        }
+        async function play() {
+            const pool = allQs().filter(q => cfg.cat === '全部' || q.c === cfg.cat);
+            const seen = api.store.get('seen', []);
+            let fresh = api.shuffle(pool.filter(q => !seen.includes(q.id)));
+            if (fresh.length < cfg.n) fresh = fresh.concat(api.shuffle(pool.filter(q => seen.includes(q.id))));
+            const qs = fresh.slice(0, Math.min(cfg.n, pool.length));
+            api.store.set('seen', [...seen, ...qs.map(q => q.id)].slice(-160));
+            G = { qs, k: 0, score: 0, rec: [], streak: {}, per: {} };
+            CH.forEach(c => { G.streak[c] = 0; G.per[c] = { m: 0, n: 0, pts: 0 }; });
+            frame();
+            const greet = api.rnd(CH);
+            api.sayAs(greet, '来吧，看看我们有多默契。');
+            for (G.k = 0; G.k < qs.length; G.k++) {
+                const q = qs[G.k]; top();
+                let sel = [];
+                drawQ(q, sel);
+                Q('.tc-ans').innerHTML = `<div class="tc-wait">${CH.map(c => `<span class="tc-w" data-w="${c}">${api.avatarP(c)}<em>思考中</em></span>`).join('')}</div>`;
+                CH.forEach(c => api.subP(c, '思考中…')); api.subP(ME, '作答中'); api.turnP(ME);
+                const ans = {};
+                const ps = CH.map(c => charAns(c, q).then(a => { ans[c] = a; if (!api.alive()) return; api.subP(c, '已锁定'); const w = el.querySelector(`[data-w="${c}"]`); if (w) { w.classList.add('lock'); w.querySelector('em').textContent = '已锁定'; } }));
+                const lockBtn = () => `<div class="ga-actions"><button type="button" class="ga-btn" data-a="lock"${q.free ? '' : ' disabled'}>锁定答案</button></div>`;
+                Q('.tc-ctl').innerHTML = lockBtn();
+                let mine;
+                for (;;) {
+                    const v = await wait();
+                    if (typeof v === 'number') {
+                        if (q.multi) sel = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v].sort(); else sel = [v];
+                        drawQ(q, sel); const lb = Q('[data-a=lock]'); if (lb) lb.disabled = !sel.length; continue;
+                    }
+                    if (v === 'lock') {
+                        if (q.free) { const t = String(Q('.tc-in')?.value || '').trim(); if (!t) { api.toast('先写下答案'); continue; } mine = { t: t.slice(0, 16) }; }
+                        else { if (!sel.length) continue; mine = q.multi ? { i: sel.slice() } : { i: sel[0] }; }
+                        break;
+                    }
+                }
+                api.subP(ME, '已锁定'); api.turnP(null);
+                Q('.tc-ctl').innerHTML = '<div class="tc-tip">等大家锁定……</div>';
+                Q('.tc-q').querySelectorAll('button,input').forEach(x => { x.disabled = true; });
+                await Promise.all(ps); if (!api.alive()) return;
+                /* 判断是否一致 */
+                const res = {};
+                CH.forEach(c => { res[c] = match(q, mine, ans[c]); });
+                if (q.free) {
+                    const miss = CH.filter(c => !res[c]);
+                    if (miss.length) {
+                        const fb = {}; miss.forEach(c => { fb[c] = false; });
+                        const j = await api.aiJSON(`判断下面几组答案是不是同一个意思（同义、同一事物算一样）。题目：「${q.q}」。基准答案：「${mine.t}」。${miss.map(c => `${c}：「${ans[c].t}」`).join('；')}。只输出JSON，键是编号，值是true或false，例如 {"${miss[0]}":true}`, fb, { maxTokens: 80 });
+                        if (!api.alive()) return;
+                        miss.forEach(c => { if (j && j[c] === true) res[c] = 1; });
+                    }
+                }
+                /* 揭晓 */
+                let gain = 0;
+                CH.forEach(c => {
+                    const P = G.per[c]; P.n++;
+                    if (res[c]) { G.streak[c]++; const pts = 10 + Math.min(20, 5 * (G.streak[c] - 1)); P.m++; P.pts += pts; gain += pts; res[c] = pts; }
+                    else G.streak[c] = 0;
+                    api.infoP(c, `${Math.round(P.m / P.n * 100)}%`);
+                    api.subP(c, res[c] ? (G.streak[c] > 1 ? `连中 ${G.streak[c]}` : '默契') : '不一样');
+                });
+                G.score += gain;
+                G.rec.push({ q, mine, ans: { ...ans }, res: { ...res } });
+                Q('.tc-ans').innerHTML = `<div class="tc-rev">${[ME, ...CH].map((id, i) => {
+                    const a = id === ME ? mine : ans[id]; const ok = id !== ME && res[id];
+                    return `<div class="tc-card${id === ME ? ' me' : ok ? ' ok' : ' no'}" style="--d:${i * 0.12}s">
+  <div class="tc-ch">${api.avatarP(id)}<b>${api.esc(nm(id))}</b>${id === ME ? '' : ok ? `<span class="tc-pt">+${res[id]}</span>` : '<span class="tc-x">不同</span>'}</div>
+  <div class="tc-a">${api.esc(txt(q, a))}</div></div>`;
+                }).join('')}</div>`;
+                top();
+                const talk = CH.filter(c => ans[c].why);
+                const sp = talk.length ? api.rnd(talk) : api.rnd(CH);
+                const allOK = CH.every(c => res[c]);
+                api.sayAs(sp, ans[sp].why || (res[sp] ? api.rnd(['果然！', '我就知道你会选这个。', '心有灵犀～']) : api.rnd(['诶？你居然选这个。', '下一题一定对上。', '原来你是这样想的。'])));
+                const last = G.k === qs.length - 1;
+                Q('.tc-ctl').innerHTML = `<div class="tc-tip">${allOK ? (CH.length > 1 ? '全员一致！' : '完全一致！') : CH.some(c => res[c]) ? '有人和你对上了' : '这题没对上'}${gain ? ` · +${gain}` : ''}</div><div class="ga-actions"><button type="button" class="ga-btn" data-a="next">${last ? '看默契报告' : '下一题'}</button></div>`;
+                await wait();
+            }
+            report();
+        }
+
+        function report() {
+            const tot = CH.reduce((s, c) => s + G.per[c].n, 0), m = CH.reduce((s, c) => s + G.per[c].m, 0);
+            const pct = tot ? Math.round(m / tot * 100) : 0;
+            const cat = {};
+            G.rec.forEach(r => { const x = cat[r.q.c] = cat[r.q.c] || { m: 0, n: 0 }; CH.forEach(c => { x.n++; if (r.res[c]) x.m++; }); });
+            const cs = Object.keys(cat).map(k => ({ k, p: Math.round(cat[k].m / cat[k].n * 100), n: cat[k].n })).sort((a, b) => b.p - a.p);
+            const hi = cs[0], lo = cs[cs.length - 1];
+            const matches = G.rec.filter(r => CH.some(c => r.res[c])), misses = G.rec.filter(r => CH.every(c => !r.res[c]));
+            const lvl = pct >= 85 ? '灵魂伴侣' : pct >= 70 ? '心有灵犀' : pct >= 50 ? '默契不错' : pct >= 30 ? '还在磨合' : '各有想法';
+            const names = CH.map(nm).join('、');
+            const hist = api.store.get('hist', []);
+            const dt = new Date(); hist.push({ pct, names, n: G.qs.length, d: `${dt.getMonth() + 1}/${dt.getDate()}` }); api.store.set('hist', hist.slice(-30));
+            const per = CH.map(c => ({ c, p: Math.round(G.per[c].m / G.per[c].n * 100), pts: G.per[c].pts })).sort((a, b) => b.p - a.p || b.pts - a.pts);
+            const html = `<div class="tc-rep">
+  <div class="tc-rh"><span>COMPATIBILITY REPORT</span><b>${pct}<i>%</i></b><em>${lvl} · 对上 ${m} / ${tot} · 默契分 ${G.score}</em><div class="tc-bar"><i style="width:${pct}%"></i></div></div>
+  ${CH.length > 1 ? `<div class="tc-rs"><div class="tc-rt">每位角色</div>${per.map(x => `<div class="tc-rr">${api.avatarP(x.c)}<b>${api.esc(nm(x.c))}</b><div class="tc-bar sm"><i style="width:${x.p}%"></i></div><em>${x.p}%</em></div>`).join('')}</div>` : ''}
+  <div class="tc-rs"><div class="tc-rt">分类默契</div>${cs.map(x => `<div class="tc-rr cat"><b>${api.esc(x.k)}</b><div class="tc-bar sm"><i style="width:${x.p}%"></i></div><em>${x.p}%</em></div>`).join('')}
+   <div class="tc-hl"><span>最默契 <b>${api.esc(hi.k)}</b></span>${cs.length > 1 ? `<span>最不默契 <b>${api.esc(lo.k)}</b></span>` : ''}</div></div>
+  ${matches.length ? `<div class="tc-rs"><div class="tc-rt">对上的</div>${matches.slice(0, 3).map(r => `<div class="tc-li ok"><span>${api.esc(r.q.q)}</span><b>${api.esc(txt(r.q, r.mine))}</b></div>`).join('')}</div>` : ''}
+  ${misses.length ? `<div class="tc-rs"><div class="tc-rt">没对上的</div>${misses.slice(0, 3).map(r => `<div class="tc-li"><span>${api.esc(r.q.q)}</span><b>你：${api.esc(txt(r.q, r.mine))}</b><em>${CH.map(c => `${api.esc(nm(c))}：${api.esc(txt(r.q, r.ans[c]))}`).join('　')}</em></div>`).join('')}</div>` : ''}
+</div>`;
+            const best = per[0];
+            api.sayAs(best.c, pct >= 70 ? '我们果然很合拍。' : pct >= 40 ? '还不错嘛，再多了解一点就更好了。' : '看来我还得多了解你一点。');
+            api.result({
+                winners: pct >= 50 ? [ME, ...CH] : [], win: pct >= 50 ? true : null,
+                title: `默契度 ${pct}%`, sub: CH.length > 1 ? `最懂你的是 ${nm(best.c)}（${best.p}%）` : lvl,
+                ranking: CH.length > 1 ? per.map(x => ({ id: x.c, text: `${x.p}% · ${x.pts} 分` })) : null,
+                html, again: () => menu(), againText: '再来一轮',
+            });
+        }
+
+        el.addEventListener('click', e => {
+            const t = e.target;
+            const o = t.closest('[data-o]'); if (o && !o.disabled) { fire(+o.dataset.o); return; }
+            const n = t.closest('[data-n]'); if (n) { cfg.n = +n.dataset.n; api.store.set('cfg', cfg); menu(); return; }
+            const c = t.closest('[data-cat]'); if (c) { cfg.cat = c.dataset.cat; api.store.set('cfg', cfg); menu(); return; }
+            const d = t.closest('[data-del]'); if (d) { custom.splice(+d.dataset.del, 1); api.store.set('custom', custom); if (!custom.length && cfg.cat === '自定义') cfg.cat = '全部'; menu(); return; }
+            const a = t.closest('[data-a]'); if (!a || a.disabled) return;
+            const k = a.dataset.a;
+            if (k === 'cus') { cusOpen = !cusOpen; menu(); return; }
+            if (k === 'add') {
+                const q = String(Q('.tc-cq').value || '').trim(); const os = String(Q('.tc-co').value || '').split(/[/／|]/).map(s => s.trim()).filter(Boolean).slice(0, 6);
+                if (!q) { api.toast('先写题目'); return; }
+                if (os.length === 1) { api.toast('选项至少两个，或者留空'); return; }
+                custom.push({ q: q.slice(0, 40), o: os.map(s => s.slice(0, 12)), multi: !!Q('.tc-cm').checked && os.length > 1 }); api.store.set('custom', custom); cusOpen = true; menu(); return;
+            }
+            if (k === 'start') { play().catch(err => console.error('[默契]', err)); return; }
+            fire(k);
+        });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.tc-in')) { e.preventDefault(); fire('lock'); } });
+        menu();
+        return () => { pend = null; };
+    },
+});
+})();
+
+/* ===== 52_werewolf.js ===== */
+// 游戏厅 · 狼人杀：你和角色们（不足 5 人用路人补位）。夜里狼人刀人、预言家查验、女巫用药；白天发言、投票。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+const ROLES = {
+    5: ['狼人', '预言家', '女巫', '村民', '村民'],
+    6: ['狼人', '狼人', '预言家', '女巫', '猎人', '村民'],
+    7: ['狼人', '狼人', '预言家', '女巫', '猎人', '村民', '村民'],
+    8: ['狼人', '狼人', '预言家', '女巫', '猎人', '村民', '村民', '村民'],
+    9: ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '村民', '村民', '村民'],
+};
+const RDESC = {
+    '狼人': '每晚和队友一起刀一个人。白天藏好身份，把好人投出去。',
+    '预言家': '每晚查验一个人是好人还是狼人。',
+    '女巫': '一瓶解药、一瓶毒药，各用一次；同一晚只能用一瓶。',
+    '猎人': '出局时（被毒除外）可以开枪带走一个人。',
+    '村民': '没有技能，靠发言和投票找出狼人。',
+};
+const NPC_NAMES = ['路人甲', '路人乙', '路人丙', '路人丁'];
+const IC = {
+    moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+};
+
+GA.reg({
+    id: 'werewolf', name: '狼人杀', desc: '天黑请闭眼，找出狼人', order: 52, group: 'party',
+    players: { min: 2, max: 9, note: '5–9 人局；不足 5 人时用路人补位' }, badge: '5–9人',
+    icon: '<path d="M5 19l2-9 3 3 2-6 2 6 3-3 2 9z"/><circle cx="10" cy="15" r=".8"/><circle cx="14" cy="15" r=".8"/>',
+    mount(el, api) {
+        const ME = 'me';
+        let G = null, pend = null;
+        const wait = () => new Promise(r => { pend = r; });
+        const fire = v => { const f = pend; pend = null; if (f) f(v); };
+        const Q = s => el.querySelector(s);
+        const chk = () => { if (!api.alive()) throw 'x'; };
+        const sleep = async ms => { await api.sleep(G && G.ff ? Math.min(ms, 120) : ms); chk(); };
+        const rnd = api.rnd, esc = api.esc;
+
+        /* ---------------- 菜单 ---------------- */
+        function menu() {
+            G = null;
+            api.turnP(null); api.hideSay(); el.classList.remove('night', 'day');
+            api.players.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, ''); api.outP(p.id, false); });
+            const n = Math.max(5, api.players.length), npc = n - api.players.length;
+            const st = api.store.get('stats', { n: 0, w: 0 });
+            const roles = ROLES[n];
+            const cnt = {}; roles.forEach(r => { cnt[r] = (cnt[r] || 0) + 1; });
+            el.innerHTML = `<div class="ww-menu">
+  <div class="ww-hero"><div class="ww-moon">${api.svg(IC.moon)}</div><div class="ga-big">狼人杀</div>
+   <div class="ga-sub">${n} 人局 · ${api.players.length - 1} 位角色${npc ? ` + ${npc} 位路人` : ''}</div></div>
+  <div class="ww-roles">${Object.keys(cnt).map(r => `<div class="ww-rc"><b>${r}</b><em>×${cnt[r]}</em><span>${RDESC[r]}</span></div>`).join('')}</div>
+  <div class="ww-note">狼人全部出局 → 好人胜；存活狼人数 ≥ 好人数 → 狼人胜。出局不公开身份。</div>
+  <div class="ww-go"><span class="ga-sub">战绩 ${st.w} 胜 / ${st.n} 局</span><button type="button" class="ga-btn" data-a="start">发身份</button></div>
+</div>`;
+        }
+
+        /* ---------------- 工具 ---------------- */
+        const S = i => G.seats[i];
+        const tag = i => `${i + 1}号`;
+        const label = i => `${i + 1}号${S(i).kind === 'user' ? '（你）' : S(i).name}`;
+        const isWolf = i => S(i).role === '狼人';
+        const aliveIdx = () => G.seats.map((s, i) => (s.alive ? i : -1)).filter(i => i >= 0);
+        const meIdx = () => G.seats.findIndex(s => s.kind === 'user');
+        const goodAlive = () => aliveIdx().filter(i => !isWolf(i));
+        const wolvesAlive = () => aliveIdx().filter(isWolf);
+        const pidOf = i => S(i).pid;
+        function avatar(i) { const s = S(i); return s.kind === 'npc' ? `<i class="ga-av ww-npc"><span>${esc(s.name.slice(-1))}</span></i>` : api.avatarP(s.pid); }
+        function log(t, cls) { G.log.push({ t, cls: cls || '', d: G.day }); drawLog(); }
+        function mod(t) { const m = Q('.ww-mod-t'); if (m) m.textContent = t; }
+        function phase(night) {
+            el.classList.toggle('night', night); el.classList.toggle('day', !night);
+            const p = Q('.ww-ph'); if (p) p.innerHTML = `${api.svg(night ? IC.moon : IC.sun)}<b>${night ? '第 ' + G.day + ' 夜' : '第 ' + G.day + ' 天'}</b>`;
+        }
+        function frame() {
+            el.innerHTML = `<div class="ww-bar"><span class="ww-ph"></span><span class="ww-mod-t"></span><button type="button" class="ga-btn ghost sm" data-a="ff">快进</button></div>
+<div class="ww-stage"><div class="ww-seats"></div><div class="ww-say" hidden></div></div>
+<div class="ww-ctl"></div>
+<div class="ww-me"><div class="ww-card"></div><div class="ww-mine"></div></div>
+<div class="ww-logw"><button type="button" class="ww-logt" data-a="log">记录<span></span></button><div class="ww-log"></div></div>`;
+        }
+        function drawSeats() {
+            const box = Q('.ww-seats'); if (!box || !G) return;
+            const me = meIdx(), myRole = S(me).role;
+            box.classList.toggle('n9', G.seats.length >= 8);
+            box.innerHTML = G.seats.map((s, i) => {
+                let mark = '';
+                if (i === me) mark = s.role;
+                else if (myRole === '狼人' && isWolf(i)) mark = '狼队友';
+                else if (G.seerKnow[i] != null && myRole === '预言家') mark = G.seerKnow[i] ? '查验：狼' : '查验：好人';
+                if (G.over) mark = s.role;
+                const can = G.pick && G.pick.ok(i);
+                const v = G.tally && G.tally[i] ? `<span class="ww-vt">${G.tally[i]} 票</span>` : '';
+                return `<button type="button" class="ww-seat${s.alive ? '' : ' dead'}${can ? ' can' : ''}${G.pick && G.pick.sel === i ? ' sel' : ''}${G.speaking === i ? ' talk' : ''}${i === me ? ' me' : ''}" data-seat="${i}">
+  <span class="ww-no">${i + 1}</span>${avatar(i)}<b>${esc(i === me ? '你' : s.name)}</b><em>${s.alive ? esc(mark) || '&nbsp;' : '出局' + (G.over || mark ? ' · ' + esc(mark) : '')}</em>${v}</button>`;
+            }).join('');
+        }
+        function drawLog() {
+            const b = Q('.ww-log'); if (!b) return;
+            b.innerHTML = G.log.slice(-60).map(l => `<div class="ww-l ${l.cls}">${esc(l.t)}</div>`).join('');
+            b.scrollTop = b.scrollHeight;
+            const c = Q('.ww-logt span'); if (c) c.textContent = G.log.length;
+        }
+        function drawMine() {
+            const m = Q('.ww-mine'); if (!m) return;
+            const me = meIdx(), r = S(me).role, notes = G.notes;
+            let h = '';
+            if (r === '狼人') h = `狼队友：${wolfTeam().filter(i => i !== me).map(label).join('、') || '无'}`;
+            if (notes.length) h += (h ? ' · ' : '') + notes.join(' · ');
+            if (r === '女巫') h += (h ? ' · ' : '') + `解药${G.witch.save ? '可用' : '已用'}，毒药${G.witch.poison ? '可用' : '已用'}`;
+            m.innerHTML = h ? `<span>我的信息</span>${esc(h)}` : '';
+        }
+        const wolfTeam = () => G.seats.map((s, i) => (s.role === '狼人' ? i : -1)).filter(i => i >= 0);
+        function ctl(h) { const c = Q('.ww-ctl'); if (c) c.innerHTML = h || ''; const inp = c && c.querySelector('input'); if (inp) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { /* */ } }, 50); }
+        function showSay(i, t) {
+            const b = Q('.ww-say'); if (!b) return;
+            b.hidden = false; b.innerHTML = `${avatar(i)}<div><b>${esc(label(i))}</b><p>${t == null ? '<span class="ww-dots"><i></i><i></i><i></i></span>' : esc(t)}</p></div>`;
+            if (S(i).kind === 'char') { if (t == null) api.thinkAs(pidOf(i)); else api.sayAs(pidOf(i), t); }
+        }
+        /* 让你点一个座位 */
+        async function pickSeat(ok, tip, okText, skipText) {
+            G.pick = { ok, sel: null }; drawSeats();
+            ctl(`<div class="ww-tip">${esc(tip)}</div><div class="ga-actions">${skipText ? `<button type="button" class="ga-btn ghost" data-a="skip">${esc(skipText)}</button>` : ''}<button type="button" class="ga-btn" data-a="ok" disabled>${esc(okText || '确定')}</button></div>`);
+            for (;;) {
+                const v = await wait(); chk();
+                if (v === 'skip') { G.pick = null; drawSeats(); ctl(''); return null; }
+                if (v === 'ok' && G.pick.sel != null) { const s = G.pick.sel; G.pick = null; drawSeats(); ctl(''); return s; }
+            }
+        }
+        async function choose(tip, btns) {
+            ctl(`<div class="ww-tip">${esc(tip)}</div><div class="ga-actions">${btns.map(([k, t, g]) => `<button type="button" class="ga-btn${g ? ' ghost' : ''}" data-a="${k}">${esc(t)}</button>`).join('')}</div>`);
+            for (;;) { const v = await wait(); chk(); if (btns.some(b => b[0] === v)) { ctl(''); return v; } }
+        }
+        async function userText(tip, ph) {
+            ctl(`<div class="ww-tip">${esc(tip)}</div><div class="ga-in"><input class="ww-in" maxlength="80" placeholder="${esc(ph || '说点什么……')}"><button type="button" class="ga-btn" data-a="say">发言</button></div><div class="ga-actions"><button type="button" class="ga-btn ghost" data-a="pass">过</button></div>`);
+            for (;;) {
+                const v = await wait(); chk();
+                if (v === 'pass') { ctl(''); return ''; }
+                if (v === 'say') { const t = String(Q('.ww-in')?.value || '').trim(); if (t) { ctl(''); return t.slice(0, 80); } api.toast('写点什么，或者点「过」'); }
+            }
+        }
+        async function cont(text) {
+            if (!S(meIdx()).alive || G.ff) { await sleep(900); return; }
+            ctl(`<div class="ga-actions"><button type="button" class="ga-btn" data-a="go">${esc(text || '继续')}</button></div>`);
+            for (;;) { const v = await wait(); chk(); if (v === 'go') { ctl(''); return; } }
+        }
+
+        /* ---------------- 怀疑度 ---------------- */
+        function bump(L, j, v) { if (L === j) return; const s = G.susp[L]; s[j] = (s[j] || 0) + v; }
+        function known(L, j) { // L 确定知道 j 的阵营？ 返回 true=狼 false=好 null=不知
+            if (isWolf(L)) return isWolf(j);
+            if (S(L).role === '预言家' && G.checks[L] && j in G.checks[L]) return G.checks[L][j];
+            return null;
+        }
+        function suspicion(L, j) { const k = known(L, j); if (k === true) return 50; if (k === false) return -50; return G.susp[L][j] || 0; }
+        function topSuspect(L, pool) {
+            let best = null, bs = -1e9;
+            pool.forEach(j => { if (j === L) return; const s = suspicion(L, j) + Math.random() * 0.3; if (s > bs) { bs = s; best = j; } });
+            return best;
+        }
+        /* 一段发言（结构化）会如何影响每个听众 */
+        function hear(sp, plan) {
+            const claims = G.seerClaims;
+            if (plan.claim === '预言家' && !claims.includes(sp)) claims.push(sp);
+            G.seats.forEach((s, L) => {
+                if (L === sp || s.kind === 'user') return;
+                if (plan.claim === '预言家') {
+                    if (S(L).role === '预言家') bump(L, sp, 20);
+                    else if (claims.length === 1) bump(L, sp, -1.5);
+                    else claims.forEach(c => bump(L, c, 0.6));
+                    if (plan.check != null) {
+                        const w = claims.length === 1 ? 1 : 0.5;
+                        if (plan.check === L && plan.wolf && !isWolf(L)) bump(L, sp, 20);
+                        else bump(L, plan.check, (plan.wolf ? 3 : -2) * w);
+                    }
+                }
+                if (plan.claim === '猎人' || plan.claim === '女巫') bump(L, sp, -1);
+                if (plan.accuse != null) {
+                    bump(L, plan.accuse, 0.7);
+                    if (plan.accuse === L && !isWolf(L)) bump(L, sp, 1.6);
+                    if (known(L, plan.accuse) === false) bump(L, sp, 1);
+                }
+                if (plan.trust != null) { bump(L, plan.trust, -0.5); if (known(L, plan.trust) === true) bump(L, sp, 1.5); }
+            });
+        }
+        /* 你说的话 → 结构化 */
+        function parseUser(t, me) {
+            const nums = [...t.matchAll(/(\d)\s*号/g)].map(m => +m[1] - 1).filter(i => i >= 0 && i < G.seats.length && i !== me);
+            G.seats.forEach((s, i) => { if (i !== me && s.name && t.includes(s.name) && !nums.includes(i)) nums.push(i); });
+            const p = {};
+            if (/我(是|就是)?预言家|我是真预言家/.test(t)) { p.claim = '预言家'; if (nums.length) { p.check = nums[0]; p.wolf = /查杀|是狼|狼人|狼/.test(t) && !/金水|好人/.test(t); } }
+            else if (/我是猎人/.test(t)) p.claim = '猎人';
+            else if (/我是女巫/.test(t)) p.claim = '女巫';
+            if (nums.length && p.check == null) { if (/好人|金水|信|不是狼/.test(t) && !/狼人|查杀|怀疑|投/.test(t)) p.trust = nums[0]; else p.accuse = nums[0]; }
+            return p;
+        }
+
+        /* ---------------- 角色发言计划 ---------------- */
+        function planFor(i) {
+            const role = S(i).role, live = aliveIdx(), p = {};
+            const others = live.filter(j => j !== i);
+            if (role === '预言家') {
+                const ck = G.checks[i] || {}, keys = Object.keys(ck).map(Number);
+                const wolfFound = keys.find(j => ck[j] && S(j).alive);
+                if (G.claimed[i] || wolfFound != null || G.day >= 2 || G.seerClaims.length) {
+                    G.claimed[i] = true; p.claim = '预言家';
+                    const last = G.lastCheck[i];
+                    if (last != null) { p.check = last; p.wolf = ck[last]; }
+                    if (wolfFound != null) p.accuse = wolfFound;
+                    else if (last != null && !ck[last]) p.trust = last;
+                } else p.accuse = topSuspect(i, others);
+            } else if (role === '狼人') {
+                const realSeer = G.seerClaims.find(c => S(c).role === '预言家' && S(c).alive);
+                const exposed = realSeer != null && G.checks[realSeer] && Object.keys(G.checks[realSeer]).some(k => G.checks[realSeer][k] && isWolf(+k) && S(+k).alive);
+                if (exposed && !G.fakeClaim && Math.random() < 0.6) {
+                    G.fakeClaim = i; p.claim = '预言家'; p.check = realSeer; p.wolf = true; p.accuse = realSeer;
+                } else if (G.fakeClaim === i) { p.claim = '预言家'; const t = rnd(others.filter(j => !isWolf(j))); p.check = t; p.wolf = true; p.accuse = t; }
+                else {
+                    const goods = others.filter(j => !isWolf(j));
+                    // 跟着大家怀疑好人，但别踩队友
+                    let best = goods[0], bs = -1e9;
+                    goods.forEach(j => { const s = pubSusp(j) + (realSeer === j ? 2 : 0) + Math.random() * 0.8; if (s > bs) { bs = s; best = j; } });
+                    p.accuse = best;
+                }
+            } else {
+                const t = topSuspect(i, others);
+                if (role === '猎人' && G.heat && G.heat[i] >= 2) p.claim = '猎人';
+                if (role === '女巫' && G.poisoned != null && Math.random() < 0.5) { p.claim = '女巫'; p.accuse = G.poisoned; }
+                else if (t != null && suspicion(i, t) > 0.4) p.accuse = t;
+                else if (Math.random() < 0.5 && t != null) p.accuse = t;
+            }
+            return p;
+        }
+        function pubSusp(j) { let s = 0, n = 0; aliveIdx().forEach(L => { if (L !== j && S(L).kind !== 'user' && !isWolf(L)) { s += G.susp[L][j] || 0; n++; } }); return n ? s / n : 0; }
+        function planText(i, p) {
+            const parts = [];
+            if (p.claim === '预言家') {
+                parts.push(rnd(['我是预言家。', '我跳预言家。', '预言家在这，听我说。']));
+                if (p.check != null) parts.push(`昨晚查了${tag(p.check)}，${p.wolf ? '是狼人，查杀！' : '是好人，金水。'}`);
+            }
+            if (p.claim === '猎人') parts.push('我是猎人，投我的话我会开枪带走一个。');
+            if (p.claim === '女巫') parts.push(p.accuse != null ? `我是女巫，毒药已经交了，${tag(p.accuse)}。` : '我是女巫。');
+            if (p.accuse != null && !(p.claim === '预言家' && p.check === p.accuse) && p.claim !== '女巫')
+                parts.push(rnd([`我觉得${tag(p.accuse)}有问题，`, `${tag(p.accuse)}的发言不太对劲，`, `我比较怀疑${tag(p.accuse)}，`]) + rnd(['今天先出 TA。', '大家看着点。', '我这票给 TA。']));
+            if (p.trust != null && p.claim !== '预言家') parts.push(`${tag(p.trust)}我觉得是好人。`);
+            if (!parts.length) parts.push(rnd(['我没什么信息，先听后面的。', '目前看不出来，我再观察一下。', '过，等投票再说。']));
+            return parts.join('');
+        }
+        function planBrief(p) {
+            const a = [];
+            if (p.claim === '预言家') a.push(`公开宣称自己是预言家${p.check != null ? `，说昨晚查验了${tag(p.check)}，结果是${p.wolf ? '狼人' : '好人'}` : ''}`);
+            if (p.claim === '猎人') a.push('公开自己是猎人，警告别投你');
+            if (p.claim === '女巫') a.push('公开自己是女巫' + (p.accuse != null ? `，说毒了${tag(p.accuse)}` : ''));
+            if (p.accuse != null && p.claim !== '女巫') a.push(`表示怀疑${tag(p.accuse)}，建议投 TA`);
+            if (p.trust != null) a.push(`表示${tag(p.trust)}像好人`);
+            if (!a.length) a.push('说自己暂时没信息，先观察');
+            return a.join('；');
+        }
+        function knowledge(i) {
+            const r = S(i).role, k = [];
+            if (r === '狼人') k.push(`你的狼队友：${wolfTeam().filter(j => j !== i).map(tag).join('、') || '无'}。你要伪装成好人`);
+            if (r === '预言家') { const ck = G.checks[i] || {}; const ks = Object.keys(ck); if (ks.length) k.push('你的查验：' + ks.map(j => `${tag(+j)}是${ck[j] ? '狼人' : '好人'}`).join('，')); }
+            if (r === '女巫' && G.witchSaw != null) k.push(`你知道第 1 夜被刀的是${tag(G.witchSaw)}`);
+            return k.join('；');
+        }
+
+        async function aiSpeak(i, p, kind) {
+            let t = '';
+            const s = S(i);
+            if (s.kind === 'char' && !G.ff && G.aiDay[i] !== G.day) {
+                G.aiDay[i] = G.day;
+                showSay(i, null);
+                const today = G.log.filter(l => l.d === G.day && l.cls === 'sp').slice(-5).map(l => l.t.slice(0, 50)).join('\n');
+                t = await api.aiAs(s.pid, `${kind === 'last' ? '你出局了，说一句遗言' : '轮到你发言'}。按「发言要点」用你的口吻说 1–2 句，40 字内，提到玩家用「N号」。只输出你说的话。`, {
+                    ctx: `你是 ${tag(i)}，身份「${s.role}」（${s.role === '狼人' ? '绝不能暴露' : '除非要点里公开，否则保密'}）。${knowledge(i)}。\n存活：${aliveIdx().map(label).join('、')}。\n今天已有发言：\n${today || '（你第一个说）'}\n发言要点：${planBrief(p)}。`, maxTokens: 90,
+                });
+                chk();
+                t = String(t || '').replace(/\n+/g, ' ').trim().slice(0, 90);
+            }
+            return t || planText(i, p);
+        }
+
+        /* ================= 主流程 ================= */
+        async function start() {
+            const n = Math.max(5, api.players.length);
+            const roles = api.shuffle(ROLES[n].slice());
+            const seats = api.players.map(p => ({ pid: p.id, name: p.name, kind: p.kind }));
+            for (let k = 0; seats.length < n; k++) seats.push({ pid: 'npc' + k, name: NPC_NAMES[k], kind: 'npc' });
+            const order = api.shuffle(seats.slice());
+            G = { seats: order.map((s, i) => ({ ...s, role: roles[i], alive: true })), day: 1, log: [], notes: [], susp: {}, checks: {}, lastCheck: {}, claimed: {}, seerClaims: [], seerKnow: {},
+                witch: { save: true, poison: true }, aiDay: {}, ff: false, over: false, pick: null, tally: null, heat: {}, poisoned: null, witchSaw: null, fakeClaim: null };
+            G.seats.forEach((_, i) => { G.susp[i] = {}; G.seats.forEach((__, j) => { if (j !== i) G.susp[i][j] = Math.random() * 0.4; }); });
+            frame(); phase(true); drawSeats(); drawLog();
+            G.seats.forEach((s, i) => { if (s.kind !== 'npc') { api.infoP(s.pid, String(i + 1)); api.subP(s.pid, ''); } });
+            const me = meIdx(), r = S(me).role;
+            const card = api.secretFor(ME, `<div class="ww-rolec"><b>${r}</b><span>${RDESC[r]}</span>${r === '狼人' ? `<em>队友：${wolfTeam().filter(i => i !== me).map(label).join('、')}</em>` : ''}</div>`, { title: `你是 ${tag(me)} · 身份牌`, hint: '点一下查看身份，别让别人看到' });
+            G.seats.forEach((s, i) => { if (s.kind === 'char') api.secretFor(s.pid, s.role); });
+            Q('.ww-card').appendChild(card);
+            mod('看看你的身份');
+            log(`本局 ${n} 人：${Object.entries(ROLES[n].reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, {})).map(([k, v]) => k + v).join('、')}`, 'sys');
+            ctl(`<div class="ga-actions"><button type="button" class="ga-btn" data-a="go">天黑请闭眼</button></div>`);
+            for (;;) { const v = await wait(); chk(); if (v === 'go') break; }
+            ctl(''); drawMine();
+            for (;;) {
+                await night(); if (await over()) return;
+                await day(); if (await over()) return;
+                G.day++;
+                if (G.day > 14) { finish('狼人'); return; }
+            }
+        }
+
+        async function night() {
+            phase(true); G.speaking = null; G.tally = null; drawSeats(); Q('.ww-say').hidden = true; api.hideSay(); api.turnP(null);
+            mod('天黑请闭眼'); log(`—— 第 ${G.day} 夜 ——`, 'ph');
+            await sleep(700);
+            const me = meIdx(), myRole = S(me).role, meAlive = S(me).alive;
+            /* 狼人 */
+            mod('狼人请睁眼');
+            const wolves = wolvesAlive();
+            const aiTarget = wolfChoice();
+            let target = aiTarget;
+            if (myRole === '狼人' && meAlive) {
+                const mates = wolves.filter(i => i !== me);
+                const sug = mates.length ? `队友 ${mates.map(tag).join('、')} 建议刀 ${tag(aiTarget)}` : `建议刀 ${tag(aiTarget)}`;
+                const t = await pickSeat(i => S(i).alive && !isWolf(i), `${sug}。点一个人，今晚刀 TA`, '刀 TA', '听队友的');
+                target = t == null ? aiTarget : t;
+                if (mates.length) mates.forEach(w => { if (S(w).kind === 'char') api.subP(S(w).pid, ''); });
+            } else await sleep(900);
+            G.notes = G.notes.filter(x => !x.startsWith('今晚'));
+            if (myRole === '狼人' && meAlive) G.notes.push(`今晚刀了${tag(target)}`);
+            /* 预言家 */
+            const seer = G.seats.findIndex(s => s.role === '预言家' && s.alive);
+            if (seer >= 0) {
+                mod('预言家请睁眼');
+                let t;
+                if (seer === me) {
+                    t = await pickSeat(i => S(i).alive && i !== me && G.seerKnow[i] == null, '点一个人，查验 TA 的身份', '查验');
+                    if (t != null) { G.seerKnow[t] = isWolf(t); G.notes.push(`${tag(t)}是${isWolf(t) ? '狼人' : '好人'}`); drawSeats(); drawMine(); await cont(`${tag(t)} 是${isWolf(t) ? '狼人' : '好人'}，知道了`); }
+                } else {
+                    const ck = G.checks[seer] = G.checks[seer] || {};
+                    const pool = aliveIdx().filter(i => i !== seer && !(i in ck));
+                    t = pool.length ? topSuspect(seer, pool) : null;
+                    if (t != null) { ck[t] = isWolf(t); G.lastCheck[seer] = t; }
+                    await sleep(800);
+                }
+            }
+            /* 女巫 */
+            let saved = false, poison = null;
+            const witch = G.seats.findIndex(s => s.role === '女巫' && s.alive);
+            if (witch >= 0) {
+                mod('女巫请睁眼');
+                if (G.day === 1) G.witchSaw = target;
+                if (witch === me) {
+                    if (G.witch.save) {
+                        const v = await choose(`今晚 ${label(target)} 被刀了，用解药吗？`, [['no', '不救', 1], ['save', '用解药']]);
+                        if (v === 'save') { saved = true; G.witch.save = false; G.notes.push(`第${G.day}夜救了${tag(target)}`); }
+                    } else await cont('今晚有人被刀，你的解药已经用过了');
+                    if (!saved && G.witch.poison) {
+                        const p = await pickSeat(i => S(i).alive && i !== me, '要用毒药吗？点一个人毒 TA', '毒 TA', '不用');
+                        if (p != null) { poison = p; G.witch.poison = false; G.notes.push(`第${G.day}夜毒了${tag(p)}`); }
+                    }
+                    drawMine();
+                } else {
+                    if (G.witch.save && (G.day === 1 || G.seerClaims.includes(target) && !isWolf(target)) && target !== witch) { saved = true; G.witch.save = false; }
+                    else if (G.witch.save && target === witch && G.day === 1) { saved = true; G.witch.save = false; }
+                    if (!saved && G.witch.poison) {
+                        const pool = aliveIdx().filter(i => i !== witch);
+                        const t = topSuspect(witch, pool);
+                        if (t != null && suspicion(witch, t) >= 3.5) { poison = t; G.witch.poison = false; G.poisoned = t; }
+                    }
+                    await sleep(700);
+                }
+            }
+            G.dead = [];
+            if (target != null && !saved) G.dead.push({ i: target, how: 'wolf' });
+            if (poison != null && !G.dead.some(d => d.i === poison)) G.dead.push({ i: poison, how: 'poison' });
+            drawMine(); mod('天快亮了');
+            await sleep(600);
+        }
+        function wolfChoice() {
+            const goods = goodAlive();
+            const realSeer = G.seerClaims.find(c => S(c).alive && !isWolf(c));
+            if (realSeer != null) return realSeer;
+            const claimed = goods.filter(i => G.claimedRole && G.claimedRole[i]);
+            if (claimed.length) return rnd(claimed);
+            // 刀大家都信任的好人（怀疑度低），带点随机
+            let best = goods[0], bs = -1e9;
+            goods.forEach(j => { const s = -pubSusp(j) + Math.random() * 1.2; if (s > bs) { bs = s; best = j; } });
+            return best;
+        }
+        function kill(i) { S(i).alive = false; if (S(i).kind !== 'npc') { api.outP(S(i).pid, true); api.subP(S(i).pid, '出局'); } drawSeats(); }
+
+        async function hunterShot(i, how) {
+            if (S(i).role !== '猎人' || how === 'poison') return;
+            const me = meIdx();
+            let t;
+            if (i === me) t = await pickSeat(j => S(j).alive && j !== me, '你是猎人，开枪带走一个人吗？', '开枪', '不开枪');
+            else { t = topSuspect(i, aliveIdx().filter(j => j !== i)); if (t != null && suspicion(i, t) < 0.2 && Math.random() < 0.3) t = null; }
+            if (t == null) { log(`${label(i)} 是猎人，没有开枪`, 'sys'); return; }
+            showSay(i, `我是猎人，我带走${tag(t)}！`);
+            log(`${label(i)} 亮出猎人身份，开枪带走了 ${label(t)}`, 'death');
+            mod(`猎人开枪：${label(t)} 出局`);
+            kill(t);
+            await sleep(1000);
+            await lastWords(t);
+        }
+        async function lastWords(i) {
+            const me = meIdx();
+            G.speaking = i; drawSeats();
+            if (i === me) {
+                const t = await userText('你出局了，留下遗言吧', '比如：我是好人，3号很可疑');
+                if (t) { log(`${label(i)}（遗言）：${t}`, 'sp'); hear(i, parseUser(t, i)); }
+            } else {
+                const p = planFor(i);
+                const t = await aiSpeak(i, p, 'last');
+                showSay(i, t); log(`${label(i)}（遗言）：${t}`, 'sp'); hear(i, p);
+                await sleep(1400);
+            }
+            G.speaking = null; drawSeats();
+        }
+
+        async function day() {
+            phase(false);
+            const ds = G.dead;
+            if (!ds.length) { mod('天亮了，昨晚是平安夜'); log('天亮了，昨晚是平安夜', 'ph'); }
+            else {
+                mod(`天亮了，昨晚 ${ds.map(d => tag(d.i)).join('、')} 倒下了`);
+                log(`天亮了，昨晚 ${ds.map(d => label(d.i)).join('、')} 倒下了`, 'death');
+                ds.forEach(d => kill(d.i));
+            }
+            await sleep(900);
+            for (const d of ds) { await hunterShot(d.i, d.how); if (checkWin()) return; }
+            if (checkWin()) return;
+            if (G.day === 1) for (const d of ds) await lastWords(d.i);
+            /* 发言 */
+            const live = aliveIdx();
+            const startAt = ds.length ? (ds[0].i + 1) : Math.floor(Math.random() * G.seats.length);
+            const order = live.slice().sort((a, b) => ((a - startAt + 99) % G.seats.length) - ((b - startAt + 99) % G.seats.length));
+            mod(`从 ${tag(order[0])} 开始发言`);
+            const me = meIdx();
+            for (const i of order) {
+                if (!S(i).alive) continue;
+                G.speaking = i; drawSeats();
+                if (S(i).kind !== 'npc') api.turnP(S(i).pid);
+                if (i === me) {
+                    mod('轮到你发言');
+                    const t = await userText('轮到你发言（可以说「我是预言家，3号查杀」「我怀疑2号」）', '你的发言');
+                    log(`${label(i)}：${t || '（过）'}`, 'sp');
+                    if (t) { const p = parseUser(t, i); hear(i, p); if (p.accuse != null) G.heat[p.accuse] = (G.heat[p.accuse] || 0) + 1; }
+                } else {
+                    mod(`${label(i)} 发言`);
+                    const p = planFor(i);
+                    if (p.claim && p.claim !== '预言家') (G.claimedRole = G.claimedRole || {})[i] = p.claim;
+                    const t = await aiSpeak(i, p, 'speak');
+                    showSay(i, t); log(`${label(i)}：${t}`, 'sp'); hear(i, p);
+                    if (p.accuse != null) G.heat[p.accuse] = (G.heat[p.accuse] || 0) + 1;
+                    await sleep(G.ff ? 200 : 1500);
+                }
+            }
+            G.speaking = null; api.turnP(null); drawSeats();
+            /* 投票 */
+            mod('请投票');
+            const votes = {};
+            G.seats.forEach((s, L) => {
+                if (!s.alive || L === me) return;
+                const pool = aliveIdx().filter(j => j !== L);
+                if (isWolf(L)) {
+                    const rs = G.seerClaims.find(c => S(c).alive && !isWolf(c));
+                    const goods = pool.filter(j => !isWolf(j));
+                    let best = goods[0], bs = -1e9;
+                    goods.forEach(j => { const v = pubSusp(j) + (j === rs ? 3 : 0) + (G.heat[j] || 0) * 0.4 + Math.random() * 0.5; if (v > bs) { bs = v; best = j; } });
+                    votes[L] = best;
+                } else votes[L] = topSuspect(L, pool);
+            });
+            if (S(me).alive) {
+                const t = await pickSeat(i => S(i).alive && i !== me, '点一个人投出去', '投 TA', '弃票');
+                if (t != null) votes[me] = t;
+            } else await sleep(600);
+            G.tally = {};
+            Object.values(votes).forEach(t => { if (t != null) G.tally[t] = (G.tally[t] || 0) + 1; });
+            drawSeats();
+            const detail = {};
+            Object.entries(votes).forEach(([v, t]) => { if (t != null) (detail[t] = detail[t] || []).push(tag(+v)); });
+            log('投票：' + Object.keys(detail).map(t => `${tag(+t)} ← ${detail[t].join(' ')}`).join('；'), 'vote');
+            const mx = Math.max(0, ...Object.values(G.tally));
+            const tops = Object.keys(G.tally).filter(k => G.tally[k] === mx).map(Number);
+            G.heat = {};
+            if (!mx || tops.length > 1) {
+                mod('平票，今天没有人出局'); log('平票，没有人出局', 'sys');
+                await cont('进入黑夜');
+                return;
+            }
+            const out = tops[0];
+            mod(`${label(out)} 被投出局`); log(`${label(out)} 被投票出局`, 'death');
+            // 投错人的会被怀疑（之后才知道，这里不公开身份，只让看过发言的人稍微更信任投出者的对手）
+            kill(out);
+            await sleep(800);
+            await lastWords(out);
+            await hunterShot(out, 'vote');
+            if (!checkWin()) await cont('进入黑夜');
+        }
+
+        function checkWin() { const w = wolvesAlive().length, g = goodAlive().length; return !w ? '好人' : w >= g ? '狼人' : null; }
+        async function over() { const w = checkWin(); if (!w) return false; finish(w); return true; }
+        function finish(side) {
+            G.over = true; G.pick = null; G.tally = null; drawSeats(); api.turnP(null);
+            const me = meIdx(), myWin = (side === '狼人') === isWolf(me);
+            const winners = G.seats.filter(s => s.kind !== 'npc' && ((side === '狼人') === (s.role === '狼人'))).map(s => s.pid);
+            const st = api.store.get('stats', { n: 0, w: 0 }); st.n++; if (myWin) st.w++; api.store.set('stats', st);
+            log(`游戏结束：${side}阵营胜利`, 'ph');
+            mod(`${side}阵营胜利`);
+            const sp = G.seats.find(s => s.kind === 'char' && s.alive) || G.seats.find(s => s.kind === 'char');
+            if (sp) api.sayAs(sp.pid, (side === '狼人') === (sp.role === '狼人') ? rnd(['赢了，配合得不错。', '这局是我们的。']) : rnd(['下一局我一定认出来。', '藏得真好……']));
+            const order = [...G.seats.keys()].sort((a, b) => ((side === '狼人') !== isWolf(a)) - ((side === '狼人') !== isWolf(b)) || a - b);
+            api.result({
+                winners, win: myWin,
+                title: `${side}阵营胜利`, sub: `你是 ${tag(me)} ${S(me).role} · ${myWin ? '你赢了' : '你输了'} · 共 ${G.day} 天`,
+                ranking: order.filter(i => S(i).kind !== 'npc').map(i => ({ id: S(i).pid, text: `${tag(i)} ${S(i).role}${S(i).alive ? '' : ' · 出局'}` })),
+                html: `<div class="ww-sum">${G.seats.map((s, i) => `<span class="${s.alive ? '' : 'd'}${s.role === '狼人' ? ' w' : ''}"><i>${i + 1}</i>${esc(s.kind === 'user' ? '你' : s.name)}<b>${s.role}</b></span>`).join('')}</div>
+<details class="ww-full"><summary>本局记录</summary>${G.log.map(l => `<div class="ww-l ${l.cls}">${esc(l.t)}</div>`).join('')}</details>`,
+                again: () => menu(), againText: '再来一局',
+            });
+        }
+
+        el.addEventListener('click', e => {
+            const t = e.target;
+            const seat = t.closest('[data-seat]');
+            if (seat && G && G.pick) { const i = +seat.dataset.seat; if (G.pick.ok(i)) { G.pick.sel = i; drawSeats(); const b = Q('[data-a=ok]'); if (b) b.disabled = false; } return; }
+            const a = t.closest('[data-a]'); if (!a || a.disabled) return;
+            const k = a.dataset.a;
+            if (k === 'start') { start().catch(err => { if (err !== 'x') console.error('[狼人杀]', err); }); return; }
+            if (k === 'ff') { if (G) { G.ff = !G.ff; a.classList.toggle('on', G.ff); a.textContent = G.ff ? '快进中' : '快进'; } return; }
+            if (k === 'log') { el.classList.toggle('ww-logopen'); return; }
+            fire(k);
+        });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.ww-in')) { e.preventDefault(); fire('say'); } });
+        menu();
+        return () => { pend = null; };
     },
 });
 })();

@@ -3,7 +3,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.2.0-dev';
+const VERSION = '1.2.0';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */

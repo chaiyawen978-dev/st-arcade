@@ -383,3 +383,7 @@
  background:rgba(243,244,246,.92)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--ga-line)!important;padding-top:10px}
 #ga_root .ga-su-hint{font-size:12px;color:var(--ga-sub)!important;text-align:center}
 #ga_root .ga-su-ft .ga-btn{flex:none;width:100%}
+
+/* v1.2.0: result sheet never squashes; scrolls when short */
+#ga_root .ga-sh-in{max-height:92%!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+#ga_root .ga-sh-in>*{flex-shrink:0!important}
