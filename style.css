@@ -609,6 +609,7 @@
 #ga_root .ga-g-uno .uu-hand .uu-cd.new{box-shadow:inset 0 0 0 calc(var(--cw) * .06) #fff!important}
 #ga_root .ga-g-uno .uu-hand .uu-cd.deal{animation:uuDeal .34s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes uuDeal{from{transform:translateY(-120px) rotate(0) scale(.6);opacity:0}}
+#ga_root .ga-g-uno .uu-ring{display:none!important}
 
 /* ===== 14_mahjong.css ===== */
 /* 麻将 · 简约白：像麻将 App 的牌桌（上方对家、中间牌河与余牌、底部自己手牌）。牌面白底细线，花色只用低饱和三色 */
@@ -1438,6 +1439,7 @@
 #ga_root .ga-g-chess .cs-tb+.cs-tb{border-left:1px solid var(--ga-line)!important}
 #ga_root .ga-g-chess .cs-tb:active{background:var(--ga-soft)!important}
 #ga_root .ga-g-chess .cs-moves{font-size:11.5px;color:#999!important;margin-top:8px;line-height:1.6;word-break:break-all;font-variant-numeric:tabular-nums}
+#ga_root:not(.full) .ga-g-chess .cs-boardbox{max-width:340px;margin:0 auto}
 
 /* ===== 50_spy.css ===== */
 /* 谁是卧底 */

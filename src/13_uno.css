@@ -101,3 +101,4 @@
 #ga_root .ga-g-uno .uu-hand .uu-cd.new{box-shadow:inset 0 0 0 calc(var(--cw) * .06) #fff!important}
 #ga_root .ga-g-uno .uu-hand .uu-cd.deal{animation:uuDeal .34s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes uuDeal{from{transform:translateY(-120px) rotate(0) scale(.6);opacity:0}}
+#ga_root .ga-g-uno .uu-ring{display:none!important}

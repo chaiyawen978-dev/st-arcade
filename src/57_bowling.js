@@ -135,7 +135,7 @@ GA.reg({
         }
         function sizeCv() {
             const box = el.querySelector('[data-box]'); if (!box || !cv) return;
-            const w = Math.min(box.clientWidth, 340), h = Math.round(Math.min(w * 1.35, Math.max(260, (el.closest('.ga-body') || box).clientHeight - 230)));
+            const w = Math.min(box.clientWidth, 340), h = Math.round(Math.min(w * 1.35, Math.max(320, (el.closest('.ga-body') || box).clientHeight - 200)));
             const dpr = window.devicePixelRatio || 1;
             cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
             ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -144,7 +144,7 @@ GA.reg({
         // 车道坐标 → 画布：画布显示 y∈[0, LANE_L+0.2]，透视简化成梯形
         function proj(x, y) {
             const w = parseFloat(cv.style.width), h = parseFloat(cv.style.height);
-            const t = y / (LANE_L + 0.25), sc = 1 - t * 0.38, lw = w * 0.62 * sc;
+            const t = y / (LANE_L + 0.25), sc = 1 - t * 0.38, lw = w * 0.78 * sc;
             return { x: w / 2 + (x - 0.5) * lw, y: h - 18 - t * (h - 34), s: sc, lw };
         }
         function draw(ball, pins) {

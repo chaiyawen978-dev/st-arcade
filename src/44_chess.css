@@ -50,3 +50,4 @@
 #ga_root .ga-g-chess .cs-tb+.cs-tb{border-left:1px solid var(--ga-line)!important}
 #ga_root .ga-g-chess .cs-tb:active{background:var(--ga-soft)!important}
 #ga_root .ga-g-chess .cs-moves{font-size:11.5px;color:#999!important;margin-top:8px;line-height:1.6;word-break:break-all;font-variant-numeric:tabular-nums}
+#ga_root:not(.full) .ga-g-chess .cs-boardbox{max-width:340px;margin:0 auto}
