@@ -1,0 +1,62 @@
+/* 一分钟挑战 · 简约白：白卡片细线、黑色强调、8–10px 圆角。不用 flex gap / inset / aspect-ratio / 渐变 / 毛玻璃 */
+#ga_root .ga-g-minute{gap:0;padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-minute .mg-wrap{flex:1;display:flex;flex-direction:column;padding:12px 14px 16px;max-width:560px;width:100%;margin:0 auto}
+#ga_root .ga-g-minute .mg-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 2px 10px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-minute .mg-top b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-minute .mg-top span{font-size:12px;color:var(--ga-sub)!important;margin-left:8px;white-space:nowrap}
+#ga_root .ga-g-minute .mg-tl{display:flex;align-items:baseline;min-width:0}
+#ga_root .ga-g-minute .mg-end{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:12px;color:#555!important}
+#ga_root .ga-g-minute .mg-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:26px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-minute .mg-prev{width:112px;height:112px;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+#ga_root .ga-g-minute .mg-mt{font-size:21px;font-weight:700;letter-spacing:.04em;margin-top:18px}
+#ga_root .ga-g-minute .mg-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px;max-width:300px}
+#ga_root .ga-g-minute .mg-lab{align-self:stretch;text-align:left;font-size:12px;font-weight:600;color:#555!important;letter-spacing:.06em;margin:24px 2px 8px}
+#ga_root .ga-g-minute .mg-seg{align-self:stretch;display:flex;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:3px}
+#ga_root .ga-g-minute .mg-seg button{flex:1;height:36px;border-radius:7px;font-size:13.5px;color:#555!important}
+#ga_root .ga-g-minute .mg-seg button+button{margin-left:3px}
+#ga_root .ga-g-minute .mg-seg button.on{background:#111!important;color:#fff!important;font-weight:600}
+#ga_root .ga-g-minute .mg-go{align-self:stretch;flex:none;margin-top:16px}
+#ga_root .ga-g-minute .mg-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-minute .mg-card{background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:16px;margin-top:12px;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+#ga_root .ga-g-minute .mg-card.in{-webkit-animation:mgIn .2s ease-out;animation:mgIn .2s ease-out}
+@-webkit-keyframes mgIn{from{opacity:0}}
+@keyframes mgIn{from{opacity:0}}
+#ga_root .ga-g-minute .mg-big{font-size:18px;font-weight:700;letter-spacing:.02em;word-break:break-word}
+#ga_root .ga-g-minute .mg-sub{font-size:12.5px;color:var(--ga-sub)!important;margin-top:4px;line-height:1.6}
+#ga_root .ga-g-minute .mg-tag{align-self:center;display:inline-block;height:22px;line-height:20px;padding:0 9px;border-radius:6px;border:1px solid #111;font-size:11.5px;font-weight:600;letter-spacing:.06em}
+#ga_root .ga-g-minute .mg-card .ga-btn{flex:none;margin-top:14px}
+#ga_root .ga-g-minute .mg-two{display:flex;margin-top:14px}
+#ga_root .ga-g-minute .mg-two .ga-btn{flex:1;margin-top:0}
+#ga_root .ga-g-minute .mg-two .ga-btn+.ga-btn{margin-left:10px}
+#ga_root .ga-g-minute .mg-row{display:flex;margin-top:12px}
+#ga_root .ga-g-minute .mg-in{flex:1;min-width:0;height:44px;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important;padding:0 12px;font-size:15px;color:var(--ga-tx)!important}
+#ga_root .ga-g-minute .mg-in:focus{border-color:#111!important}
+#ga_root .ga-g-minute .mg-row .ga-btn{flex:none;margin:0 0 0 8px;padding:0 16px}
+#ga_root .ga-g-minute .mg-chips{display:flex;flex-wrap:wrap;justify-content:center;margin-top:12px;min-height:8px}
+#ga_root .ga-g-minute .mg-chip{display:inline-block;height:26px;line-height:24px;padding:0 9px;border-radius:6px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:12.5px;margin:0 6px 6px 0;color:#333!important}
+#ga_root .ga-g-minute .mg-chip.ok{border-color:#111!important;color:#111!important;font-weight:600}
+#ga_root .ga-g-minute .mg-chip.no{color:#aaa!important;text-decoration:line-through}
+#ga_root .ga-g-minute .mg-chip.wait{color:#888!important;border-style:dashed!important}
+#ga_root .ga-g-minute .mg-chip.pop{-webkit-animation:mgPop .22s ease-out;animation:mgPop .22s ease-out}
+@-webkit-keyframes mgPop{from{-webkit-transform:scale(.6);opacity:0}}
+@keyframes mgPop{from{transform:scale(.6);opacity:0}}
+#ga_root .ga-g-minute .mg-who{display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+#ga_root .ga-g-minute .mg-who .ga-av{width:26px;height:26px;font-size:11px;margin-right:8px}
+#ga_root .ga-g-minute .mg-who b{font-size:13px;font-weight:600}
+#ga_root .ga-g-minute .mg-link{align-self:center;margin-top:10px;font-size:12.5px;color:#555!important;text-decoration:underline;text-underline-offset:3px}
+#ga_root .ga-g-minute .mg-score{display:flex;flex-wrap:wrap;margin-top:10px}
+#ga_root .ga-g-minute .mg-sc{display:flex;align-items:center;height:30px;padding:0 8px 0 4px;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important;margin:0 6px 6px 0;font-size:12px}
+#ga_root .ga-g-minute .mg-sc .ga-av{width:22px;height:22px;font-size:10px;margin-right:6px}
+#ga_root .ga-g-minute .mg-sc b{font-weight:700;margin-left:6px}
+#ga_root .ga-g-minute .mg-sc.cur{border-color:#111!important}
+#ga_root .ga-g-minute .mg-sc span{max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 倒计时 */
+#ga_root .ga-g-minute .mn-clock{display:flex;align-items:baseline;justify-content:center}
+#ga_root .ga-g-minute .mn-clock b{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#ga_root .ga-g-minute .mn-clock span{font-size:13px;color:var(--ga-sub)!important;margin-left:4px}
+#ga_root .ga-g-minute .mn-clock.low b{color:#c62828!important}
+#ga_root .ga-g-minute .mn-bar{position:relative;height:4px;border-radius:2px;background:#eee!important;margin-top:10px;overflow:hidden}
+#ga_root .ga-g-minute .mn-bar i{position:absolute;left:0;top:0;bottom:0;background:#111!important;border-radius:2px;transition:width .2s linear}
+#ga_root .ga-g-minute .mn-cnt{font-size:12px;color:var(--ga-sub)!important;margin-top:10px}
+#ga_root .ga-g-minute .mn-res{margin-top:8px;padding-top:12px;border-top:1px solid var(--ga-line)!important;display:flex;flex-direction:column}

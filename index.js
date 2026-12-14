@@ -6,7 +6,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -7157,6 +7157,647 @@ GA.reg({
         el.addEventListener('click', onClick);
         restart();
         return () => { token++; el.removeEventListener('click', onClick); };
+    },
+});
+})();
+
+/* ===== 54_minute.js ===== */
+// 游戏厅 · 一分钟挑战：每轮一道 60 秒限时任务（列举类 / 速算），人人轮流上场，按答对数计分。2–8 人。
+// 你：倒计时内飞快打字；列举题本地词表先判，词表外的回合结束时让模型宽松判一次（失败则按长度宽松放过）。
+// 角色：每个角色每轮一次模型调用（JSON：答案列表 + 一句话），本地词表 / 宽松规则校验；速算题角色完全本地模拟。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+const LISTS = [
+    { q: '说出十种动物', k: '动物', w: '猫 狗 老虎 狮子 大象 长颈鹿 熊猫 猴子 兔子 老鼠 牛 马 羊 猪 鸡 鸭 鹅 狼 狐狸 熊 鹿 斑马 河马 犀牛 袋鼠 考拉 企鹅 海豚 鲸鱼 鲨鱼 乌龟 青蛙 蛇 鳄鱼 蜥蜴 松鼠 刺猬 骆驼 驴 孔雀 老鹰 鹦鹉 燕子 麻雀 鸽子 天鹅 猫头鹰 蝙蝠 蜜蜂 蝴蝶 蚂蚁 蜘蛛 螃蟹 龙虾 章鱼 金鱼 豹子 猎豹 水獭 浣熊 仓鼠 羊驼 树懒 海豹 海狮 北极熊 黑猩猩 大猩猩 狒狒 鸵鸟 火烈鸟 啄木鸟 蜗牛 蚯蚓 蚊子 苍蝇 蜻蜓 水母 海星 牦牛 豪猪 鳄 鸡仔' },
+    { q: '说出十种水果', k: '水果', w: '苹果 香蕉 橘子 橙子 梨 葡萄 西瓜 草莓 桃子 樱桃 芒果 菠萝 荔枝 龙眼 桂圆 柚子 柠檬 猕猴桃 火龙果 榴莲 山竹 哈密瓜 蓝莓 石榴 李子 杏 枇杷 椰子 甘蔗 杨梅 柿子 枣 木瓜 百香果 牛油果 无花果 杨桃 黄桃 车厘子 青提 提子 金桔 蛇果 菠萝蜜 番石榴 莲雾 释迦 桑葚 覆盆子 红毛丹 柑 芭乐 葡萄柚 西梅 蔓越莓' },
+    { q: '说出十种蔬菜', k: '蔬菜', w: '白菜 青菜 菠菜 芹菜 生菜 韭菜 萝卜 胡萝卜 土豆 番茄 西红柿 黄瓜 茄子 辣椒 青椒 洋葱 大蒜 生姜 葱 南瓜 冬瓜 丝瓜 苦瓜 西葫芦 豆角 四季豆 豌豆 毛豆 玉米 蘑菇 香菇 金针菇 木耳 莲藕 山药 芋头 红薯 西兰花 花菜 卷心菜 包菜 莴笋 竹笋 芦笋 秋葵 空心菜 油麦菜 香菜 茼蒿 豆芽 荷兰豆 紫甘蓝 芥蓝 菜心 娃娃菜 黄豆芽 甜菜' },
+    { q: '说出十个国家', k: '国家', w: '中国 美国 英国 法国 德国 日本 韩国 朝鲜 俄罗斯 意大利 西班牙 葡萄牙 荷兰 比利时 瑞士 瑞典 挪威 芬兰 丹麦 冰岛 波兰 希腊 土耳其 埃及 印度 泰国 越南 老挝 缅甸 柬埔寨 新加坡 马来西亚 印度尼西亚 菲律宾 澳大利亚 新西兰 加拿大 墨西哥 巴西 阿根廷 智利 秘鲁 哥伦比亚 古巴 南非 尼日利亚 肯尼亚 埃塞俄比亚 摩洛哥 伊朗 伊拉克 以色列 沙特阿拉伯 阿联酋 巴基斯坦 孟加拉国 尼泊尔 蒙古 哈萨克斯坦 乌克兰 奥地利 匈牙利 捷克 爱尔兰 卡塔尔' },
+    { q: '说出十座中国城市', k: '中国城市', w: '北京 上海 广州 深圳 天津 重庆 成都 杭州 南京 武汉 西安 长沙 郑州 青岛 大连 厦门 苏州 无锡 宁波 合肥 福州 济南 沈阳 长春 哈尔滨 昆明 贵阳 南宁 海口 三亚 拉萨 乌鲁木齐 兰州 西宁 银川 呼和浩特 太原 石家庄 南昌 珠海 东莞 佛山 温州 桂林 洛阳 开封 扬州 绍兴 丽江 大理 香港 澳门 台北 烟台 威海 泉州 汕头 秦皇岛 承德 敦煌' },
+    { q: '说出十种颜色', k: '颜色', w: '红色 橙色 黄色 绿色 青色 蓝色 紫色 黑色 白色 灰色 粉色 棕色 咖啡色 金色 银色 米色 卡其色 天蓝色 深蓝色 藏青色 墨绿色 草绿色 橄榄绿 玫红色 酒红色 枣红色 桃红色 橘黄色 柠檬黄 土黄色 浅灰色 象牙白 乳白色 宝蓝色 湖蓝色 薄荷绿 薰衣草紫 珊瑚色 青柠色 驼色 杏色 赭石色 靛蓝 洋红 朱红 品红 绛紫 姜黄 雾霾蓝' },
+    { q: '说出十种运动', k: '运动', w: '跑步 游泳 篮球 足球 排球 乒乓球 羽毛球 网球 棒球 高尔夫 橄榄球 冰球 滑雪 滑冰 滑板 冲浪 拳击 跆拳道 柔道 空手道 摔跤 击剑 射箭 射击 举重 体操 跳水 跳高 跳远 马拉松 骑行 自行车 赛车 攀岩 登山 徒步 瑜伽 普拉提 太极拳 武术 蹦极 跳绳 踢毽子 保龄球 台球 桌球 壁球 手球 曲棍球 帆船 皮划艇 赛艇 铁人三项 健身 舞蹈 花样滑冰 马术 飞盘 跑酷' },
+    { q: '说出十种乐器', k: '乐器', w: '钢琴 吉他 小提琴 大提琴 中提琴 低音提琴 贝斯 架子鼓 鼓 长笛 短笛 单簧管 双簧管 萨克斯 小号 长号 圆号 大号 口琴 手风琴 竖琴 尤克里里 电子琴 管风琴 二胡 古筝 琵琶 笛子 箫 唢呐 扬琴 古琴 葫芦丝 马头琴 编钟 锣 镲 木鱼 三角铁 沙锤 手鼓 非洲鼓 木琴 马林巴 钢片琴 班卓琴 曼陀林 风笛 埙 笙 阮 柳琴 中阮 巴松管 铃鼓' },
+    { q: '说出十种交通工具', k: '交通工具', w: '汽车 公交车 出租车 地铁 火车 高铁 动车 飞机 轮船 自行车 电动车 摩托车 三轮车 卡车 货车 救护车 消防车 警车 拖拉机 直升机 热气球 飞艇 游艇 帆船 快艇 潜水艇 皮划艇 独木舟 滑板车 平衡车 缆车 轻轨 有轨电车 马车 牛车 雪橇 火箭 宇宙飞船 磁悬浮 渡轮 邮轮 房车 吉普车 跑车 大巴 校车 黄包车 人力车 滑翔机 筏子 轿子 共享单车 网约车 电瓶车' },
+    { q: '说出十样厨房里的东西', k: '厨房用品', w: '锅 炒锅 平底锅 高压锅 电饭煲 蒸锅 菜刀 砧板 菜板 勺子 汤勺 锅铲 筷子 碗 盘子 碟子 杯子 冰箱 微波炉 烤箱 燃气灶 抽油烟机 洗碗机 水槽 洗洁精 抹布 保鲜膜 保鲜盒 调料瓶 盐 糖 酱油 醋 料酒 蚝油 胡椒 擀面杖 打蛋器 削皮刀 漏勺 刨丝器 榨汁机 豆浆机 电水壶 水壶 茶壶 围裙 隔热手套 开瓶器 剪刀 锅盖 蒸笼 铲子 刀架 碗柜 垃圾桶 咖啡机 面包机 空气炸锅 叉子' },
+    { q: '说出十种花', k: '花', w: '玫瑰 月季 牡丹 芍药 菊花 荷花 莲花 兰花 梅花 桃花 樱花 杏花 梨花 茉莉 栀子花 桂花 百合 郁金香 向日葵 康乃馨 满天星 薰衣草 紫罗兰 风信子 水仙 蒲公英 牵牛花 喇叭花 杜鹃 映山红 茶花 山茶花 海棠 丁香 迎春花 绣球 鸢尾 君子兰 仙人掌 昙花 睡莲 腊梅 紫薇 木棉 凤仙花 鸡冠花 虞美人 罂粟 勿忘我 格桑花 曼陀罗 彼岸花 蝴蝶兰 三角梅 夜来香 含羞草 金银花 石榴花 油菜花' },
+    { q: '说出十种零食', k: '零食', w: '薯片 饼干 巧克力 糖果 果冻 瓜子 花生 开心果 杏仁 核桃 腰果 夏威夷果 碧根果 牛肉干 猪肉脯 鱿鱼丝 海苔 辣条 虾条 爆米花 棉花糖 口香糖 棒棒糖 话梅 果脯 蜜饯 山楂片 冰淇淋 雪糕 冰棍 蛋糕 面包 蛋挞 薯条 锅巴 虾片 威化 曲奇 奥利奥 麻花 沙琪玛 雪饼 仙贝 旺仔小馒头 QQ糖 跳跳糖 葡萄干 红枣 鸭脖 凤爪 鸡爪 豆干 卤蛋 年糕 方便面 干脆面 酸奶 奶片 牛轧糖 麦丽素' },
+];
+const MATH = { q: '60 秒速算', k: '速算', math: true };
+const L = {
+    start: ['一分钟，够我发挥了。', '倒计时一开始，脑子就会空白吧……', '来比比谁手速快。'],
+    done: ['时间到！我尽力了。', '差一点点就更多了。', '这一轮我状态还行吧？'],
+    math: ['算数？小意思。', '让我想想……好了。', '数字我还是挺拿手的。'],
+};
+const norm = s => String(s || '').replace(/[\s，,。.、！!？?；;：:"'“”‘’（）()【】\[\]<>《》]/g, '').toLowerCase();
+
+GA.reg({
+    id: 'minute', name: '一分钟挑战', desc: '60 秒限时，看谁说得多', order: 54, group: 'party',
+    icon: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4M18 6l1.5-1.5"/>',
+    players: { min: 2, max: 8, note: '每轮一道 60 秒任务，所有人轮流上场' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        const SEC = () => window.__gaMinuteSec || 60;
+        let rounds = api.store.get('rounds', 2), total = {}, round = 0, task = null, order = [], ti = 0, token = 0, timer = null, used = [];
+        let U = null; // 你回合中的状态
+        const who = p => p.kind === 'user' ? '你' : p.name;
+        const stopTimer = () => { if (timer) { clearInterval(timer); timer = null; } };
+
+        function menu() {
+            token++; stopTimer();
+            const rec = api.store.get('rec', { n: 0, best: 0 });
+            el.innerHTML = `<div class="mg-menu">
+  <div class="mg-prev">60<small style="font-size:13px;font-weight:600;margin-left:2px">s</small></div>
+  <div class="mg-mt">一分钟挑战</div>
+  <div class="mg-ms">每轮一道限时任务：列举、速算……<br>${P.length} 人轮流上场，60 秒内答对越多分越高</div>
+  <div class="mg-lab">轮数</div>
+  <div class="mg-seg">${[1, 2, 3].map(n => `<button type="button" data-mn="rounds" data-n="${n}" class="${n === rounds ? 'on' : ''}">${n} 轮</button>`).join('')}</div>
+  <button type="button" class="ga-btn mg-go" data-mn="go">开始挑战</button>
+  <div class="mg-rec">${rec.n ? `已玩 ${rec.n} 场 · 你的单轮最佳 ${rec.best} 个` : '先打字的手速很重要'}</div>
+</div>`;
+            api.turnP(null);
+        }
+        function scoreHTML(cur) {
+            return `<div class="mg-score">${P.map(p => `<div class="mg-sc${p.id === cur ? ' cur' : ''}">${api.avatarP(p.id)}<span>${esc(who(p))}</span><b>${total[p.id] || 0}</b></div>`).join('')}</div>`;
+        }
+        function frame(cur) {
+            el.innerHTML = `<div class="mg-wrap"><div class="mg-top"><div class="mg-tl"><b>第 ${round}/${rounds} 轮 · ${esc(task.q)}</b></div><button type="button" class="mg-end" data-mn="end">结束</button></div>${scoreHTML(cur)}<div class="mg-card in" data-card></div></div>`;
+            P.forEach(p => api.infoP(p.id, String(total[p.id] || 0)));
+        }
+        const card = () => el.querySelector('[data-card]');
+        function pickTask() {
+            const pool = LISTS.filter(t => !used.includes(t.q));
+            let t = (Math.random() < 0.22 && !used.includes(MATH.q)) ? MATH : api.rnd(pool.length ? pool : LISTS);
+            used.push(t.q); return t;
+        }
+        function newRound() {
+            round++;
+            if (round > rounds) return finish();
+            task = pickTask();
+            order = P.slice(); ti = 0;
+            // 每轮换一个人先上
+            for (let i = 0; i < (round - 1) % P.length; i++) order.push(order.shift());
+            nextTurn();
+        }
+        function nextTurn() {
+            stopTimer();
+            if (ti >= order.length) return roundEnd();
+            const p = order[ti];
+            frame(p.id); api.turnP(p.id);
+            const c = card();
+            c.innerHTML = `<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 上场</b></div><span class="mg-tag">${esc(task.k)}</span><div class="mg-big" style="margin-top:12px">${esc(task.q)}</div><div class="mg-sub">${task.math ? '60 秒内答对越多越好' : '60 秒内说得越多越好，重复不算'}</div>
+  <button type="button" class="ga-btn" data-mn="turn">${p.kind === 'user' ? '准备好了，开始' : `看 ${esc(p.name)} 的表现`}</button>`;
+        }
+        function clock(left) { return `<div class="mn-clock${left <= 10 ? ' low' : ''}"><b data-left>${left}</b><span>秒</span></div><div class="mn-bar"><i data-bar style="width:${left / SEC() * 100}%"></i></div>`; }
+        function tick(onEnd) {
+            const end = Date.now() + SEC() * 1000, my = token;
+            timer = setInterval(() => {
+                if (!api.alive() || my !== token) { stopTimer(); return; }
+                const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+                const b = el.querySelector('[data-left]'), bar = el.querySelector('[data-bar]');
+                if (b) { b.textContent = left; b.parentNode.classList.toggle('low', left <= 10); }
+                if (bar) bar.style.width = Math.max(0, (end - Date.now()) / (SEC() * 1000) * 100) + '%';
+                if (left <= 0) { stopTimer(); onEnd(); }
+            }, 200);
+        }
+        /* ---------- 你的回合 ---------- */
+        function newMath() {
+            const t = Math.random();
+            let a, b, s, v;
+            if (t < .4) { a = 10 + (Math.random() * 80 | 0); b = 10 + (Math.random() * 80 | 0); s = `${a} + ${b}`; v = a + b; }
+            else if (t < .7) { a = 30 + (Math.random() * 70 | 0); b = 5 + (Math.random() * (a - 5) | 0); s = `${a} − ${b}`; v = a - b; }
+            else { a = 2 + (Math.random() * 11 | 0); b = 2 + (Math.random() * 11 | 0); s = `${a} × ${b}`; v = a * b; }
+            return { s, v };
+        }
+        function userTurn() {
+            const my = ++token;
+            U = { got: [], wait: [], bad: [], q: task.math ? newMath() : null, right: 0, wrong: 0 };
+            const c = card();
+            c.innerHTML = `${clock(SEC())}<div class="mg-big" style="margin-top:10px" data-q>${esc(task.math ? U.q.s + ' = ?' : task.q)}</div>
+  <div class="mg-row"><input class="mg-in" data-in type="text" ${task.math ? 'inputmode="numeric"' : ''} maxlength="12" placeholder="${task.math ? '输入答案，回车' : '输入一个，回车'}" autocomplete="off"><button type="button" class="ga-btn" data-mn="add">${task.math ? '提交' : '加入'}</button></div>
+  <div class="mn-cnt" data-cnt>${task.math ? '答对 0 题' : '已说 0 个'}</div><div class="mg-chips" data-chips></div>
+  <button type="button" class="mg-link" data-mn="stop">我说完了，提前结束</button>`;
+            const inp = c.querySelector('[data-in]'); try { inp.focus(); } catch (e) { /* */ }
+            tick(() => { if (my === token) userEnd(); });
+        }
+        function chip(t, cls) { const ch = el.querySelector('[data-chips]'); if (!ch) return; const x = api.el(`<span class="mg-chip ${cls} pop">${esc(t)}</span>`); ch.appendChild(x); }
+        function userAdd() {
+            if (!U || U.done) return;
+            const inp = el.querySelector('[data-in]'); if (!inp) return;
+            const raw = inp.value.trim(); inp.value = ''; try { inp.focus(); } catch (e) { /* */ }
+            if (!raw) return;
+            if (task.math) {
+                const ok = parseInt(raw, 10) === U.q.v;
+                chip(`${U.q.s} = ${raw}`, ok ? 'ok' : 'no');
+                ok ? U.right++ : U.wrong++;
+                U.q = newMath();
+                const q = el.querySelector('[data-q]'); if (q) q.textContent = U.q.s + ' = ?';
+                const n = el.querySelector('[data-cnt]'); if (n) n.textContent = `答对 ${U.right} 题`;
+                return;
+            }
+            const n = norm(raw);
+            if ([...U.got, ...U.wait, ...U.bad].some(x => norm(x) === n)) { api.toast('说过了'); return; }
+            if (inList(n)) { U.got.push(raw); chip(raw, 'ok'); }
+            else if (n.length >= 1 && n.length <= 8) { U.wait.push(raw); chip(raw, 'wait'); }
+            else { U.bad.push(raw); chip(raw, 'no'); }
+            const c = el.querySelector('[data-cnt]'); if (c) c.textContent = `已说 ${U.got.length + U.wait.length} 个`;
+        }
+        function inList(n) {
+            const ws = task.w.split(' ');
+            return ws.some(w => { const m = norm(w); return m === n || (n.length >= 2 && (m.replace(/色$/, '') === n.replace(/色$/, ''))); });
+        }
+        async function userEnd() {
+            if (!U || U.done) return;
+            U.done = true; stopTimer(); token++;
+            const my = token;
+            const c = card();
+            let score, html;
+            if (task.math) {
+                score = U.right;
+                html = `<div class="mg-big">答对 ${U.right} 题</div><div class="mg-sub">答错 ${U.wrong} 题</div>`;
+            } else {
+                let extra = [];
+                if (U.wait.length) {
+                    c.innerHTML = `<div class="mg-big">时间到</div><div class="mg-sub">有 ${U.wait.length} 个词表里没有，正在判断……</div><div><span class="ga-dots"><i></i><i></i><i></i></span></div>`;
+                    const r = await api.aiJSON(`你是一分钟挑战的裁判，宽松判断。任务类别：「${task.k}」。下面这些回答里，哪些确实属于「${task.k}」？${JSON.stringify(U.wait)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
+                    if (!api.alive() || my !== token) return;
+                    if (r && Array.isArray(r.ok)) { const okN = r.ok.map(norm); extra = U.wait.filter(x => okN.includes(norm(x))); }
+                    else extra = U.wait.filter(x => norm(x).length >= 2 && norm(x).length <= 6); // 模型不可用：宽松放过
+                }
+                const got = U.got.concat(extra), lost = U.wait.filter(x => !extra.includes(x)).concat(U.bad);
+                score = got.length;
+                html = `<div class="mg-big">说对 ${got.length} 个</div><div class="mg-chips">${got.map(x => `<span class="mg-chip ok">${esc(x)}</span>`).join('')}${lost.map(x => `<span class="mg-chip no">${esc(x)}</span>`).join('')}</div>`;
+            }
+            total.me = (total.me || 0) + score;
+            const rec = api.store.get('rec', { n: 0, best: 0 }); if (score > rec.best) { rec.best = score; api.store.set('rec', rec); }
+            api.subP('me', `本轮 ${score}`);
+            c.innerHTML = `<div class="mg-who">${api.avatarP('me')}<b>你的成绩</b></div>${html}<button type="button" class="ga-btn" data-mn="next">下一位</button>`;
+            api.infoP('me', String(total.me));
+            const s = el.querySelector('.mg-sc.cur b'); if (s) s.textContent = total.me;
+            // 随机一个角色点评一句
+            const cc = api.rnd(api.chars); api.thinkAs(cc.id);
+            const t = await api.aiAs(cc.id, `一分钟挑战「${task.q}」，${api.me.name} 刚拿了 ${score} 分。用你的口吻点评一句，20 字内。`, { maxTokens: 80, quiet: true });
+            if (!api.alive() || my !== token) return;
+            api.sayAs(cc.id, t || (score >= 10 ? '这手速，服了。' : score >= 6 ? '还不错嘛。' : '就这？我要上了。'));
+        }
+        /* ---------- 角色回合 ---------- */
+        async function charTurn(p) {
+            const my = ++token;
+            const c = card();
+            c.innerHTML = `<div class="mg-who">${api.avatarP(p.id)}<b>${esc(p.name)} 作答中</b></div>${clock(SEC())}<div class="mg-chips" data-chips></div><div data-wait><span class="ga-dots"><i></i><i></i><i></i></span></div>`;
+            api.thinkAs(p.id);
+            let ans = [], line = '', score = 0, chips = [];
+            if (task.math) {
+                await api.sleep(1200);
+                if (!api.alive() || my !== token) return;
+                score = 7 + (Math.random() * 9 | 0);
+                const wrong = Math.random() * 3 | 0;
+                for (let i = 0; i < Math.min(score + wrong, 8); i++) { const q = newMath(); const ok = i < score; chips.push([`${q.s} = ${ok ? q.v : q.v + 1 + (Math.random() * 5 | 0)}`, ok ? 'ok' : 'no']); }
+                line = api.rnd(L.math);
+            } else {
+                const fb = { answers: api.shuffle(task.w.split(' ')).slice(0, 5 + (Math.random() * 7 | 0)), line: api.rnd(L.done) };
+                const r = await api.aiJSONAs(p.id, `你在玩一分钟挑战，轮到你上场。任务：「${task.q}」（类别：${task.k}）。像真人在 60 秒内脱口而出那样，按你的性格说出你能想到的，可以 6~12 个，偶尔犯点小错也行。只输出 JSON：{"answers":["…"],"line":"答完后你说的一句话，20字内"}`, fb, { maxTokens: 260, quiet: true });
+                if (!api.alive() || my !== token) return;
+                ans = (r && Array.isArray(r.answers) ? r.answers : fb.answers).map(x => String(x).trim()).filter(Boolean).slice(0, 14);
+                line = (r && typeof r.line === 'string' && r.line.trim()) || fb.line;
+                const seen = [];
+                for (const a of ans) {
+                    const n = norm(a);
+                    if (!n || seen.includes(n)) { chips.push([a, 'no']); continue; }
+                    seen.push(n);
+                    const ok = inList(n) || (n.length >= 2 && n.length <= 6 && !/[a-z0-9]/.test(n)); // 宽松：词表外的短中文也算
+                    if (ok) score++;
+                    chips.push([a, ok ? 'ok' : 'no']);
+                }
+            }
+            // 加速展示：倒计时快进
+            const box = el.querySelector('[data-chips]'); const w = el.querySelector('[data-wait]'); if (w) w.remove();
+            for (let i = 0; i < chips.length; i++) {
+                if (!api.alive() || my !== token) return;
+                const left = Math.max(0, Math.round(SEC() * (1 - (i + 1) / chips.length)));
+                const b = el.querySelector('[data-left]'), bar = el.querySelector('[data-bar]');
+                if (b) { b.textContent = left; b.parentNode.classList.toggle('low', left <= 10); }
+                if (bar) bar.style.width = (left / SEC() * 100) + '%';
+                if (box) box.appendChild(api.el(`<span class="mg-chip ${chips[i][1]} pop">${esc(chips[i][0])}</span>`));
+                await api.sleep(170);
+            }
+            if (!api.alive() || my !== token) return;
+            total[p.id] = (total[p.id] || 0) + score;
+            api.sayAs(p.id, line);
+            api.subP(p.id, `本轮 ${score}`); api.infoP(p.id, String(total[p.id]));
+            const s = el.querySelector('.mg-sc.cur b'); if (s) s.textContent = total[p.id];
+            const cc = card();
+            cc.appendChild(api.el(`<div class="mn-res"><div class="mg-big">${task.math ? `答对 ${score} 题` : `说对 ${score} 个`}</div><button type="button" class="ga-btn" data-mn="next">下一位</button></div>`));
+        }
+        function roundEnd() {
+            api.turnP(null);
+            frame(null);
+            const best = P.slice().sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0))[0];
+            card().innerHTML = `<div class="mg-big">第 ${round} 轮结束</div><div class="mg-sub">目前领先：${esc(who(best))}（${total[best.id] || 0} 分）</div><button type="button" class="ga-btn" data-mn="round">${round >= rounds ? '看结果' : '下一轮'}</button>`;
+        }
+        function finish() {
+            token++; stopTimer(); api.turnP(null);
+            const rk = P.slice().sort((a, b) => (total[b.id] || 0) - (total[a.id] || 0));
+            const top = total[rk[0].id] || 0;
+            const winners = rk.filter(p => (total[p.id] || 0) === top).map(p => p.id);
+            const rec = api.store.get('rec', { n: 0, best: 0 }); rec.n++; api.store.set('rec', rec);
+            const o = { winners, title: winners.length > 1 ? '并列第一' : winners[0] === 'me' ? '你最快！' : `${who(rk[0])} 赢了`, sub: `${rounds} 轮一分钟挑战`,
+                ranking: rk.map(p => ({ id: p.id, text: `${total[p.id] || 0} 分` })), again: start, againText: '再来一场' };
+            if (!api.multi) o.win = winners.length > 1 ? null : winners[0] === 'me';
+            api.result(o);
+            const w = rk.find(p => p.kind === 'char');
+            if (w) api.sayAs(w.id, winners.includes(w.id) ? '一分钟就够我赢了。' : '下次我一定更快。');
+        }
+        function start() {
+            total = {}; round = 0; used = []; token++;
+            P.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, '0'); });
+            api.sayAs(api.chars[0].id, api.rnd(L.start));
+            newRound();
+        }
+        const onClick = e => {
+            const b = e.target.closest('[data-mn]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.mn;
+            if (a === 'rounds') { rounds = +b.dataset.n; api.store.set('rounds', rounds); el.querySelectorAll('[data-mn=rounds]').forEach(x => x.classList.toggle('on', x === b)); }
+            else if (a === 'go') start();
+            else if (a === 'turn') { b.disabled = true; const p = order[ti]; p.kind === 'user' ? userTurn() : charTurn(p); }
+            else if (a === 'add') userAdd();
+            else if (a === 'stop') userEnd();
+            else if (a === 'next') { ti++; nextTurn(); }
+            else if (a === 'round') newRound();
+            else if (a === 'end') { if (U && !U.done) { U.done = true; } finish(); }
+        };
+        const onKey = e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-in]')) { e.preventDefault(); userAdd(); } };
+        el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
+        menu();
+        return () => { token++; stopTimer(); el.removeEventListener('click', onClick); el.removeEventListener('keydown', onKey); };
+    },
+});
+})();
+
+/* ===== 55_emoji.js ===== */
+// 游戏厅 · 表情猜词：系统出一组表情（成语 / 电影 / 词语，带类别和字数），大家轮流猜。2–8 人。
+// 猜对得 2 分（用过提示得 1 分）；一圈没人猜中自动给首字提示再来一圈；两圈都没中就公布答案。
+// 角色猜：每次一个模型调用（只回答猜测）；模型不可用时本地模拟（有一定概率猜中，否则报一个同类错答案）。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+// [表情, 答案, 类别, 别名…]
+const BANK = [
+    ['1️⃣🏹2️⃣🦅', '一箭双雕', '成语'], ['🐮🎸', '对牛弹琴', '成语'], ['🎨🐍➕🦶', '画蛇添足', '成语'], ['🌳⏳🐰', '守株待兔', '成语'],
+    ['🕳️🐸', '井底之蛙', '成语'], ['3️⃣❤️2️⃣💭', '三心二意', '成语'], ['7️⃣⬆️8️⃣⬇️', '七上八下', '成语'], ['1️⃣🪨2️⃣🐦', '一石二鸟', '成语'],
+    ['9️⃣🐂1️⃣🪶', '九牛一毛', '成语'], ['🦊🐯', '狐假虎威', '成语'], ['🐑❌🔨', '亡羊补牢', '成语'], ['🐟💧', '如鱼得水', '成语'],
+    ['🐎➡️🏆', '马到成功', '成语'], ['❄️🎁🔥', '雪中送炭', '成语'], ['🔥⬆️🛢️', '火上浇油', '成语'], ['🙉🔔', '掩耳盗铃', '成语'],
+    ['1️⃣👀🔔❤️', '一见钟情', '成语'], ['💯🏹🎯', '百发百中', '成语'], ['🐯🐍', '虎头蛇尾', '成语'], ['🎨🐉👁️', '画龙点睛', '成语'],
+    ['🚶🐎👀🌸', '走马观花', '成语'], ['💧⬇️🪨⬆️', '水落石出', '成语'], ['🚗💧🐎🐉', '车水马龙', '成语'], ['👤⛰️👤🌊', '人山人海', '成语'],
+    ['😄🔪', '笑里藏刀', '成语'], ['👄✅❤️❌', '口是心非', '成语'],
+    ['🚢🧊💔', '泰坦尼克号', '电影', '泰坦尼克'], ['🦁👑', '狮子王', '电影'], ['❄️👸⛄', '冰雪奇缘', '电影'], ['⚡👓🧙', '哈利波特', '电影', '哈利·波特'],
+    ['🦖🏞️', '侏罗纪公园', '电影', '侏罗纪世界'], ['🐠🔍🌊', '海底总动员', '电影', '寻找尼莫'], ['🕷️🦸', '蜘蛛侠', '电影'], ['🥋🐼', '功夫熊猫', '电影'],
+    ['🌍🚀', '流浪地球', '电影'], ['⭐🪐⚔️', '星球大战', '电影', '星战'], ['🐰🦊🏙️', '疯狂动物城', '电影', '动物城'], ['🧸🤠🚀', '玩具总动员', '电影'],
+    ['💀🎸🌼', '寻梦环游记', '电影'], ['🦈🌊😱', '大白鲨', '电影'], ['💤🌀🏙️', '盗梦空间', '电影'], ['🐵🐷🐴🧘', '西游记', '电影'],
+    ['👸🍎🪞', '白雪公主', '电影'], ['👸🌹🐃', '美女与野兽', '电影'], ['👧🐉🛁', '千与千寻', '电影'], ['🚗💨🔥', '速度与激情', '电影'],
+    ['💛👓🍌', '小黄人', '电影', '神偷奶爸'],
+    ['🔥🐶', '热狗', '词语'], ['❄️🧍', '雪人', '词语'], ['🐱👤🦅', '猫头鹰', '词语'], ['🌊🐴', '海马', '词语'],
+    ['🌕🍪', '月饼', '词语'], ['🧊📦', '冰箱', '词语'], ['🌬️🚗', '风车', '词语'], ['🔥⛰️', '火山', '词语'],
+    ['🪙🐟', '金鱼', '词语'], ['👁️🪞', '眼镜', '词语'], ['📚👜', '书包', '词语'], ['🦷🖌️', '牙刷', '词语'],
+    ['🌸👶', '花生', '词语'], ['🐻🐱', '熊猫', '词语'], ['🏞️🐴', '河马', '词语'], ['🐉🦐', '龙虾', '词语'],
+    ['💧👩', '水母', '词语'], ['🔥🍲', '火锅', '词语'], ['🌊⭐', '海星', '词语'], ['❄️🌸', '雪花', '词语'],
+];
+const norm = s => String(s || '').replace(/[\s·・，,。.、！!？?；;：:"'“”‘’（）()【】《》「」<>-]/g, '').toLowerCase();
+const L = {
+    ok: ['猜中啦！', '这还不简单。', '我就知道是这个。', '哼，小菜一碟。'],
+    no: ['嗯……不对吗？', '我再想想。', '差一点吧？', '这表情太抽象了。'],
+    start: ['看图说话我最在行。', '表情包我可熟了。', '来吧，看谁眼神好。'],
+};
+
+GA.reg({
+    id: 'emoji', name: '表情猜词', desc: '看表情组合，猜成语电影', order: 55, group: 'words',
+    icon: '<circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/><path d="M6.5 11h.01M9.5 11h.01M14.5 11h.01M17.5 11h.01M6.5 13.8c.9.8 2.1.8 3 0M14.5 14h3"/>',
+    players: { min: 2, max: 8, note: '轮流猜，猜对 2 分，用提示 1 分' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        let nQ = api.store.get('nq', 8), qs = [], qi = 0, Q = null, score = {}, token = 0, busy = false, starter = 0;
+        const who = p => p.kind === 'user' ? '你' : p.name;
+        const sc = id => score[id] || 0;
+
+        function menu() {
+            token++;
+            const rec = api.store.get('rec', { n: 0, w: 0 });
+            el.innerHTML = `<div class="mg-menu">
+  <div class="mg-prev em-prev">🐮🎸</div>
+  <div class="mg-mt">表情猜词</div>
+  <div class="mg-ms">看一组表情，猜成语、电影或词语<br>轮流作答，猜对 2 分，用提示 1 分</div>
+  <div class="mg-lab">题数</div>
+  <div class="mg-seg">${[5, 8, 12].map(n => `<button type="button" data-em="nq" data-n="${n}" class="${n === nQ ? 'on' : ''}">${n} 题</button>`).join('')}</div>
+  <button type="button" class="ga-btn mg-go" data-em="go">开始</button>
+  <div class="mg-rec">${rec.n ? `已玩 ${rec.n} 场 · 你拿第一 ${rec.w} 次` : `题库 ${BANK.length} 题，随机抽`}</div>
+</div>`;
+            api.turnP(null);
+        }
+        function frame() {
+            el.innerHTML = `<div class="mg-wrap"><div class="mg-top"><div class="mg-tl"><b>第 ${qi + 1}/${qs.length} 题</b><span data-pass></span></div><button type="button" class="mg-end" data-em="end">结束</button></div>
+  <div class="mg-score">${P.map(p => `<div class="mg-sc" data-sc="${esc(p.id)}">${api.avatarP(p.id)}<span>${esc(who(p))}</span><b>${sc(p.id)}</b></div>`).join('')}</div>
+  <div class="em-stage"><div class="em-face" data-face>${Q.e}</div><div class="em-meta"><span class="mg-tag">${Q.c}</span><span class="em-len">${Q.a.length} 个字</span><span class="em-hint" data-hint></span></div></div>
+  <div class="mg-card" data-card></div>
+  <div class="em-log" data-log></div></div>`;
+            P.forEach(p => api.infoP(p.id, String(sc(p.id))));
+        }
+        const card = () => el.querySelector('[data-card]');
+        function setCard(h) { const c = card(); if (c) { c.innerHTML = h; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); } }
+        function log(p, txt, ok) {
+            const l = el.querySelector('[data-log]'); if (!l) return;
+            l.insertBefore(api.el(`<div class="em-li${ok ? ' ok' : ''}">${api.avatarP(p.id)}<b>${esc(who(p))}</b><span>${esc(txt)}</span><i>${ok ? '猜中' : '不对'}</i></div>`), l.firstChild);
+        }
+        function mark() {
+            el.querySelectorAll('.mg-sc').forEach(x => x.classList.toggle('cur', !!Q && Q.turn != null && x.dataset.sc === Q.order[Q.turn].id));
+            const ps = el.querySelector('[data-pass]'); if (ps && Q) ps.textContent = Q.pass ? '第二圈 · 有提示' : '';
+        }
+        const match = (g, q) => { const n = norm(g); return !!n && [q.a, ...(q.alt || [])].some(x => norm(x) === n); };
+
+        function nextQ() {
+            if (qi >= qs.length) return finish();
+            const r = qs[qi];
+            const order = P.slice(); for (let i = 0; i < starter % P.length; i++) order.push(order.shift()); starter++;
+            Q = { e: r[0], a: r[1], c: r[2], alt: r.slice(3), order, turn: -1, pass: 0, hinted: {}, wrong: [], done: false };
+            frame(); nextTurn();
+        }
+        function nextTurn() {
+            if (!Q || Q.done) return;
+            Q.turn++;
+            if (Q.turn >= Q.order.length) {
+                if (!Q.pass) { Q.pass = 1; Q.turn = 0; showHint(); api.toast('一圈都没猜中，给个提示'); }
+                else return reveal(null);
+            }
+            mark();
+            const p = Q.order[Q.turn];
+            api.turnP(p.id);
+            if (p.kind === 'user') {
+                setCard(`<div class="mg-who">${api.avatarP('me')}<b>轮到你猜</b></div>
+  <div class="mg-row"><input class="mg-in" data-in type="text" maxlength="12" placeholder="${Q.c} · ${Q.a.length} 个字" autocomplete="off"><button type="button" class="ga-btn" data-em="guess">猜</button></div>
+  <div class="em-acts"><button type="button" class="ga-btn ghost sm" data-em="hint" ${Q.hinted.me || Q.pass ? 'disabled' : ''}>提示（得 1 分）</button><button type="button" class="ga-btn ghost sm" data-em="skip">跳过</button></div>`);
+                const i = el.querySelector('[data-in]'); try { i.focus(); } catch (e) { /* */ }
+            } else charGuess(p);
+        }
+        function showHint() { const h = el.querySelector('[data-hint]'); if (h) h.textContent = `首字「${Q.a[0]}」`; }
+        function award(p) {
+            const pts = (Q.pass || Q.hinted[p.id]) ? 1 : 2;
+            score[p.id] = sc(p.id) + pts;
+            api.infoP(p.id, String(score[p.id]));
+            const b = el.querySelector(`[data-sc="${CSS.escape(p.id)}"] b`); if (b) b.textContent = score[p.id];
+            return pts;
+        }
+        function userGuess() {
+            if (!Q || Q.done || busy) return;
+            const p = Q.order[Q.turn]; if (!p || p.kind !== 'user') return;
+            const inp = el.querySelector('[data-in]'); const g = (inp && inp.value || '').trim();
+            if (!g) { api.toast('先输入你的答案'); return; }
+            if (match(g, Q)) { log(p, g, true); reveal(p); return; }
+            Q.wrong.push(g); log(p, g, false);
+            const f = el.querySelector('[data-face]'); if (f) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+            const c = api.rnd(api.chars); api.sayAs(c.id, api.rnd(['不是这个哦。', '哈哈，猜歪了。', '再想想？', '差得有点远。']));
+            nextTurn();
+        }
+        async function charGuess(p) {
+            busy = true;
+            const my = ++token;
+            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(p.name)} 在想……</b></div><div><span class="ga-dots"><i></i><i></i><i></i></span></div>`);
+            api.thinkAs(p.id);
+            const t = await api.aiAs(p.id, `你在玩表情猜词。表情：${Q.e}　类别：${Q.c}　答案 ${Q.a.length} 个字${Q.pass ? `，首字是「${Q.a[0]}」` : ''}。${Q.wrong.length ? `已经有人猜错：${Q.wrong.slice(-5).join('、')}。` : ''}只回答你的猜测（就是那 ${Q.a.length} 个字），不要解释。`, { maxTokens: 40, quiet: true });
+            if (!api.alive() || my !== token || !Q || Q.done) return;
+            let g = (t || '').replace(/[「」"“”。！!？?\s]/g, '').replace(/^(我猜|是|答案是|应该是)/, '').slice(0, 12);
+            if (!g) { // 本地模拟
+                const pr = Q.pass ? 0.55 : 0.3;
+                if (Math.random() < pr) g = Q.a;
+                else { const pool = BANK.filter(r => r[2] === Q.c && r[1] !== Q.a && !Q.wrong.includes(r[1]) && (!Q.pass || r[1][0] === Q.a[0] || true)); g = pool.length ? api.rnd(pool)[1] : '不知道'; }
+            }
+            await api.sleep(250);
+            if (!api.alive() || my !== token) return;
+            busy = false;
+            if (match(g, Q)) { log(p, g, true); api.sayAs(p.id, `「${g}」！` + api.rnd(L.ok)); reveal(p); return; }
+            Q.wrong.push(g); log(p, g, false);
+            api.sayAs(p.id, `是「${g}」吗？` + api.rnd(L.no));
+            await api.sleep(700);
+            if (!api.alive() || my !== token) return;
+            nextTurn();
+        }
+        function reveal(p) {
+            Q.done = true; busy = false; token++;
+            api.turnP(null);
+            let pts = 0; if (p) { pts = award(p); api.subP(p.id, `+${pts}`); }
+            mark();
+            const f = el.querySelector('[data-face]'); if (f) f.classList.add('done');
+            setCard(`<div class="em-ans">${esc(Q.a)}</div><div class="mg-sub">${p ? `${esc(who(p))} 猜中，+${pts} 分` : '没人猜中，答案公布'}</div><button type="button" class="ga-btn" data-em="next">${qi + 1 >= qs.length ? '看结果' : '下一题'}</button>`);
+        }
+        function finish() {
+            token++; busy = false; api.turnP(null);
+            const rk = P.slice().sort((a, b) => sc(b.id) - sc(a.id));
+            const top = sc(rk[0].id);
+            const winners = top > 0 ? rk.filter(p => sc(p.id) === top).map(p => p.id) : [];
+            const rec = api.store.get('rec', { n: 0, w: 0 }); rec.n++; if (winners.includes('me')) rec.w++; api.store.set('rec', rec);
+            const o = { winners, title: !winners.length ? '一题都没猜中' : winners.length > 1 ? '并列第一' : winners[0] === 'me' ? '你眼神最好！' : `${who(rk[0])} 赢了`,
+                sub: `${qi} 题表情猜词`, ranking: rk.map(p => ({ id: p.id, text: `${sc(p.id)} 分` })), again: start, againText: '再来一场' };
+            if (!api.multi) o.win = winners.length !== 1 ? null : winners[0] === 'me';
+            api.result(o);
+        }
+        function start() {
+            score = {}; qi = 0; starter = 0; busy = false; token++;
+            qs = api.shuffle(BANK.slice()).slice(0, nQ);
+            P.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, '0'); });
+            api.sayAs(api.chars[0].id, api.rnd(L.start));
+            nextQ();
+        }
+        const onClick = e => {
+            const b = e.target.closest('[data-em]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.em;
+            if (a === 'nq') { nQ = +b.dataset.n; api.store.set('nq', nQ); el.querySelectorAll('[data-em=nq]').forEach(x => x.classList.toggle('on', x === b)); }
+            else if (a === 'go') start();
+            else if (a === 'guess') userGuess();
+            else if (a === 'hint') { if (Q && !Q.done) { Q.hinted.me = 1; showHint(); b.disabled = true; } }
+            else if (a === 'skip') { if (Q && !Q.done && !busy) { log(api.me, '跳过', false); nextTurn(); } }
+            else if (a === 'next') { qi++; nextQ(); }
+            else if (a === 'end') finish();
+        };
+        const onKey = e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-in]')) { e.preventDefault(); userGuess(); } };
+        el.addEventListener('click', onClick); el.addEventListener('keydown', onKey);
+        menu();
+        return () => { token++; el.removeEventListener('click', onClick); el.removeEventListener('keydown', onKey); };
+    },
+});
+GA.emojiBank = BANK;
+})();
+
+/* ===== 56_bomb.js ===== */
+// 游戏厅 · 数字炸弹：系统在 1–100 里藏一个炸弹数，大家轮流猜，范围越缩越小，猜中炸弹的人输。2–8 人。
+// 角色出数完全本地（范围内随机），不调模型；只有爆炸时让一个角色用模型说一句（失败用内置台词）。
+(function () {
+'use strict';
+if (!window.GA) return;
+const MAX = 100;
+const L = {
+    safe: ['呼，安全。', '还好还好。', '稳住。', '下一个，轮到你了。', '这范围越来越吓人了。'],
+    boomMe: ['哈哈哈，炸了吧！', '我就说这个数危险。', '轰——你输了哦。'],
+    boomSelf: ['啊啊啊怎么是我！', '这不公平……再来！', '我就知道会这样。'],
+    start: ['小心点，别踩雷。', '我才不会是那个倒霉蛋。', '来，看谁先炸。'],
+};
+
+GA.reg({
+    id: 'bomb', name: '数字炸弹', desc: '轮流猜数，猜中炸弹就输', order: 56, group: 'party',
+    icon: '<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5l2-2M17 5l1-1.5M19.5 7.5L21 7M18.5 4.5l.5-1"/>',
+    players: { min: 2, max: 8, note: '1–100 藏一个炸弹，猜中的人输' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        let lo = 1, hi = MAX, bomb = 0, ti = 0, order = [], hist = [], token = 0, busy = false, entry = '', over = false;
+        const who = p => p.kind === 'user' ? '你' : p.name;
+
+        function menu() {
+            token++;
+            const rec = api.store.get('rec', { n: 0, boom: 0 });
+            el.innerHTML = `<div class="mg-menu">
+  <div class="mg-prev bm-prev"><span>1</span><i></i><span>100</span></div>
+  <div class="mg-mt">数字炸弹</div>
+  <div class="mg-ms">1–100 里藏着一个炸弹数<br>轮流猜一个数，范围不断缩小，猜中的人就炸了</div>
+  <button type="button" class="ga-btn mg-go" data-bm="go" style="margin-top:28px">开始</button>
+  <div class="mg-rec">${rec.n ? `已玩 ${rec.n} 局 · 你被炸 ${rec.boom} 次` : `${P.length} 人参加`}</div>
+</div>`;
+            api.turnP(null);
+        }
+        function frame() {
+            el.innerHTML = `<div class="mg-wrap"><div class="mg-top"><div class="mg-tl"><b>数字炸弹</b><span data-cnt></span></div><button type="button" class="mg-end" data-bm="end">结束</button></div>
+  <div class="bm-stage" data-stage>
+    <div class="bm-range"><b data-lo>${lo}</b><span>—</span><b data-hi>${hi}</b></div>
+    <div class="bm-sub" data-left></div>
+    <div class="bm-bar"><i data-seg></i><u data-marks></u></div>
+  </div>
+  <div class="mg-card" data-card></div>
+  <div class="mg-chips bm-hist" data-hist></div></div>`;
+            draw();
+        }
+        function draw() {
+            const s = (x, v) => { const n = el.querySelector(x); if (n) n.textContent = v; };
+            s('[data-lo]', lo); s('[data-hi]', hi);
+            s('[data-left]', over ? '' : `还剩 ${hi - lo + 1} 个数`);
+            s('[data-cnt]', `已猜 ${hist.length} 次`);
+            const seg = el.querySelector('[data-seg]');
+            if (seg) { seg.style.left = ((lo - 1) / MAX * 100) + '%'; seg.style.width = ((hi - lo + 1) / MAX * 100) + '%'; }
+            const mk = el.querySelector('[data-marks]');
+            if (mk) mk.innerHTML = hist.map(h => `<em class="${h.v === bomb ? 'boom' : ''}" style="left:${(h.v - .5) / MAX * 100}%"></em>`).join('');
+            const hs = el.querySelector('[data-hist]');
+            if (hs) hs.innerHTML = hist.map(h => `<span class="mg-chip${h.v === bomb ? ' ok' : ''}">${esc(h.n)} ${h.v}</span>`).join('');
+        }
+        const card = () => el.querySelector('[data-card]');
+        function setCard(h) { const c = card(); if (c) { c.innerHTML = h; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); } }
+        function keypad() {
+            return `<div class="bm-disp${entry ? '' : ' empty'}" data-disp>${entry || `${lo}–${hi}`}</div>
+  <div class="bm-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-bm="k" data-k="${n}">${n}</button>`).join('')}<button type="button" data-bm="k" data-k="c">清除</button><button type="button" data-bm="k" data-k="0">0</button><button type="button" data-bm="k" data-k="b">⌫</button></div>
+  <button type="button" class="ga-btn" data-bm="ok">就猜这个</button>`;
+        }
+        function nextTurn() {
+            if (over) return;
+            const p = order[ti % order.length];
+            api.turnP(p.id);
+            if (lo === hi) { // 只剩炸弹本身，逃不掉
+                setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))}</b></div><div class="mg-big">只剩 ${lo} 了……</div><div class="mg-sub">无路可退</div>`);
+                setTimeout(() => { if (api.alive() && !over) guess(p, lo); }, 900);
+                return;
+            }
+            if (p.kind === 'user') { entry = ''; setCard(`<div class="mg-who">${api.avatarP('me')}<b>轮到你</b></div>${keypad()}`); }
+            else charTurn(p);
+        }
+        async function charTurn(p) {
+            busy = true;
+            const my = ++token;
+            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(p.name)} 在选数……</b></div><div><span class="ga-dots"><i></i><i></i><i></i></span></div>`);
+            await api.sleep(700 + Math.random() * 500);
+            if (!api.alive() || my !== token || over) return;
+            const v = lo + Math.floor(Math.random() * (hi - lo + 1));
+            busy = false;
+            guess(p, v);
+        }
+        function guess(p, v) {
+            if (over) return;
+            hist.push({ id: p.id, n: who(p), v });
+            api.subP(p.id, `猜 ${v}`);
+            if (v === bomb) return explode(p);
+            if (v < bomb) lo = v + 1; else hi = v - 1;
+            draw();
+            const st = el.querySelector('[data-stage]'); if (st) { st.classList.remove('tick'); void st.offsetWidth; st.classList.add('tick'); }
+            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 猜了 ${v}</b></div><div class="mg-big">安全</div><div class="mg-sub">炸弹${v < bomb ? '比它大' : '比它小'} · 新范围 ${lo}–${hi}</div>`);
+            if (p.kind === 'char' && Math.random() < 0.3) api.sayAs(p.id, api.rnd(L.safe));
+            ti++;
+            const my = token;
+            setTimeout(() => { if (api.alive() && my === token && !over) nextTurn(); }, p.kind === 'user' ? 800 : 1000);
+        }
+        async function explode(p) {
+            over = true; busy = false; token++;
+            const my = token;
+            api.turnP(null); api.outP(p.id, true); api.subP(p.id, '炸了');
+            draw();
+            const st = el.querySelector('[data-stage]'); if (st) st.classList.add('boom');
+            const r = el.querySelector('.bm-range'); if (r) r.innerHTML = `<b class="bm-bomb">${bomb}</b>`;
+            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 猜了 ${bomb}</b></div><div class="bm-boom">BOOM</div><div class="mg-sub">${esc(who(p))} 踩中了炸弹</div>`);
+            const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.n++; if (p.kind === 'user') rec.boom++; api.store.set('rec', rec);
+            // 爆炸时的一句话：炸的是角色就让 TA 自己说，炸的是你就让一个角色笑你
+            const sp = p.kind === 'char' ? p : api.rnd(api.chars);
+            api.thinkAs(sp.id);
+            const t = await api.aiAs(sp.id, p.kind === 'char'
+                ? `你们在玩数字炸弹，你刚猜了 ${bomb}，正好踩中炸弹，你输了。用你的口吻说一句反应，20 字内。`
+                : `你们在玩数字炸弹，${api.me.name} 刚猜了 ${bomb}，踩中炸弹输了。用你的口吻说一句反应（幸灾乐祸或安慰都行），20 字内。`, { maxTokens: 80, quiet: true });
+            if (!api.alive() || my !== token) return;
+            api.sayAs(sp.id, t || api.rnd(p.kind === 'char' ? L.boomSelf : L.boomMe));
+            await api.sleep(1300);
+            if (!api.alive() || my !== token) return;
+            result(p);
+        }
+        function result(loser) {
+            const winners = loser ? P.filter(x => x.id !== loser.id).map(x => x.id) : [];
+            const o = { winners, title: !loser ? '没人踩雷' : loser.kind === 'user' ? '你被炸了' : `${loser.name} 被炸了`,
+                sub: loser ? `炸弹是 ${bomb} · 一共猜了 ${hist.length} 次` : `炸弹是 ${bomb}`,
+                ranking: P.slice().sort((a, b) => (a === loser) - (b === loser)).map(x => ({ id: x.id, text: x === loser ? `踩中 ${bomb}` : '安全' })),
+                again: start, againText: '再来一局' };
+            if (!api.multi) o.win = loser ? loser.kind !== 'user' : null;
+            api.result(o);
+        }
+        function start() {
+            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; busy = false; over = false; token++;
+            order = P.slice(); const s = Math.floor(Math.random() * P.length); for (let i = 0; i < s; i++) order.push(order.shift()); ti = 0;
+            P.forEach(p => { api.subP(p.id, ''); api.outP(p.id, false); api.infoP(p.id, ''); });
+            frame();
+            api.sayAs(api.chars[0].id, api.rnd(L.start));
+            nextTurn();
+        }
+        function key(k) {
+            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy) return;
+            if (k === 'c') entry = ''; else if (k === 'b') entry = entry.slice(0, -1); else if (entry.length < 3) entry = (entry + k).replace(/^0+/, '');
+            const d = el.querySelector('[data-disp]'); if (d) { d.textContent = entry || `${lo}–${hi}`; d.classList.toggle('empty', !entry); }
+        }
+        function ok() {
+            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy) return;
+            const v = parseInt(entry, 10);
+            if (!(v >= lo && v <= hi)) { api.toast(`请输入 ${lo}–${hi} 之间的数`); return; }
+            entry = ''; guess(p, v);
+        }
+        const onClick = e => {
+            const b = e.target.closest('[data-bm]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.bm;
+            if (a === 'go') start();
+            else if (a === 'k') key(b.dataset.k);
+            else if (a === 'ok') ok();
+            else if (a === 'end') { if (!over) { over = true; token++; result(null); } }
+        };
+        const onKey = e => {
+            if (!el.querySelector('[data-disp]') || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
+            if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('b'); else if (e.key === 'Enter') ok();
+        };
+        el.addEventListener('click', onClick); document.addEventListener('keydown', onKey);
+        menu();
+        GA._bombPeek = () => ({ lo, hi, bomb, over });
+        return () => { token++; over = true; el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
     },
 });
 })();
