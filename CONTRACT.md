@@ -74,3 +74,62 @@ GA.reg({
 - 操作按钮放在舞台下方，大而好按（高 44px 左右），说明文字尽量少；首次规则说明收成一行或一个「规则」小按钮，别占半屏。
 - 开始页（选模式/难度）也要像游戏菜单：大标题 + 舞台预览插画/大按钮，不要像设置表单。
 - 300px 小窗也要能玩；全屏桌面也要好看。
+
+---
+# v1.2（珍珠白 · 银灰轻立体 · 多人）
+
+外壳 `src/00_core.js/css` 已改好，**游戏文件不要改外壳**。截图：`tests/shots/v12-*.png`；外壳测试：`tests/t_v12_core.py`（里面有一个假的多人游戏 `zz_dummy`，可以照抄）。
+
+## 视觉
+白 / 珍珠白底（`--ga-page:#f3f4f6`），银灰细边、柔和阴影、磨砂玻璃卡片（`.ga-card`），圆角 14–20px，轻动画。**不要**彩虹渐变、霓虹蓝、emoji、廉价大厅风。只允许同色系极浅明暗过渡。主按钮 `.ga-btn` 石墨色，次按钮 `.ga-btn.ghost` 珍珠白，小按钮 `.ga-btn.sm`。舞台/桌面底色用 `var(--ga-tint)`（现在统一是银灰 `#e9eaee`，可在 reg 里写 `tint` 覆盖）。300px 小窗 ~ 全屏都要好看。
+
+## 注册新字段
+```js
+GA.reg({ id:'spy', name:'谁是卧底', desc:'一句话', order:50,
+  players:{ min:3, max:8, note:'可选：阵容页底部提示' }, // 写了就会在开局前出现「玩家」页
+  group:'party',        // party 多人派对 | board 棋盘对弈 | cards 牌桌 | words 推理·文字 | brain 益智拼搭 | fun 小玩意（下面这些 id 已有默认分组）
+  badge:'3–8人',        // 可选，默认由 players 生成；没写 players 显示「2人」
+  iconImg:'spy.webp',   // 可选；以下 id 已内置图标，不用写：werewolf gomoku ludo ddz uno soup idiom puzzle tangram spy tacit connect4
+  setup:false,          // 可选：有 players 但不要阵容页（直接用上次阵容/当前角色）
+  mount(el, api){ ... } });
+```
+图标在 `assets/icons/<id>.webp`（256px）和 `<id>@128.webp`，路径由 import.meta.url 自动算，加载失败自动换回原 svg 插画。
+
+## 文件编号（新游戏）
+`40_connect4`、`41_puzzle`、`42_tangram`、`50_spy`、`51_tacit`、`52_werewolf`；升级 `20_soup`、`23b_idiom`。CSS 仍以 `#ga_root .ga-g-<id>` 开头。
+
+## 多人 API（旧的 api.turn('ta'|'me') / say / sub / info / result({win}) 全部照旧能用）
+- `api.players`：`[{id, kind:'user'|'char', name, avatar, persona, idx, key}]`。你永远是 `id:'me'`（idx 0），角色依次是 `'c1','c2',…`。`api.me`、`api.chars`、`api.multi`（角色 ≥2 时为 true）、`api.player(id)`。
+- 座位：一对一时和 v1.1 一样（c1 就是 'ta'）。多人时上面是一排角色小座位 + 共用台词气泡（尖角指向说话的人），下面是你的座位。
+  - `api.turnP(id|null)` 轮到谁；`api.subP(id, '已投票')` 名字下小字；`api.infoP(id, '3')` 头像角标（短！）；`api.outP(id, true)` 出局变灰。
+  - `api.sayAs(id, text)`、`api.thinkAs(id)`、`api.hideSay()`。
+  - `api.avatarP(id, cls)` 头像 HTML。
+- AI：`api.aiAs(id, task, {ctx, maxTokens})` / `api.aiJSONAs(id, task, fallback, opts)`。系统提示自动带这个角色的人设（截短）和「你在和谁一起玩什么」；`ctx` 写当前局面（只写这个角色该知道的！别把别人的底牌塞进去）。失败返回 `''` / fallback，**必须有内置兜底**。多人游戏里 `api.ai` 等于 `aiAs('c1')`。别每个角色每步都调 AI：关键时刻挑 1–2 个人说话即可。
+- 秘密：`api.secretFor(id, html, {title, hint, autoHide})`。对 `'me'` 返回一张「点一下翻开」的卡片元素（自己 append 到想放的位置）；对角色返回 null，只存在 JS 里（`api.secret(id)` 取回），永不渲染。
+- 结算：`api.result({ winners:['me','c2'], ranking:[{id, text:'10 分'}], title, sub, html, again, againText })`。多人时显示所有人头像（赢家带银冠）+ 排名；有 players 的游戏结算卡多一个「换人」按钮。一对一仍可用 `{win:true|false|null}`。
+- `api.setup()` 回到阵容页。阵容（面具 + 角色）按游戏记在 store（`_lineup`），「再来一局」沿用阵容。
+- 阵容页：你的座位可「换面具」（列出酒馆所有 persona；默认只在本游戏用，可勾选同时切换酒馆当前面具）；角色可邀请（搜索酒馆角色列表）、换人、移出。
+
+## 最小例子
+```js
+(function(){ if(!window.GA) return;
+GA.reg({ id:'spy', name:'谁是卧底', desc:'找出拿着不同词的人', players:{min:3,max:8}, order:50,
+  mount(el, api){
+    el.innerHTML = '<div class="ga-card sp-stage"></div><div class="ga-actions"><button class="ga-btn" data-a="next">下一位发言</button></div>';
+    el.querySelector('.sp-stage').appendChild(api.secretFor('me', '你的词：<b>月亮</b>', {title:'你的词'}));
+    api.chars.forEach(p => api.secretFor(p.id, '太阳'));
+    let i = 0;
+    el.addEventListener('click', async e => {
+      if (!e.target.closest('[data-a=next]')) return;
+      const p = api.chars[i++ % api.chars.length];
+      api.turnP(p.id); api.thinkAs(p.id);
+      const t = await api.aiAs(p.id, '用一句话描述你的词但别直接说出来，15字内', { ctx: '你的词是「' + api.secret(p.id) + '」' });
+      if (!api.alive()) return;
+      api.sayAs(p.id, t || '这个东西挺常见的。'); api.subP(p.id, '已发言');
+      if (i >= 6) api.result({ winners:['me'], ranking: api.players.map(x => ({ id:x.id, text:'' })) });
+    });
+  } });
+})();
+```
+## 测试
+同 v1.1；外壳装好后 index.js 由 ST 以 module 加载。中文字体若缺：`~/.fonts` 放 NotoSansSC 后 `fc-cache -f`。playwright 浏览器缺就 `~/.local/bin/playwright install chromium-headless-shell`。测试多人：`delete SillyTavern.getContext().extensionSettings.stArcade.data.<id>` 清阵容，再点 `[data-su=add]` 邀请、`[data-su=go]` 开始。本地酒馆有 4 个角色可用。

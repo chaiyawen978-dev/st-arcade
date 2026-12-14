@@ -3,7 +3,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.0.0';
+const VERSION = '1.2.0-dev';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -43,6 +43,80 @@ const ART = {
     mini: ['#ebe6e1', `<g transform="translate(30 22)"><circle cx="10" cy="14" r="11" fill="#fff" stroke="#ddd"/><path d="M5 15h10M10 8v12" stroke="${K}" stroke-width="1.6"/></g><g transform="translate(52 20)"><circle cx="9" cy="16" r="10" fill="#d2b06b"/><text x="5" y="20" font-size="10" fill="#fff">¥</text></g><g transform="translate(74 24) rotate(-10)"><rect width="20" height="20" rx="5" fill="${K}"/><circle cx="6" cy="6" r="1.8" fill="#fff"/><circle cx="14" cy="14" r="1.8" fill="#fff"/><circle cx="10" cy="10" r="1.8" fill="#fff"/></g>`],
 };
 
+/* ---------------- v1.2：图标图片 / 分组 / 人数 ---------------- */
+// 扩展目录：ST 以 <script type="module"> 加载 index.js，用 import.meta.url 算真实目录（不写死文件夹名），再按候选逐个探测
+const assetBases = () => {
+    const out = [];
+    try { out.push(new URL('.', import.meta.url).href.replace(/\/$/, '')); } catch (e) { /* ignore */ }
+    try { throw new Error(); } catch (e) {
+        const m = String(e.stack || '').match(/((?:https?|file):\/\/[^\s()]+?)\/index\.js/);
+        if (m) out.push(m[1]);
+    }
+    for (const x of document.querySelectorAll('script[src*="third-party"]')) {
+        if (/\/index\.js/.test(x.src) && /arcade|游戏厅/i.test(decodeURIComponent(x.src))) out.push(x.src.replace(/\/index\.js.*$/, ''));
+    }
+    out.push(location.origin + '/scripts/extensions/third-party/st-arcade');
+    return [...new Set(out.filter(b => b && !/\/src$/.test(b)))];
+};
+let ASSET_BASE = assetBases()[0] || '';
+let assetOk = null; // null=探测中 true/false
+function probeAssets() {
+    const list = assetBases(); let i = 0;
+    const next = () => {
+        if (i >= list.length) { assetOk = false; console.warn('[游戏厅] 找不到图标目录', list); if (root && view === 'home') renderHome(); return; }
+        const b = list[i++], img = new Image();
+        img.onload = () => { const ch = ASSET_BASE !== b || assetOk !== true; ASSET_BASE = b; assetOk = true; if (ch && root && view === 'home') renderHome(); };
+        img.onerror = next;
+        img.src = `${b}/assets/icons/gomoku@128.webp`;
+    };
+    next();
+}
+// 内置图标（按游戏 id 预先登记；新游戏只要 id 对上就自动用图）
+const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp' };
+const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭'], ['fun', '小玩意']];
+const META = {
+    werewolf: ['party'], spy: ['party'], tacit: ['party'],
+    gomoku: ['board'], connect4: ['board'], ludo: ['board'],
+    ddz: ['cards'], uno: ['cards'],
+    soup: ['words'], room: ['words'], idiom: ['words'], draw: ['words'],
+    puzzle: ['brain'], tangram: ['brain'],
+    tarot: ['fun'], fortune: ['fun'], claw: ['fun'], mini: ['fun'],
+};
+function iconFile(g) { return g.iconImg || ICON_IMG[g.id] || ''; }
+function iconSrc(g, small) {
+    const f = iconFile(g); if (!f) return '';
+    if (/^(https?:|data:|blob:|\/)/.test(f)) return f;
+    const n = small && ICON_IMG[g.id] === f ? f.replace(/\.webp$/, '@128.webp') : f;
+    return `${ASSET_BASE}/assets/icons/${n}`;
+}
+function badgeOf(g) {
+    if (g.badge) return g.badge;
+    const p = g.players;
+    if (p && p.min) return p.max && p.max !== p.min ? `${p.min}–${p.max}人` : `${p.min}人`;
+    return '2人';
+}
+function groupOf(g) { return g.group || (META[g.id] && META[g.id][0]) || 'fun'; }
+/* 图标 HTML：有图用图（加载失败自动换回原来的 svg 插画），没图用原插画 */
+function artHtml(g) {
+    const a = ART[g.id];
+    return a ? `<span class="ga-art" style="background:${a[0]}"><svg viewBox="0 0 120 72" class="ga-artsvg" style="fill:initial;stroke:none">${a[1]}</svg></span>`
+        : `<span class="ga-art ga-art-ic">${svg(g.icon || IC.pad)}</span>`;
+}
+function iconHtml(g, cls = '') {
+    const src = assetOk === false ? '' : iconSrc(g);
+    if (!src) return `<span class="ga-ico ${cls} noimg">${artHtml(g)}</span>`;
+    const s1 = iconSrc(g, true);
+    return `<span class="ga-ico ${cls}"><img class="ga-icoimg" data-gid="${esc(g.id)}" src="${esc(s1)}" srcset="${esc(s1)} 1x, ${esc(src)} 2x" alt="" draggable="false" decoding="async"></span>`;
+}
+function onImgErr(e) {
+    const t = e.target;
+    if (!t || t.tagName !== 'IMG' || !t.classList.contains('ga-icoimg')) return;
+    const g = GAMES.find(x => x.id === t.dataset.gid); const box = t.parentNode;
+    if (!g || !box) return;
+    if (!t.dataset.retry && t.srcset) { t.dataset.retry = '1'; t.removeAttribute('srcset'); t.src = iconSrc(g); return; }
+    box.classList.add('noimg'); box.innerHTML = artHtml(g);
+}
+
 /* ---------------- 设置 ---------------- */
 function S() {
     const all = ctx().extensionSettings;
@@ -60,8 +134,18 @@ function S() {
 }
 const save = () => { try { ctx().saveSettingsDebounced(); } catch (e) { /* ignore */ } };
 
-/* ---------------- 角色 ---------------- */
-function curChar() {
+/* ---------------- 角色 / 面具 ---------------- */
+const clipT = (t, n, cname, uname) => { t = String(t || '').replace(/\{\{char\}\}/gi, cname || 'TA').replace(/\{\{user\}\}/gi, uname || '你').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+const charThumb = av => av && av !== 'none' ? `/thumbnail?type=avatar&file=${encodeURIComponent(av)}` : '';
+/* 把酒馆角色对象变成游戏用的样子；long=true 用于一对一（人设给长一点） */
+function charInfo(ch, long = true) {
+    if (!ch) return null;
+    const un = ctx().name1 || '你';
+    const d = long ? 1600 : 700, q = long ? 400 : 200;
+    const persona = [clipT(ch.description || ch.data?.description, d, ch.name, un), clipT(ch.personality || ch.data?.personality, q, ch.name, un)].filter(Boolean).join('\n');
+    return { id: ch.avatar, key: ch.avatar, name: ch.name || 'TA', avatar: charThumb(ch.avatar), persona };
+}
+function realChar() {
     const c = ctx();
     let ch = null;
     if (c.characterId !== undefined && c.characterId !== null && c.characters) ch = c.characters[c.characterId];
@@ -70,24 +154,37 @@ function curChar() {
         const av = g && g.members && g.members[0];
         if (av) ch = c.characters.find(x => x.avatar === av);
     }
-    if (!ch) return null;
-    const avatar = ch.avatar && ch.avatar !== 'none' ? `/thumbnail?type=avatar&file=${encodeURIComponent(ch.avatar)}` : '';
-    const clip = (t, n) => { t = String(t || '').replace(/\{\{char\}\}/gi, ch.name).replace(/\{\{user\}\}/gi, c.name1 || '你').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
-    const persona = [clip(ch.description || ch.data?.description, 1600), clip(ch.personality || ch.data?.personality, 400)].filter(Boolean).join('\n');
-    return { id: ch.avatar, name: ch.name || 'TA', avatar, persona };
+    return ch || null;
+}
+function curChar() {
+    if (G && G.chars && G.chars[0]) { const p = G.chars[0]; return { id: p.key, name: p.name, avatar: p.avatar, persona: p.persona }; }
+    return charInfo(realChar());
 }
 let personaMod = null;
 import('/scripts/personas.js').then(m => { personaMod = m; }).catch(() => { /* ignore */ });
-function curUser() {
+const pu = () => { try { return ctx().powerUserSettings || {}; } catch (e) { return {}; } };
+function curPersonaId() { return (personaMod && personaMod.user_avatar) || ''; }
+function personaInfo(id) {
+    const P = pu();
+    const name = (P.personas && P.personas[id]) || '';
+    const desc = (P.persona_descriptions && P.persona_descriptions[id] && P.persona_descriptions[id].description) || '';
+    return { pid: id, name, avatar: id ? `/thumbnail?type=persona&file=${encodeURIComponent(id)}` : '', persona: clipT(desc, 500, '', name) };
+}
+function listPersonas() { const P = pu().personas || {}; return Object.keys(P).map(id => personaInfo(id)).filter(x => x.name); }
+function realUser() {
     let avatar = '';
-    const f = personaMod && personaMod.user_avatar;
+    const f = curPersonaId();
     if (f) avatar = `/thumbnail?type=persona&file=${encodeURIComponent(f)}`;
     else {
         const img = document.querySelector('#chat .mes[is_user="true"] .avatar img');
         if (img && img.getAttribute('src')) avatar = img.getAttribute('src');
     }
-    return { name: ctx().name1 || '你', avatar };
+    const pi = f ? personaInfo(f) : null;
+    return { name: ctx().name1 || '你', avatar, persona: pi ? pi.persona : '', pid: f };
 }
+/* 游戏进行中（有阵容时）用游戏里选的面具 */
+function curUser() { return G && G.me ? { name: G.me.name, avatar: G.me.avatar, persona: G.me.persona } : realUser(); }
+let G = null; // 当前游戏的阵容 { players, me, chars, multi }
 
 /* ---------------- AI ---------------- */
 function cleanAI(t) {
@@ -96,15 +193,28 @@ function cleanAI(t) {
     return t.trim();
 }
 function sysPrompt(gameName) {
+    if (G && G.multi && G.chars[0]) return sysPromptFor(G.chars[0], gameName);
     const ch = curChar() || { name: 'TA', persona: '' };
     const u = curUser().name;
     return `你是「${ch.name}」，正在和「${u}」一对一玩小游戏「${gameName || '小游戏'}」。\n` +
         (ch.persona ? `【${ch.name}的人设】\n${ch.persona}\n` : '') +
         `要求：始终用${ch.name}本人的口吻和性格说话，称呼对方时用对方的名字或你们之间自然的称呼；说话简短自然，像当面聊天；不要旁白、不要动作描写括号、不要解释规则，除非任务要求。`;
 }
+/* 多人：以某个角色的身份 */
+function sysPromptFor(p, gameName, extra) {
+    const all = (G && G.players) || [];
+    const others = all.filter(x => x.id !== p.id);
+    const me = all.find(x => x.kind === 'user');
+    const n = all.length || 2;
+    const who = others.length ? others.map(x => x.kind === 'user' ? `${x.name}（真人玩家）` : x.name).join('、') : (curUser().name);
+    return `你是「${p.name}」，正在和 ${who} 一起玩小游戏「${gameName || '小游戏'}」（共 ${n} 人${me ? `，${me.name} 是真人，其他人都由各自的角色扮演` : ''}）。\n` +
+        (p.persona ? `【${p.name}的人设】\n${p.persona}\n` : '') +
+        (extra ? `【当前局面】\n${extra}\n` : '') +
+        `要求：始终用${p.name}本人的口吻和性格说话；只代表你自己，不替别人说话；说话简短自然，像当面聊天；不要旁白、不要动作描写括号、不要解释规则，除非任务要求。`;
+}
 async function callAI(task, opt = {}) {
     const s = S();
-    const sys = sysPrompt(opt.game);
+    const sys = opt.sys || sysPrompt(opt.game);
     const max = Math.max(opt.maxTokens || 0, 1200);
     if (GA._mockAI) return cleanAI(await GA._mockAI(task, sys, opt));
     if (s.api.mode === 'custom') {
@@ -125,7 +235,7 @@ async function callAI(task, opt = {}) {
         catch (e) { console.warn('[游戏厅] generateRaw', e); }
     }
     if (!out && typeof c.generateQuietPrompt === 'function') {
-        out = cleanAI(await c.generateQuietPrompt({ quietPrompt: sys + '\n\n【现在】' + task + '\n（只输出' + (curChar()?.name || '角色') + '要说的话本身。）', skipWIAN: true, removeReasoning: true }));
+        out = cleanAI(await c.generateQuietPrompt({ quietPrompt: sys + '\n\n【现在】' + task + '\n（只输出' + (opt.who || curChar()?.name || '角色') + '要说的话本身。）', skipWIAN: true, removeReasoning: true }));
     }
     if (!out) throw new Error('模型没有返回文字');
     return out;
@@ -232,6 +342,7 @@ function shell() {
       <button type="button" class="ga-ib" data-ga="close" aria-label="关闭">${svg(IC.close)}</button>
     </div>
     <div class="ga-seat ga-seat-ta" hidden><i class="ga-av"></i><div class="ga-sm"><div class="ga-sn"><b></b><em class="ga-ssub"></em><span class="ga-sinfo"></span></div><div class="ga-sbub"></div></div></div>
+    <div class="ga-pseats" hidden><div class="ga-prow"></div><div class="ga-pbub empty"><div class="ga-pbin"><b class="ga-pbn"></b><span class="ga-pbt"></span></div></div></div>
     <div class="ga-toasts"></div>
     <div class="ga-body"></div>
     <div class="ga-seat ga-seat-me" hidden><i class="ga-av"></i><div class="ga-sm"><div class="ga-sn"><b></b><em class="ga-ssub"></em><span class="ga-sinfo"></span></div></div></div>
@@ -245,6 +356,7 @@ function open() {
     root = shell();
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
+    root.addEventListener('error', onImgErr, true);
     bindDrag();
     if (S().win.mode === 'mini') S().win.mode = 'float';
     applyMode();
@@ -264,7 +376,7 @@ function onClick(e) {
     else if (a === 'full') setMode(S().win.mode === 'full' ? 'float' : 'full');
     else if (a === 'back') { if (view === 'home') return; renderHome(); }
     else if (a === 'set') renderSettings();
-    else if (a === 'game') startGame(b.dataset.id);
+    else if (a === 'game') openGame(b.dataset.id);
 }
 let dragEnd = 0;
 function bindDrag() {
@@ -318,12 +430,12 @@ function body() { return root.querySelector('.ga-body'); }
 function setView(v) { view = v; root.classList.toggle('at-home', v === 'home'); }
 function stopGame() {
     if (cleanup) { try { cleanup(); } catch (e) { console.warn(e); } }
-    cleanup = null; curGame = null;
+    cleanup = null; curGame = null; G = null;
     closeSheet();
-    if (root) { showSeats(false); root.classList.remove('no-me'); }
+    if (root) { showSeats(false); root.classList.remove('no-me', 'multi'); const bd = root.querySelector('.ga-body'); if (bd) bd.onclick = null; }
 }
 function avatarHtml(ch, cls = '') {
-    if (ch === 'user') ch = curUser();
+    if (ch === 'user' || ch === 'me') ch = curUser();
     return `<i class="ga-av ${cls}">${ch && ch.avatar ? `<img src="${esc(ch.avatar)}" alt="">` : `<span>${esc((ch?.name || '?').slice(0, 1))}</span>`}</i>`;
 }
 function renderHome() {
@@ -332,15 +444,25 @@ function renderHome() {
     const ch = curChar(), u = curUser();
     const b = body();
     b.scrollTop = 0;
-    const rec = id => { const d = S().data[id]; const r = d && (d.rec || d.stats); return r && typeof r.w === 'number' ? `${r.w} 胜` : ''; };
+    const rec = id => { const d = S().data[id]; const r = d && (d.rec || d.stats); return r && typeof r.w === 'number' && r.w > 0 ? `${r.w} 胜` : ''; };
+    let k = 0;
+    const tile = g => {
+        const can = !!ch || !!g.players;
+        return `<button type="button" class="ga-tile" data-ga="game" data-id="${esc(g.id)}" style="--i:${k++}"${can ? '' : ' disabled'}>
+    ${iconHtml(g)}
+    <span class="ga-tm"><b class="ga-tn">${esc(g.name)}</b><span class="ga-td">${esc(g.desc || '')}</span>
+    <span class="ga-tb"><i class="ga-badge">${esc(badgeOf(g))}</i>${rec(g.id) ? `<em>${esc(rec(g.id))}</em>` : ''}</span></span></button>`;
+    };
+    const groups = GROUPS.map(([gid, gname]) => [gname, GAMES.filter(g => groupOf(g) === gid)]).filter(x => x[1].length);
+    const known = new Set(GROUPS.map(x => x[0]));
+    const rest = GAMES.filter(g => !known.has(groupOf(g)));
+    if (rest.length) groups.push(['更多', rest]);
     b.innerHTML = `<div class="ga-home">
   <div class="ga-who">
     <div class="ga-pair">${avatarHtml(u)}${avatarHtml(ch || { name: '?' })}</div>
-    <div class="ga-whot"><b>${ch ? `${esc(u.name)} 和 ${esc(ch.name)}` : '还没有角色'}</b><span>${ch ? '今天玩点什么？' : '先打开一个角色的聊天'}</span></div>
+    <div class="ga-whot"><b>${ch ? `${esc(u.name)} 和 ${esc(ch.name)}` : esc(u.name)}</b><span>${ch ? '今天玩点什么？' : '多人游戏可以直接邀请角色'}</span></div>
   </div>
-  <div class="ga-grid">${GAMES.map(g => { const a = ART[g.id]; const tint = (a && a[0]) || g.tint || '#eceae4'; return `<button type="button" class="ga-tile" data-ga="game" data-id="${esc(g.id)}"${ch ? '' : ' disabled'}>
-    <span class="ga-art" style="background:${tint}">${a ? `<svg viewBox="0 0 120 72" class="ga-artsvg" style="fill:initial;stroke:none">${a[1]}</svg>` : svg(g.icon || IC.pad)}</span>
-    <span class="ga-tn"><b>${esc(g.name)}</b><em>${esc(rec(g.id))}</em></span><span class="ga-td">${esc(g.desc || '')}</span></button>`; }).join('')}</div>
+  ${groups.map(([gname, list]) => `<section class="ga-gp"><h3 class="ga-gph"><span>${esc(gname)}</span><i>${list.length}</i></h3><div class="ga-grid">${list.map(tile).join('')}</div></section>`).join('')}
 </div>`;
 }
 function renderSettings() {
@@ -380,14 +502,15 @@ function renderSettings() {
     };
     if (a.models.length) listModels(a.models);
     const res = (t, ok) => { const r = b.querySelector('[data-res]'); r.textContent = t; r.className = 'ga-res ' + (ok ? 'ok' : ok === false ? 'bad' : ''); };
-    b.addEventListener('input', e => {
+    const B = b.firstElementChild;
+    B.addEventListener('input', e => {
         const k = e.target.dataset.k; if (!k) return;
         const api = S().api;
         if (k === 'temp') { api.temp = parseFloat(e.target.value); b.querySelector('[data-tv]').textContent = api.temp.toFixed(2); }
         else api[k] = e.target.value.trim();
         save();
     });
-    b.addEventListener('click', async e => {
+    B.addEventListener('click', async e => {
         const m = e.target.closest('[data-m]');
         if (m) { S().api.mode = m.dataset.m; save(); sync(); res(''); return; }
         const md = e.target.closest('[data-model]');
@@ -407,13 +530,17 @@ function renderSettings() {
     });
 }
 
-/* 座位：上面是 TA（会说话），下面是你 */
+/* ================= 座位 =================
+   一对一（≤1 个角色）：上面 TA 座位 + 下面你的座位（v1.1 一样）
+   多人（≥2 个角色）：上面一排角色小座位 + 共用台词气泡（带小尖角指向说话的人），下面仍是你的座位 */
 function seat(who) { return root && root.querySelector(who === 'me' ? '.ga-seat-me' : '.ga-seat-ta'); }
+function pchip(pid) { return root && root.querySelector(`.ga-pc[data-pid="${CSS.escape(String(pid))}"]`); }
 function showSeats(on) {
+    const multi = !!(on && G && G.multi);
     for (const w of ['ta', 'me']) {
         const x = seat(w); if (!x) continue;
-        x.hidden = !on;
-        if (!on) continue;
+        x.hidden = !on || (w === 'ta' && multi);
+        if (x.hidden) continue;
         const p = w === 'me' ? curUser() : curChar();
         x.querySelector('.ga-av').outerHTML = avatarHtml(p || { name: '?' });
         x.querySelector('.ga-sn b').textContent = p ? p.name : '';
@@ -423,80 +550,302 @@ function showSeats(on) {
     }
     const bub = seat('ta')?.querySelector('.ga-sbub');
     if (bub) { bub.textContent = ''; bub.classList.add('empty'); }
+    const ps = root && root.querySelector('.ga-pseats');
+    if (ps) {
+        ps.hidden = !multi;
+        const row = ps.querySelector('.ga-prow');
+        row.innerHTML = multi ? G.chars.map(p => `<div class="ga-pc" data-pid="${esc(p.id)}">${avatarHtml(p)}<b>${esc(p.name)}</b><em class="ga-psub"></em><span class="ga-pinfo"></span></div>`).join('') : '';
+        row.classList.toggle('many', multi && G.chars.length > 4);
+        hidePBub();
+    }
+}
+function hidePBub() { const pb = root?.querySelector('.ga-pbub'); if (pb) { pb.classList.add('empty'); pb.classList.remove('pop'); root.querySelectorAll('.ga-pc.talk').forEach(x => x.classList.remove('talk')); } }
+function pBubble(p, text) {
+    const ps = root?.querySelector('.ga-pseats'); if (!ps || ps.hidden) return false;
+    const pb = ps.querySelector('.ga-pbub');
+    root.querySelectorAll('.ga-pc.talk').forEach(x => x.classList.remove('talk'));
+    const chip = pchip(p.id);
+    if (chip) {
+        chip.classList.add('talk');
+        try { chip.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+        const r = chip.getBoundingClientRect(), r0 = ps.getBoundingClientRect();
+        pb.style.setProperty('--cx', clamp(r.left + r.width / 2 - r0.left, 22, r0.width - 22) + 'px');
+        pb.classList.remove('nocaret');
+    } else pb.classList.add('nocaret');
+    pb.querySelector('.ga-pbn').textContent = p.name;
+    const t = pb.querySelector('.ga-pbt');
+    pb.classList.remove('pop', 'empty'); void pb.offsetWidth;
+    if (text == null) t.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>';
+    else { t.textContent = String(text); pb.classList.add('pop'); }
+    return true;
 }
 function say(text) {
+    if (G && G.multi && G.chars[0]) { pBubble(G.chars[0], text); return; }
     const x = seat('ta'); if (!x) return;
     const bub = x.querySelector('.ga-sbub');
     bub.classList.remove('pop', 'empty'); void bub.offsetWidth;
     if (text == null) bub.innerHTML = '<span class="ga-dots"><i></i><i></i><i></i></span>';
     else { bub.textContent = String(text); bub.classList.add('pop'); }
 }
-function hideSay() { const bub = seat('ta')?.querySelector('.ga-sbub'); if (bub) { bub.textContent = ''; bub.classList.add('empty'); } }
-function setTurn(w) { for (const k of ['ta', 'me']) seat(k)?.classList.toggle('turn', w === k); }
-function setSub(w, t) { const x = seat(w)?.querySelector('.ga-ssub'); if (x) x.textContent = t || ''; }
-function setInfo(w, h) { const x = seat(w)?.querySelector('.ga-sinfo'); if (x) x.innerHTML = h || ''; }
-function closeSheet() { const sh = root?.querySelector('.ga-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } }
-/* 结算卡：result({ win: true|false|null, title, sub, html, again: fn, againText }) */
+function hideSay() { const bub = seat('ta')?.querySelector('.ga-sbub'); if (bub) { bub.textContent = ''; bub.classList.add('empty'); } hidePBub(); }
+const firstCharId = () => (G && G.chars[0] ? G.chars[0].id : 'c1');
+/* 'ta' / 'me' 和玩家 id 互换（一对一时 c1 就是 ta） */
+function seatKey(pid) { if (pid === 'me' || pid === 'ta') return pid; if (G && G.me && pid === G.me.id) return 'me'; return pid === firstCharId() && !(G && G.multi) ? 'ta' : null; }
+function setTurn(w) {
+    if (w === 'ta' && G && G.multi) w = firstCharId();
+    const k = w == null ? null : seatKey(w);
+    for (const s2 of ['ta', 'me']) seat(s2)?.classList.toggle('turn', k === s2);
+    root?.querySelectorAll('.ga-pc').forEach(x => x.classList.toggle('turn', x.dataset.pid === w));
+}
+function setSub(w, t) {
+    if (w === 'ta' && G && G.multi) w = firstCharId();
+    const k = seatKey(w);
+    if (k) { const x = seat(k)?.querySelector('.ga-ssub'); if (x) x.textContent = t || ''; return; }
+    const x = pchip(w)?.querySelector('.ga-psub'); if (x) x.textContent = t || '';
+}
+function setInfo(w, h) {
+    if (w === 'ta' && G && G.multi) w = firstCharId();
+    const k = seatKey(w);
+    if (k) { const x = seat(k)?.querySelector('.ga-sinfo'); if (x) x.innerHTML = h || ''; return; }
+    const x = pchip(w)?.querySelector('.ga-pinfo'); if (x) x.innerHTML = h || '';
+}
+function setOut(w, on) { const k = seatKey(w); (k ? seat(k) : pchip(w))?.classList.toggle('out', !!on); }
+function closeSheet() { const sh = root?.querySelector('.ga-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; sh.classList.remove('pick'); } }
+/* 结算卡：
+   一对一：result({ win: true|false|null, title, sub, html, again, againText })
+   多人：  result({ winners:[玩家id], ranking:[{id, text}], title, sub, html, again, againText }) */
 function showResult(o = {}) {
     const sh = root?.querySelector('.ga-sheet'); if (!sh) return;
-    const w = o.win === true ? 'win' : o.win === false ? 'lose' : 'draw';
-    const title = o.title || (w === 'win' ? '你赢了' : w === 'lose' ? '你输了' : '平局');
+    const P = (G && G.players) || [];
+    const byId = id => P.find(p => p.id === id) || (id === 'me' ? { id: 'me', ...curUser() } : null);
+    let multiLayout = false;
+    if (Array.isArray(o.winners)) {
+        const ws = o.winners.map(x => x === 'ta' ? firstCharId() : x);
+        o = { ...o, winners: ws };
+        if (G && G.multi) multiLayout = true;
+        else if (o.win === undefined) o.win = ws.includes('me') ? true : ws.length ? false : null;
+    }
+    const w = multiLayout ? (o.winners.includes('me') ? 'win' : o.winners.length ? 'lose' : 'draw') : (o.win === true ? 'win' : o.win === false ? 'lose' : 'draw');
+    let title = o.title;
+    if (!title) {
+        if (multiLayout && w === 'lose') title = `${o.winners.map(id => byId(id)?.name || '?').join('、')} 赢了`;
+        else title = w === 'win' ? '你赢了' : w === 'lose' ? '你输了' : '平局';
+    }
+    let vs;
+    if (multiLayout) {
+        const order = [...o.winners, ...P.map(p => p.id).filter(id => !o.winners.includes(id))];
+        vs = `<div class="ga-sh-ps">${order.map(id => { const p = byId(id); if (!p) return ''; const win = o.winners.includes(id); return `<span class="ga-sh-p${win ? ' w' : ''}">${avatarHtml(p, win ? 'big crown' : 'mid')}<b>${esc(p.kind === 'user' || id === 'me' ? '你' : p.name)}</b></span>`; }).join('')}</div>`;
+    } else vs = `<div class="ga-sh-vs">${avatarHtml(curUser(), w === 'win' ? 'big crown' : 'big')}<span class="ga-sh-x">VS</span>${avatarHtml(curChar(), w === 'lose' ? 'big crown' : 'big')}</div>`;
+    const rank = Array.isArray(o.ranking) && o.ranking.length ? `<ol class="ga-sh-rk">${o.ranking.map((r, i) => { const p = byId(r.id); return p ? `<li><span class="ga-rk-n">${i + 1}</span>${avatarHtml(p)}<b>${esc(p.kind === 'user' ? `${p.name}（你）` : p.name)}</b><em>${esc(r.text || '')}</em></li>` : ''; }).join('')}</ol>` : '';
+    const lineupBtn = curGame && curGame.players && curGame.setup !== false ? '<button type="button" class="ga-btn ghost" data-sh="lineup">换人</button>' : '';
     sh.innerHTML = `<div class="ga-sh-in ${w}">
-  <div class="ga-sh-vs">${avatarHtml(curUser(), w === 'win' ? 'big crown' : 'big')}<span class="ga-sh-x">VS</span>${avatarHtml(curChar(), w === 'lose' ? 'big crown' : 'big')}</div>
+  ${vs}
   <div class="ga-sh-t">${esc(title)}</div>
   ${o.sub ? `<div class="ga-sh-s">${esc(o.sub)}</div>` : ''}
+  ${rank}
   ${o.html ? `<div class="ga-sh-h">${o.html}</div>` : ''}
-  <div class="ga-sh-b"><button type="button" class="ga-btn ghost" data-sh="home">回大厅</button>${o.again === false ? '' : `<button type="button" class="ga-btn" data-sh="again">${esc(o.againText || '再来一局')}</button>`}</div>
+  <div class="ga-sh-b"><button type="button" class="ga-btn ghost" data-sh="home">回大厅</button>${lineupBtn}${o.again === false ? '' : `<button type="button" class="ga-btn" data-sh="again">${esc(o.againText || '再来一局')}</button>`}</div>
 </div>`;
     sh.hidden = false;
     sh.onclick = e => {
         const b = e.target.closest('[data-sh]'); if (!b) return;
         closeSheet();
+        const g = curGame;
         if (b.dataset.sh === 'home') renderHome();
+        else if (b.dataset.sh === 'lineup') { if (g) renderSetup(g); }
         else if (typeof o.again === 'function') o.again();
-        else if (curGame) startGame(curGame.id);
+        else if (g) launch(g);
     };
 }
+/* 秘密信息（身份牌、词语……）：只有你能看到屏幕，所以给你的是一张「点一下翻开」的卡；给 AI 的只存在 JS 里，永不渲染 */
+function secretCard(html, opt = {}) {
+    const e = el(`<div class="ga-secret${opt.open ? ' open' : ''}" role="button" tabindex="0">
+  <div class="ga-secret-cv">${svg('<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>')}<b>${esc(opt.title || '你的秘密')}</b><span>${esc(opt.hint || '点一下查看，别让别人看到')}</span></div>
+  <div class="ga-secret-bd">${opt.title ? `<div class="ga-secret-tt">${esc(opt.title)}</div>` : ''}<div class="ga-secret-c">${html}</div><span class="ga-secret-hd">点一下盖上</span></div>
+</div>`);
+    let t = 0;
+    e.addEventListener('click', () => {
+        e.classList.toggle('open'); clearTimeout(t);
+        if (e.classList.contains('open') && opt.autoHide) t = setTimeout(() => e.classList.remove('open'), opt.autoHide);
+    });
+    return e;
+}
 
-function startGame(id) {
+/* ================= 玩家阵容（多人游戏开局前的「玩家」页） ================= */
+function charByKey(key) { return (ctx().characters || []).find(c => c.avatar === key) || null; }
+function lineupOf(g) {
+    const d = S().data[g.id] || {};
+    const L = d._lineup && typeof d._lineup === 'object' ? d._lineup : {};
+    let chars = Array.isArray(L.chars) ? L.chars.filter(k => charByKey(k)) : [];
+    if (!chars.length) { const rc = realChar(); if (rc) chars = [rc.avatar]; }
+    const max = Math.max(1, ((g.players && g.players.max) || 2) - 1);
+    chars = [...new Set(chars)].slice(0, max);
+    const persona = L.persona && pu().personas && pu().personas[L.persona] ? L.persona : null;
+    return { persona, chars };
+}
+function saveLineup(g, L) { const s = S(); (s.data[g.id] = s.data[g.id] || {})._lineup = { persona: L.persona || null, chars: L.chars.slice() }; save(); }
+function buildPlayers(g, L) {
+    let me;
+    if (L && L.persona) { const pi = personaInfo(L.persona); me = { name: pi.name, avatar: pi.avatar, persona: pi.persona, pid: L.persona }; } else me = realUser();
+    const players = [{ id: 'me', kind: 'user', idx: 0, name: me.name, avatar: me.avatar, persona: me.persona || '', pid: me.pid || '' }];
+    const keys = L ? L.chars : [];
+    const long = keys.length <= 1;
+    keys.forEach((k, i) => { const c = charInfo(charByKey(k), long); if (c) players.push({ id: 'c' + (i + 1), kind: 'char', idx: players.length, name: c.name, avatar: c.avatar, persona: c.persona, key: c.key }); });
+    if (!L) { const c = charInfo(realChar()); if (c) players.push({ id: 'c1', kind: 'char', idx: 1, name: c.name, avatar: c.avatar, persona: c.persona, key: c.key }); }
+    const chars = players.filter(p => p.kind === 'char');
+    return { players, me: players[0], chars, multi: chars.length > 1 };
+}
+function openGame(id) {
     const g = GAMES.find(x => x.id === id);
-    const ch = curChar();
     if (!g || !root) return;
-    if (!ch) { toast('先打开一个角色的聊天'); return; }
+    if (g.players && g.setup !== false) renderSetup(g); else launch(g);
+}
+function renderSetup(g) {
+    if (!root) return;
+    stopGame(); setView('setup'); setTitle(g.name);
+    const L = lineupOf(g);
+    const min = (g.players && g.players.min) || 2, max = (g.players && g.players.max) || 2;
+    const b = body();
+    const draw = () => {
+        const P = buildPlayers(g, L);
+        const n = P.players.length, me = P.me;
+        const ok = n >= min && n <= max;
+        b.innerHTML = `<div class="ga-setup">
+  <div class="ga-su-hd">${iconHtml(g, 'sm')}<div class="ga-su-ht"><b>${esc(g.name)}</b><span>${esc(badgeOf(g))} · 已就位 ${n} 人</span></div></div>
+  <div class="ga-su-lab"><span>你</span></div>
+  <div class="ga-su-row me">${avatarHtml(me)}<div class="ga-su-t"><b>${esc(me.name)}</b><span>${esc(me.persona ? me.persona.slice(0, 40) : (L.persona ? '本局面具' : '酒馆当前面具'))}</span></div><button type="button" class="ga-btn ghost sm" data-su="persona">换面具</button></div>
+  <div class="ga-su-lab"><span>角色</span><em>${P.chars.length} / ${max - 1}</em></div>
+  <div class="ga-su-list">${P.chars.map((p, i) => `<div class="ga-su-row" style="--i:${i}">${avatarHtml(p)}<div class="ga-su-t"><b>${esc(p.name)}</b><span>${esc((p.persona || '').replace(/\s+/g, ' ').slice(0, 40))}</span></div><button type="button" class="ga-ib2" data-su="swap" data-i="${i}" aria-label="换一个">${svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>')}</button><button type="button" class="ga-ib2" data-su="del" data-i="${i}" aria-label="移出">${svg(IC.close)}</button></div>`).join('')}
+    ${P.chars.length < max - 1 ? `<button type="button" class="ga-su-add" data-su="add">${svg('<path d="M12 5v14M5 12h14"/>')}<span>邀请角色</span></button>` : ''}
+  </div>
+  <div class="ga-su-ft"><span class="ga-su-hint">${ok ? (g.players.note ? esc(g.players.note) : '准备好了就开始') : n < min ? `至少 ${min} 人，再邀请 ${min - n} 位角色` : `最多 ${max} 人`}</span><button type="button" class="ga-btn" data-su="go"${ok ? '' : ' disabled'}>开始游戏</button></div>
+</div>`;
+    };
+    draw();
+    b.onclick = e => {
+        const t = e.target.closest('[data-su]'); if (!t || view !== 'setup') return;
+        const a = t.dataset.su, i = +t.dataset.i;
+        if (a === 'del') { L.chars.splice(i, 1); saveLineup(g, L); draw(); }
+        else if (a === 'add') pickChar(L, -1, () => { saveLineup(g, L); draw(); });
+        else if (a === 'swap') pickChar(L, i, () => { saveLineup(g, L); draw(); });
+        else if (a === 'persona') pickPersona(L, () => { saveLineup(g, L); draw(); });
+        else if (a === 'go') { b.onclick = null; saveLineup(g, L); launch(g, L); }
+    };
+}
+/* 选择面板（窗内底部弹出） */
+function picker(title, items, onPick, extraHtml = '') {
+    const sh = root.querySelector('.ga-sheet');
+    sh.classList.add('pick');
+    sh.innerHTML = `<div class="ga-sh-in ga-pk">
+  <div class="ga-pk-hd"><b>${esc(title)}</b><button type="button" class="ga-ib" data-pk="x" aria-label="关闭">${svg(IC.close)}</button></div>
+  ${items.length > 6 ? '<input type="search" class="ga-pk-q" placeholder="搜索名字">' : ''}
+  <div class="ga-pk-l">${items.map((it, i) => `<button type="button" class="ga-pk-i${it.on ? ' on' : ''}" data-pk="i" data-i="${i}"${it.dis ? ' disabled' : ''}>${avatarHtml(it)}<span><b>${esc(it.name)}</b><em>${esc(it.sub || '')}</em></span></button>`).join('') || '<div class="ga-empty">没有可选的</div>'}</div>
+  ${extraHtml}
+</div>`;
+    sh.hidden = false;
+    const q = sh.querySelector('.ga-pk-q');
+    if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); sh.querySelectorAll('.ga-pk-i').forEach(x => { x.hidden = !!v && !items[+x.dataset.i].name.toLowerCase().includes(v); }); });
+    sh.onclick = e => {
+        if (e.target === sh) { closeSheet(); return; }
+        const t = e.target.closest('[data-pk]'); if (!t) return;
+        if (t.dataset.pk === 'x') closeSheet();
+        else if (t.dataset.pk === 'i') { const it = items[+t.dataset.i]; closeSheet(); onPick(it); }
+    };
+}
+function pickChar(L, idx, done) {
+    const chars = ctx().characters || [];
+    const items = chars.filter(c => c && c.name).map(c => {
+        const seated = L.chars.indexOf(c.avatar);
+        const desc = String(c.description || c.data?.description || '').replace(/\{\{(char|user)\}\}/gi, '').replace(/\s+/g, ' ').trim();
+        return { key: c.avatar, name: c.name, avatar: charThumb(c.avatar), sub: seated >= 0 ? '已在座' : desc.slice(0, 30), dis: seated >= 0 && seated !== idx, on: seated === idx && idx >= 0 };
+    });
+    picker(idx >= 0 ? '换一个角色' : '邀请角色', items, it => {
+        if (idx >= 0) L.chars[idx] = it.key; else if (!L.chars.includes(it.key)) L.chars.push(it.key);
+        done();
+    });
+}
+function pickPersona(L, done) {
+    const cur = L.persona || curPersonaId();
+    const items = listPersonas().map(p => ({ ...p, sub: p.persona ? p.persona.replace(/\s+/g, ' ').slice(0, 30) : '', on: p.pid === cur }));
+    const sync = !!S().syncPersona;
+    picker('换面具', items, it => {
+        L.persona = it.pid;
+        if (S().syncPersona && personaMod && typeof personaMod.setUserAvatar === 'function') {
+            Promise.resolve(personaMod.setUserAvatar(it.pid, { toastPersonaNameChange: false })).catch(err => console.warn('[游戏厅] 切换面具', err)).finally(done);
+        } else done();
+    }, `<label class="ga-pk-sync"><input type="checkbox" ${sync ? 'checked' : ''} data-sync><span>同时切换酒馆当前面具（不勾只在本游戏里用）</span></label>`);
+    root.querySelector('[data-sync]')?.addEventListener('change', e => { S().syncPersona = !!e.target.checked; save(); });
+}
+
+function startGame(id) { const g = GAMES.find(x => x.id === id); if (g && root) launch(g); }
+function launch(g, L) {
+    if (!g || !root) return;
+    let lineup = null;
+    if (g.players) lineup = L || lineupOf(g);
+    const P = buildPlayers(g, lineup);
+    if (!P.chars.length) { toast('先打开一个角色的聊天'); return; }
+    if (g.players && (P.players.length < (g.players.min || 2) || P.players.length > (g.players.max || 99))) { renderSetup(g); toast(`这个游戏要 ${badgeOf(g)}`); return; }
     stopGame(); setView('game'); setTitle(g.name);
+    G = P;
     curGame = g;
     showSeats(g.seats !== false);
     root.classList.toggle('no-me', g.meSeat === false);
+    root.classList.toggle('multi', P.multi);
     const b = body();
+    b.onclick = null;
     b.scrollTop = 0;
     b.innerHTML = '';
     const wrap = el(`<div class="ga-game ga-g-${esc(g.id)}"></div>`);
-    root.style.setProperty('--ga-tint', (ART[g.id] && ART[g.id][0]) || g.tint || '#eef0ea');
+    const tint = g.tint || '#e9eaee';
+    root.style.setProperty('--ga-tint', tint);
     b.appendChild(wrap);
     const exits = [];
+    const secrets = {};
+    const live = () => curGame === g && G === P && !!root;
+    const ch = curChar();
+    const pById = id => id === 'ta' ? P.chars[0] : P.players.find(p => p.id === id) || null;
+    const aiAs = (pid, task, o = {}) => {
+        const p = pById(pid);
+        if (!p || p.kind !== 'char') return Promise.resolve('');
+        return ai(task, { game: g.name, ...o, player: p.id, who: p.name, sys: sysPromptFor(p, g.name, o.ctx) });
+    };
     const api = {
-        char: ch, user: curUser(), tint: (ART[g.id] && ART[g.id][0]) || g.tint || '#eef0ea',
+        char: ch, user: curUser(), tint,
+        players: P.players, me: P.me, chars: P.chars, multi: P.multi,
+        player: pById,
         el, esc, svg, sleep, rnd, shuffle, clamp,
-        ai: (task, o = {}) => ai(task, { game: g.name, ...o }),
-        aiJSON: (task, fb, o = {}) => aiJSON(task, fb, { game: g.name, ...o }),
-        say: t => { if (curGame === g) say(t); },
-        think: () => { if (curGame === g) say(null); },
-        hideSay,
-        turn: w => { if (curGame === g) setTurn(w); },
-        sub: (w, t) => { if (curGame === g) setSub(w, t); },
-        info: (w, h) => { if (curGame === g) setInfo(w, h); },
-        result: o => { if (curGame === g) showResult(o); },
+        ai: (task, o = {}) => (P.multi ? aiAs(P.chars[0].id, task, o) : ai(task, { game: g.name, ...o })),
+        aiJSON: (task, fb, o = {}) => aiJSON(task, fb, { game: g.name, ...o, ...(P.multi ? { player: P.chars[0].id, who: P.chars[0].name, sys: sysPromptFor(P.chars[0], g.name, o.ctx) } : {}) }),
+        aiAs,
+        aiJSONAs: (pid, task, fb, o = {}) => { const p = pById(pid); if (!p || p.kind !== 'char') return Promise.resolve(fb); return aiJSON(task, fb, { game: g.name, ...o, player: p.id, who: p.name, sys: sysPromptFor(p, g.name, o.ctx) }); },
+        say: t => { if (live()) say(t); },
+        think: () => { if (live()) say(null); },
+        hideSay: () => { if (live()) hideSay(); },
+        sayAs: (pid, t) => { if (!live()) return; const p = pById(pid); if (!p) return; if (P.multi) { pBubble(p, t); return; } if (p.kind === 'char') say(t); else if (t != null) toast(t); },
+        thinkAs: pid => { if (!live()) return; const p = pById(pid); if (!p) return; if (P.multi) pBubble(p, null); else if (p.kind === 'char') say(null); },
+        turn: w => { if (live()) setTurn(w); },
+        turnP: pid => { if (live()) setTurn(pid); },
+        sub: (w, t) => { if (live()) setSub(w, t); },
+        subP: (pid, t) => { if (live()) setSub(pid, t); },
+        info: (w, h) => { if (live()) setInfo(w, h); },
+        infoP: (pid, h) => { if (live()) setInfo(pid, h); },
+        outP: (pid, on = true) => { if (live()) setOut(pid, on); },
+        avatarP: (pid, cls) => avatarHtml(pById(pid) || { name: '?' }, cls),
+        secretFor: (pid, html, o = {}) => { secrets[pid] = html; const p = pById(pid); return p && p.kind === 'user' ? secretCard(html, o) : null; },
+        secret: pid => secrets[pid],
+        result: o => { if (live()) showResult(o); },
         closeResult: closeSheet,
+        setup: () => { if (live() && g.players) renderSetup(g); },
         toast,
         setTitle,
         home: renderHome,
-        alive: () => curGame === g && !!root,
+        alive: live,
         onExit: fn => exits.push(fn),
         store: {
             get: (k, d) => { const x = S().data[g.id]; return x && k in x ? x[k] : d; },
             set: (k, v) => { const s = S(); (s.data[g.id] = s.data[g.id] || {})[k] = v; save(); },
         },
-        avatar: (who, cls) => avatarHtml(who === 'user' ? curUser() : ch, cls),
+        avatar: (who, cls) => avatarHtml(who === 'user' || who === 'me' ? curUser() : ch, cls),
     };
     cleanup = () => { exits.forEach(f => { try { f(); } catch (e) { /* ignore */ } }); };
     try {
@@ -535,17 +884,18 @@ function onCharChange() {
     if (view === 'home') renderHome();
 }
 function init() {
-    S(); addWand(); addSlash();
+    S(); addWand(); addSlash(); probeAssets();
     try {
         const { eventSource, eventTypes: E } = ctx();
         if (eventSource && E) {
             for (const k of ['APP_READY', 'SETTINGS_LOADED']) if (E[k]) eventSource.on(E[k], () => setTimeout(addWand, 0));
             if (E.CHAT_CHANGED) eventSource.on(E.CHAT_CHANGED, onCharChange);
+            if (E.PERSONA_CHANGED) eventSource.on(E.PERSONA_CHANGED, onCharChange);
         }
     } catch (e) { /* ignore */ }
     let n = 0; const t = setInterval(() => { addWand(); if (++n > 20) clearInterval(t); }, 3000);
 }
 
-window.GA = { __core: true, version: VERSION, reg, open, close, home: renderHome, settings: renderSettings, start: startGame, games: GAMES, curChar, ai, aiJSON, parseJSON, toast, setMode, _mockAI: null, util: { el, esc, svg, sleep, rnd, shuffle, clamp } };
+window.GA = { __core: true, version: VERSION, reg, open, close, home: renderHome, settings: renderSettings, start: startGame, openGame, setup: id => { const g = GAMES.find(x => x.id === id); if (g && root) renderSetup(g); }, setIcon: (id, file) => { ICON_IMG[id] = file; }, icons: ICON_IMG, assetBase: () => ASSET_BASE, games: GAMES, curChar, curUser, ai, aiJSON, parseJSON, toast, setMode, _mockAI: null, util: { el, esc, svg, sleep, rnd, shuffle, clamp } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
