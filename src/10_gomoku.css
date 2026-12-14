@@ -1,6 +1,9 @@
 /* 五子棋 v1.1：木色棋盘撑满舞台 */
-#ga_root .ga-g-gomoku{height:100%;min-height:220px;width:100%;max-width:none;margin:0;padding:10px 12px 12px;gap:10px;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;isolation:isolate}
-#ga_root .ga-g-gomoku .wq-table{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:20px;background:var(--ga-tint)!important;overflow:hidden}
+#ga_root .ga-g-gomoku{height:100%;min-height:220px;width:100%;max-width:none;margin:0;padding:10px 12px 12px;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;isolation:isolate}
+/* 五子棋 v1.1：木色棋盘撑满舞台 */
+#ga_root .ga-g-gomoku>*+*{margin-top:10px}
+#ga_root .ga-g-gomoku .wq-table{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--ga-tint)!important;overflow:hidden}
+#ga_root .ga-g-gomoku .wq-table>*+*{margin-left:10px}
 #ga_root .ga-g-gomoku .wq-table.col{flex-direction:column}
 #ga_root .ga-g-gomoku .wq-bw{flex:none;display:block}
 #ga_root .ga-g-gomoku .wq-bw[hidden]{display:none!important}
@@ -10,8 +13,7 @@
 #ga_root .ga-g-gomoku .wq-table.col .wq-bw.ta{align-self:flex-end;margin-right:14px}
 #ga_root .ga-g-gomoku .wq-table.col .wq-bw.me{align-self:flex-start;margin-left:14px}
 #ga_root .ga-g-gomoku .wq-bowl{width:100%;height:100%}
-#ga_root .ga-g-gomoku .wq-bd{flex:none;display:block;width:240px;height:240px;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;
- border-radius:7px;overflow:hidden;box-shadow:0 3px 0 #c4a265,0 8px 20px rgba(90,64,24,.16)!important}
+#ga_root .ga-g-gomoku .wq-bd{flex:none;display:block;width:240px;height:240px;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;border-radius:7px;overflow:hidden;box-shadow:none!important}
 #ga_root .ga-g-gomoku .wq-bg{fill:#e6cc98;stroke:none}
 #ga_root .ga-g-gomoku .wq-ln{stroke:#6b5434;stroke-width:1px;vector-effect:non-scaling-stroke;fill:none;opacity:.78}
 #ga_root .ga-g-gomoku .wq-frame{stroke:#5a4529;stroke-width:1.6px;vector-effect:non-scaling-stroke;fill:none}
@@ -26,5 +28,6 @@
 #ga_root .ga-g-gomoku .wq-last{fill:#d0533f;stroke:none}
 #ga_root .ga-g-gomoku .wq-win{stroke:#d0533f;stroke-width:.16;stroke-linecap:round;fill:none;opacity:.92;stroke-dasharray:20;stroke-dashoffset:20;animation:wqLine .6s .1s ease-out forwards}
 @keyframes wqLine{to{stroke-dashoffset:0}}
-#ga_root .ga-g-gomoku .wq-act{flex:none;display:flex;gap:10px;width:100%;max-width:520px;margin:0 auto}
+#ga_root .ga-g-gomoku .wq-act{flex:none;display:flex;width:100%;max-width:520px;margin:0 auto}
+#ga_root .ga-g-gomoku .wq-act>*+*{margin-left:10px}
 #ga_root .ga-g-gomoku .wq-act .ga-btn{flex:1;min-width:0;font-size:15px;white-space:nowrap}

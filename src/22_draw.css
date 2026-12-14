@@ -58,8 +58,8 @@
 #ga_root .ga-g-draw .dw-tb{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#555!important;margin:0 1px}
 #ga_root .ga-g-draw .dw-tb.on{background:#111!important;color:#fff!important}
 #ga_root .ga-g-draw .dw-sep{width:1px;height:20px;background:var(--ga-line)!important;margin:0 5px}
-#ga_root .ga-g-draw .dw-col{width:22px;height:22px;border-radius:50%;background:var(--c)!important;margin:0 4px;box-shadow:0 0 0 2px #fff,0 0 0 3px transparent!important}
-#ga_root .ga-g-draw .dw-col.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #111!important}
+#ga_root .ga-g-draw .dw-col{width:22px;height:22px;border-radius:50%;background:var(--c)!important;margin:0 4px;box-shadow:none!important}
+#ga_root .ga-g-draw .dw-col.on{box-shadow:none!important}
 #ga_root .ga-g-draw .dw-guess{position:absolute;left:50%;bottom:12px;width:220px;margin-left:-110px;max-width:90%;display:flex;flex-direction:column;align-items:center;padding:12px 14px;border-radius:10px;background:#fff!important;border:1px solid #111!important;z-index:3;text-align:center}
 #ga_root .ga-g-draw .dw-guess.pop{animation:dwPop .2s ease-out}
 @keyframes dwPop{from{opacity:0;transform:translateY(6px)}}
