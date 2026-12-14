@@ -1,0 +1,37 @@
+/* 保龄球 · 简约白：像保龄球 App（顶部计分表 + 车道 + 蓄力条/出球按钮）。不用 gap / inset / aspect-ratio / 渐变 */
+#ga_root .ga-g-bowling{padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-bowling .bw-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:26px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-bowling .bw-prev{position:relative;width:112px;height:96px;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px}
+#ga_root .ga-g-bowling .bw-prev i{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:1.5px solid #111;background:#fff!important}
+#ga_root .ga-g-bowling .bw-mt{font-size:21px;font-weight:700;margin-top:18px;letter-spacing:.04em}
+#ga_root .ga-g-bowling .bw-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px}
+#ga_root .ga-g-bowling .bw-lab{align-self:stretch;text-align:left;font-size:12px;font-weight:600;color:#555!important;margin:22px 2px 8px}
+#ga_root .ga-g-bowling .bw-seg{align-self:stretch;display:flex;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:3px}
+#ga_root .ga-g-bowling .bw-seg button{flex:1;height:36px;border-radius:7px;font-size:13px;color:#555!important}
+#ga_root .ga-g-bowling .bw-seg button+button{margin-left:3px}
+#ga_root .ga-g-bowling .bw-seg button.on{background:#111!important;color:#fff!important;font-weight:600}
+#ga_root .ga-g-bowling .bw-go{align-self:stretch;flex:none;margin-top:24px}
+#ga_root .ga-g-bowling .bw-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-bowling .bw-wrap{flex:1;display:flex;flex-direction:column;padding:10px 10px 14px;max-width:560px;width:100%;margin:0 auto}
+#ga_root .ga-g-bowling .bw-sheet{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important}
+#ga_root .ga-g-bowling .bw-tb{border-collapse:collapse;width:100%;font-size:11px;table-layout:fixed;min-width:300px}
+#ga_root .ga-g-bowling .bw-tb th{font-weight:500;color:#999!important;height:20px;border-bottom:1px solid var(--ga-line)!important;font-size:10px}
+#ga_root .ga-g-bowling .bw-tb th.cur{color:#111!important;font-weight:700}
+#ga_root .ga-g-bowling .bw-tb th:first-child{width:46px}
+#ga_root .ga-g-bowling .bw-tb td{border-left:1px solid #f0f0f0!important;border-bottom:1px solid #f0f0f0!important;text-align:center;padding:0;vertical-align:top}
+#ga_root .ga-g-bowling .bw-tb tr:last-child td{border-bottom:0!important}
+#ga_root .ga-g-bowling .bw-tb tr.on td{background:#fafafa!important}
+#ga_root .ga-g-bowling .bw-tb td.bw-pn{border-left:0!important;text-align:left;padding:0 4px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#ga_root .ga-g-bowling .bw-tb tr.on td.bw-pn{box-shadow:inset 2px 0 0 #111}
+#ga_root .ga-g-bowling .bw-mk{display:flex;justify-content:flex-end;height:14px}
+#ga_root .ga-g-bowling .bw-mk span{width:10px;font-size:9.5px;line-height:14px;border-left:1px solid #f0f0f0;border-bottom:1px solid #f0f0f0}
+#ga_root .ga-g-bowling .bw-cs{height:16px;line-height:16px;font-weight:600;font-variant-numeric:tabular-nums}
+#ga_root .ga-g-bowling .bw-tot{font-weight:700;vertical-align:middle!important;width:34px;font-size:12px}
+#ga_root .ga-g-bowling .bw-lanebox{flex:1;position:relative;display:flex;justify-content:center;align-items:flex-start;margin-top:10px;min-height:260px}
+#ga_root .ga-g-bowling .bw-cv{display:block;touch-action:none;cursor:ew-resize}
+#ga_root .ga-g-bowling .bw-msg{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:12.5px;color:#555!important;opacity:0;transition:opacity .2s;pointer-events:none}
+#ga_root .ga-g-bowling .bw-msg.show{opacity:1}
+#ga_root .ga-g-bowling .bw-ctl{flex:none;display:flex;align-items:center;margin-top:8px}
+#ga_root .ga-g-bowling .bw-pow{flex:1;height:10px;border:1px solid var(--ga-line)!important;border-radius:5px;background:#fff!important;overflow:hidden;margin-right:10px}
+#ga_root .ga-g-bowling .bw-pow i{display:block;height:100%;width:0;background:#111!important}
+#ga_root .ga-g-bowling .bw-ctl .ga-btn{flex:none;min-width:112px}

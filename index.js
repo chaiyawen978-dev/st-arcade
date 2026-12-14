@@ -6,7 +6,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -77,7 +77,7 @@ const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', 
 const META = {
     werewolf: ['party'], spy: ['party'], tacit: ['party'], truth: ['party'],
     gomoku: ['board'], connect4: ['board'], ludo: ['board'], dots: ['board'],
-    ddz: ['cards'], uno: ['cards'],
+    ddz: ['cards'], uno: ['cards'], mahjong: ['cards'], chess: ['board'], bowling: ['party'],
     soup: ['words'], idiom: ['words'], draw: ['words'],
     puzzle: ['brain'], tangram: ['brain'],
 };
@@ -2568,6 +2568,232 @@ GA.reg({
         el._rig = f => { f(S); draw(); };
         newGame();
         return () => { timers.forEach(clearTimeout); timers = []; ro.disconnect(); };
+    },
+});
+})();
+
+/* ===== 14_mahjong.js ===== */
+// 游戏厅 · 麻将（简化）：万/条/筒 108 张，2–4 人。摸牌、打牌、碰、胡（4 组 + 1 对，可自摸可点炮）。不吃不杠。
+// AI 本地启发式出牌（留对子/搭子，先打孤张），能胡就胡、碰大多会碰。模型只在开局和胡牌时说一句。
+(function () {
+'use strict';
+if (!window.GA) return;
+const SUITS = ['万', '条', '筒'];
+const SC = ['m', 's', 'p'];
+const L = {
+    start: ['洗好了，开打。', '今天手气应该不错。', '别想让我放炮。'],
+    pong: ['碰！', '这张我要了。', '碰，谢啦。'],
+    win: ['胡了！', '自摸，哈哈。', '不好意思，胡了。'],
+    lose: ['又让你胡了……', '这把手气太差了。', '下把一定赢回来。'],
+    draw: ['流局了，谁也没胡。'],
+};
+const name = t => `${t % 9 + 1}${SUITS[(t / 9) | 0]}`;
+function canWin(hand, melds) {
+    const need = 4 - melds;
+    if (hand.length !== need * 3 + 2) return false;
+    const c = Array(27).fill(0); hand.forEach(t => c[t]++);
+    const sets = (n) => {
+        if (!n) return true;
+        let i = 0; while (i < 27 && !c[i]) i++;
+        if (i >= 27) return false;
+        if (c[i] >= 3) { c[i] -= 3; if (sets(n - 1)) { c[i] += 3; return true; } c[i] += 3; }
+        if (i % 9 <= 6 && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; const ok = sets(n - 1); c[i]++; c[i + 1]++; c[i + 2]++; if (ok) return true; }
+        return false;
+    };
+    for (let i = 0; i < 27; i++) if (c[i] >= 2) { c[i] -= 2; const ok = sets(need); c[i] += 2; if (ok) return true; }
+    return false;
+}
+function keepScore(hand, t) { // 这张牌对手牌的「有用程度」
+    let s = 0;
+    for (const x of hand) {
+        if (x === t) s += 3;
+        else if (((x / 9) | 0) === ((t / 9) | 0)) { const d = Math.abs(x - t); if (d === 1) s += 2; else if (d === 2) s += 1; }
+    }
+    const n = t % 9; if (n === 0 || n === 8) s -= 0.5;
+    return s;
+}
+function aiDiscard(hand) {
+    let best = null, bv = Infinity;
+    for (const t of new Set(hand)) { const rest = hand.slice(); rest.splice(rest.indexOf(t), 1); const v = keepScore(rest, t) + Math.random() * 0.3; if (v < bv) { bv = v; best = t; } }
+    return best;
+}
+GA.mahjongLogic = { canWin, aiDiscard, name };
+
+GA.reg({
+    id: 'mahjong', name: '麻将', desc: '摸打碰胡，简化规则', order: 14, group: 'cards',
+    icon: '<rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M9 8h6M12 8v8M9.5 13h5"/>',
+    players: { min: 2, max: 4, note: '简化规则：只碰不吃不杠，4 组 + 1 对即可胡' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        let wall = [], H = {}, M = {}, R = {}, cur = 0, drawn = -1, sel = -1, token = 0, over = true, wait = null, dealer = 0;
+        const who = p => p.kind === 'user' ? '你' : p.name;
+        const meI = P.findIndex(p => p.kind === 'user');
+        const sortH = h => h.sort((a, b) => a - b);
+        const tile = (t, cls = '') => `<span class="mj-t s-${SC[(t / 9) | 0]} ${cls}"><b>${t % 9 + 1}</b><i>${SUITS[(t / 9) | 0]}</i></span>`;
+
+        function menu() {
+            token++; over = true;
+            const rec = api.store.get('rec', { n: 0, w: 0 });
+            el.innerHTML = `<div class="mj-menu"><div class="mj-prev">${[0, 13, 22].map(t => tile(t)).join('')}</div>
+  <div class="mj-mt">麻将</div><div class="mj-ms">万 · 条 · 筒 108 张，${P.length} 人<br>摸一张打一张，可以碰，凑齐 4 组 + 1 对就胡</div>
+  <button type="button" class="ga-btn mj-go" data-mj="go">开局</button>
+  <div class="mj-rec">${rec.n ? `已玩 ${rec.n} 局 · 你胡了 ${rec.w} 次` : ''}</div></div>`;
+            api.turnP(null);
+        }
+        function frame() {
+            const opp = P.map((p, i) => i).filter(i => i !== meI);
+            el.innerHTML = `<div class="mj-wrap">
+  <div class="mj-opps">${opp.map(i => `<div class="mj-opp" data-op="${i}"><div class="mj-oh"><span class="mj-on">${esc(P[i].name)}</span><em data-cnt="${i}"></em></div><div class="mj-melds" data-ml="${i}"></div></div>`).join('')}</div>
+  <div class="mj-table">
+    <div class="mj-center"><b data-wall></b><span>余牌</span></div>
+    <div class="mj-rivers">${P.map((p, i) => `<div class="mj-river"><div class="mj-rn">${esc(who(p))}${i === dealer ? '<small>庄</small>' : ''}</div><div class="mj-rt" data-rv="${i}"></div></div>`).join('')}</div>
+  </div>
+  <div class="mj-me">
+    <div class="mj-melds mine" data-ml="${meI}"></div>
+    <div class="mj-hand" data-hand></div>
+    <div class="mj-acts" data-acts></div>
+  </div></div>`;
+        }
+        function render() {
+            const w = el.querySelector('[data-wall]'); if (!w) return;
+            w.textContent = wall.length;
+            P.forEach((p, i) => {
+                const rv = el.querySelector(`[data-rv="${i}"]`); if (rv) rv.innerHTML = R[i].map((t, k) => tile(t, k === R[i].length - 1 && wait && wait.from === i ? 'hot' : '')).join('');
+                const ml = el.querySelector(`[data-ml="${i}"]`); if (ml) ml.innerHTML = M[i].map(t => `<span class="mj-meld">${tile(t)}${tile(t)}${tile(t)}</span>`).join('');
+                const cn = el.querySelector(`[data-cnt="${i}"]`); if (cn) cn.innerHTML = `<span class="mj-backs">${'<i></i>'.repeat(Math.min(H[i].length, 14))}</span>${H[i].length} 张`;
+                const op = el.querySelector(`[data-op="${i}"]`); if (op) op.classList.toggle('cur', i === cur && !over);
+                api.infoP(p.id, String(H[i].length));
+            });
+            const hd = el.querySelector('[data-hand]');
+            const myH = H[meI];
+            if (hd) {
+                const base = myH.slice(); if (drawn >= 0 && cur === meI) base.splice(base.indexOf(drawn), 1);
+                const items = sortH(base).map(t => ({ t, d: false }));
+                if (drawn >= 0 && cur === meI) items.push({ t: drawn, d: true });
+                hd.innerHTML = items.map((x, k) => `<button type="button" class="mj-hb${x.d ? ' new' : ''}${k === sel ? ' sel' : ''}" data-mj="h" data-k="${k}" data-t="${x.t}">${tile(x.t)}</button>`).join('');
+                hd.classList.toggle('mine', cur === meI && !over && !wait && drawnReady());
+            }
+        }
+        const drawnReady = () => H[meI].length % 3 === 2;
+        function acts(btns) { const a = el.querySelector('[data-acts]'); if (a) a.innerHTML = btns.map(([k, t, g]) => `<button type="button" class="ga-btn${g ? ' ghost' : ''}" data-mj="${k}">${t}</button>`).join(''); }
+
+        function start() {
+            token++; over = false; wait = null; sel = -1;
+            wall = api.shuffle([...Array(108)].map((_, i) => (i / 4) | 0));
+            P.forEach((p, i) => { H[i] = sortH(wall.splice(0, 13)); M[i] = []; R[i] = []; api.subP(p.id, ''); api.outP(p.id, false); });
+            dealer = Math.floor(Math.random() * P.length); cur = dealer;
+            frame(); render();
+            const c = api.chars[0]; api.sayAs(c.id, api.rnd(L.start));
+            turn(true);
+        }
+        function turn(drawIt) {
+            if (over) return;
+            const p = P[cur];
+            if (!api.multi) api.turn(p.kind === 'user' ? 'me' : 'ta'); else api.turnP(p.id);
+            if (drawIt) {
+                if (!wall.length) return end(null, null);
+                drawn = wall.pop(); H[cur].push(drawn);
+            } else drawn = -1;
+            sel = -1; render();
+            if (p.kind === 'user') {
+                const can = canWin(H[cur], M[cur].length);
+                acts(can ? [['tsumo', '自摸 胡'], ['hint', '点牌打出', true]] : [['hint', '点两下打出', true]]);
+                const hb = el.querySelector('[data-mj=hint]'); if (hb) hb.disabled = true;
+            } else {
+                acts([]);
+                const my = ++token;
+                setTimeout(() => {
+                    if (!api.alive() || my !== token || over) return;
+                    if (canWin(H[cur], M[cur].length)) return end(cur, null);
+                    discard(cur, aiDiscard(H[cur]));
+                }, window.__mjFast ? 10 : 650 + Math.random() * 350);
+            }
+        }
+        function discard(i, t) {
+            const h = H[i]; h.splice(h.indexOf(t), 1); sortH(h);
+            R[i].push(t); drawn = -1; sel = -1;
+            api.subP(P[i].id, `打 ${name(t)}`);
+            // 依次看别人能不能胡 / 碰
+            const order = P.map((_, k) => (i + 1 + k) % P.length).filter(k => k !== i);
+            const winners = order.filter(k => canWin(H[k].concat([t]), M[k].length));
+            const pongs = order.filter(k => H[k].filter(x => x === t).length >= 2);
+            wait = { from: i, t };
+            render();
+            const w = winners[0];
+            if (w != null && P[w].kind !== 'user') return setTimeout(() => { if (api.alive() && !over) { R[i].pop(); H[w].push(t); end(w, i); } }, window.__mjFast ? 10 : 500);
+            if (winners.includes(meI) || pongs.includes(meI)) {
+                const b = [];
+                if (winners.includes(meI)) b.push(['ron', `胡 ${name(t)}`]);
+                if (pongs.includes(meI) && !winners.includes(meI)) b.push(['pong', `碰 ${name(t)}`]);
+                b.push(['pass', '过', true]);
+                cur = i; render(); acts(b);
+                return;
+            }
+            const pg = pongs.find(k => P[k].kind !== 'user' && Math.random() < 0.75);
+            if (pg != null) return setTimeout(() => { if (api.alive() && !over) doPong(pg); }, window.__mjFast ? 10 : 500);
+            next(i);
+        }
+        function next(i) { wait = null; cur = (i + 1) % P.length; turn(true); }
+        function doPong(k) {
+            const { from, t } = wait; R[from].pop();
+            for (let n = 0; n < 2; n++) H[k].splice(H[k].indexOf(t), 1);
+            M[k].push(t); wait = null; cur = k;
+            api.subP(P[k].id, `碰 ${name(t)}`);
+            if (P[k].kind === 'char' && Math.random() < 0.5) api.sayAs(P[k].id, api.rnd(L.pong));
+            turn(false);
+        }
+        async function end(w, from) {
+            over = true; token++; wait = null; acts([]);
+            const my = token;
+            api.turnP(null); render();
+            const rec = api.store.get('rec', { n: 0, w: 0 }); rec.n++; if (w === meI) rec.w++; api.store.set('rec', rec);
+            const wp = w != null ? P[w] : null;
+            const how = wp ? (from == null ? '自摸' : `${who(P[from])} 点炮`) : '流局';
+            const hand = wp ? sortH(H[w].slice()) : [];
+            if (wp) {
+                const sp = wp.kind === 'char' ? wp : api.rnd(api.chars);
+                api.thinkAs(sp.id);
+                const t = await api.aiAs(sp.id, wp === sp ? `你们在打麻将，你刚${from == null ? '自摸' : '胡'}了。用你的口吻说一句，20 字内。` : `你们在打麻将，${wp.kind === 'user' ? api.me.name : wp.name} 刚胡了（${how}）。用你的口吻说一句，20 字内。`, { maxTokens: 80, quiet: true });
+                if (!api.alive() || my !== token) return;
+                api.sayAs(sp.id, t || api.rnd(wp === sp ? L.win : L.lose));
+            }
+            await api.sleep(window.__mjFast ? 100 : 1000);
+            if (!api.alive() || my !== token) return;
+            const o = { winners: wp ? [wp.id] : [], title: !wp ? '流局' : wp.kind === 'user' ? '你胡了' : `${wp.name} 胡了`, sub: how,
+                html: wp ? `<div class="mj-win">${M[w].map(t => `<span class="mj-meld">${tile(t)}${tile(t)}${tile(t)}</span>`).join('')}${hand.map(t => tile(t)).join('')}</div>` : '',
+                ranking: P.map((p, i) => ({ id: p.id, text: i === w ? '胡牌' : i === from ? '点炮' : '' })), again: start, againText: '再来一局' };
+            if (!api.multi) o.win = wp ? wp.kind === 'user' : null;
+            api.result(o);
+        }
+        const onClick = e => {
+            const b = e.target.closest('[data-mj]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.mj;
+            if (a === 'go') start();
+            else if (a === 'h') {
+                if (over || wait || cur !== meI || !drawnReady()) return;
+                const k = +b.dataset.k;
+                if (sel === k) { discard(meI, +b.dataset.t); acts([]); return; }
+                sel = k; render();
+                acts(canWin(H[meI], M[meI].length) ? [['tsumo', '自摸 胡'], ['out', `打出 ${name(+b.dataset.t)}`, true]] : [['out', `打出 ${name(+b.dataset.t)}`]]);
+            } else if (a === 'out') {
+                const hb = el.querySelector('.mj-hb.sel'); if (!hb || over || cur !== meI) return;
+                discard(meI, +hb.dataset.t); acts([]);
+            } else if (a === 'tsumo') { if (!over && cur === meI && canWin(H[meI], M[meI].length)) end(meI, null); }
+            else if (a === 'ron') { if (wait) { const { from, t } = wait; R[from].pop(); H[meI].push(t); end(meI, from); } }
+            else if (a === 'pong') { if (wait) { acts([]); doPong(meI); } }
+            else if (a === 'pass') {
+                if (!wait) return; acts([]);
+                const { from, t } = wait;
+                const pg = P.map((_, k) => (from + 1 + k) % P.length).filter(k => k !== from && k !== meI && P[k].kind !== 'user' && H[k].filter(x => x === t).length >= 2)[0];
+                if (pg != null && Math.random() < 0.75) doPong(pg); else next(from);
+            }
+        };
+        el.addEventListener('click', onClick);
+        menu();
+        GA._mjPeek = () => ({ over, cur, meI, wait: !!wait, hand: H[meI] ? H[meI].slice() : [], wall: wall.length, acts: [...el.querySelectorAll('[data-acts] [data-mj]')].map(x => x.dataset.mj) });
+        return () => { token++; over = true; el.removeEventListener('click', onClick); };
     },
 });
 })();
@@ -5568,6 +5794,384 @@ GA.reg({
 GA.dotsAI = { newBoard, play, freeMoves, aiMove, completes, gives, chainAfter };
 })();
 
+/* ===== 44_chess.js ===== */
+// 游戏厅 · 国际象棋：完整规则（王车易位、吃过路兵、升变、将军/将死/逼和），悔棋，可选计时。
+// AI 本地极小化极大（深度 2 + αβ）。多人：擂台赛，赢家守擂、挑战者轮流上；角色之间的对局自动下。模型只在开局/结局说一句。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const FILES = 'abcdefgh';
+const L = {
+    start: ['来吧，让我看看你的棋力。', '先说好，输了不许耍赖。', '这盘我可认真了。'],
+    win: ['将死。承让了。', '这盘是我的。', '下次再接再厉吧。'],
+    lose: ['……你赢了，再来一盘。', '大意了。', '好棋，我认输。'],
+    draw: ['和棋，旗鼓相当。', '谁也没赢，不过下得挺过瘾。'],
+    check: ['将军。', '小心你的王。', '看这里。'],
+};
+
+/* ---------------- 引擎 ---------------- */
+const colorOf = x => (x ? (x === x.toUpperCase() ? 'w' : 'b') : '');
+const typeOf = x => (x ? x.toLowerCase() : '');
+function initial() {
+    const r = 'rnbqkbnr'.split('');
+    const b = [].concat(r, Array(8).fill('p'), Array(32).fill(''), Array(8).fill('P'), r.map(x => x.toUpperCase()));
+    return { b, turn: 'w', castle: 'KQkq', ep: -1, hm: 0 };
+}
+const N_OFF = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+const K_OFF = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+const B_DIR = [[-1, -1], [-1, 1], [1, -1], [1, 1]], R_DIR = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const on = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+function attacked(b, sq, by) {
+    const r = sq >> 3, c = sq & 7;
+    const pr = by === 'w' ? r + 1 : r - 1, P = by === 'w' ? 'P' : 'p';
+    for (const dc of [-1, 1]) if (on(pr, c + dc) && b[pr * 8 + c + dc] === P) return true;
+    const Nn = by === 'w' ? 'N' : 'n', Kk = by === 'w' ? 'K' : 'k';
+    for (const [dr, dc] of N_OFF) if (on(r + dr, c + dc) && b[(r + dr) * 8 + c + dc] === Nn) return true;
+    for (const [dr, dc] of K_OFF) if (on(r + dr, c + dc) && b[(r + dr) * 8 + c + dc] === Kk) return true;
+    const slide = (dirs, set) => {
+        for (const [dr, dc] of dirs) {
+            let rr = r + dr, cc = c + dc;
+            while (on(rr, cc)) { const x = b[rr * 8 + cc]; if (x) { if (colorOf(x) === by && set.includes(typeOf(x))) return true; break; } rr += dr; cc += dc; }
+        }
+        return false;
+    };
+    return slide(B_DIR, 'bq') || slide(R_DIR, 'rq');
+}
+function inCheck(S, col) { const k = S.b.indexOf(col === 'w' ? 'K' : 'k'); return k >= 0 && attacked(S.b, k, col === 'w' ? 'b' : 'w'); }
+function pseudo(S) {
+    const out = [], b = S.b, me = S.turn, op = me === 'w' ? 'b' : 'w';
+    for (let f = 0; f < 64; f++) {
+        const x = b[f]; if (!x || colorOf(x) !== me) continue;
+        const r = f >> 3, c = f & 7, t = typeOf(x);
+        if (t === 'p') {
+            const d = me === 'w' ? -1 : 1, last = me === 'w' ? 0 : 7, st = me === 'w' ? 6 : 1;
+            const add = (to, o = {}) => { if ((to >> 3) === last) for (const p of 'qrbn') out.push({ f, t: to, p, ...o }); else out.push({ f, t: to, ...o }); };
+            if (on(r + d, c) && !b[(r + d) * 8 + c]) { add((r + d) * 8 + c); if (r === st && !b[(r + 2 * d) * 8 + c]) out.push({ f, t: (r + 2 * d) * 8 + c, dbl: true }); }
+            for (const dc of [-1, 1]) {
+                if (!on(r + d, c + dc)) continue;
+                const to = (r + d) * 8 + c + dc;
+                if (b[to] && colorOf(b[to]) === op) add(to);
+                else if (to === S.ep) out.push({ f, t: to, ep: true });
+            }
+        } else if (t === 'n' || t === 'k') {
+            for (const [dr, dc] of (t === 'n' ? N_OFF : K_OFF)) { if (!on(r + dr, c + dc)) continue; const to = (r + dr) * 8 + c + dc; if (!b[to] || colorOf(b[to]) === op) out.push({ f, t: to }); }
+            if (t === 'k') {
+                const home = me === 'w' ? 60 : 4, R = me === 'w' ? 'R' : 'r', KS = me === 'w' ? 'K' : 'k', QS = me === 'w' ? 'Q' : 'q';
+                if (f === home && !attacked(b, home, op)) {
+                    if (S.castle.includes(KS) && !b[home + 1] && !b[home + 2] && b[home + 3] === R && !attacked(b, home + 1, op) && !attacked(b, home + 2, op)) out.push({ f, t: home + 2, cs: 'k' });
+                    if (S.castle.includes(QS) && !b[home - 1] && !b[home - 2] && !b[home - 3] && b[home - 4] === R && !attacked(b, home - 1, op) && !attacked(b, home - 2, op)) out.push({ f, t: home - 2, cs: 'q' });
+                }
+            }
+        } else {
+            const dirs = t === 'b' ? B_DIR : t === 'r' ? R_DIR : B_DIR.concat(R_DIR);
+            for (const [dr, dc] of dirs) {
+                let rr = r + dr, cc = c + dc;
+                while (on(rr, cc)) { const to = rr * 8 + cc; if (b[to]) { if (colorOf(b[to]) === op) out.push({ f, t: to }); break; } out.push({ f, t: to }); rr += dr; cc += dc; }
+            }
+        }
+    }
+    return out;
+}
+function make(S, m) {
+    const b = S.b.slice(), x = b[m.f], me = S.turn;
+    const cap = b[m.t] || (m.ep ? b[(m.f >> 3) * 8 + (m.t & 7)] : '');
+    b[m.t] = m.p ? (me === 'w' ? m.p.toUpperCase() : m.p) : x; b[m.f] = '';
+    if (m.ep) b[(m.f >> 3) * 8 + (m.t & 7)] = '';
+    if (m.cs) { const row = m.f & ~7; if (m.cs === 'k') { b[row + 5] = b[row + 7]; b[row + 7] = ''; } else { b[row + 3] = b[row]; b[row] = ''; } }
+    let cr = S.castle;
+    const strip = s => { for (const ch of s) cr = cr.replace(ch, ''); };
+    if (x === 'K') strip('KQ'); if (x === 'k') strip('kq');
+    for (const sq of [m.f, m.t]) { if (sq === 63) strip('K'); if (sq === 56) strip('Q'); if (sq === 7) strip('k'); if (sq === 0) strip('q'); }
+    return { b, turn: me === 'w' ? 'b' : 'w', castle: cr, ep: m.dbl ? (m.f + m.t) >> 1 : -1, hm: (typeOf(x) === 'p' || cap) ? 0 : S.hm + 1, cap };
+}
+function legal(S) { const me = S.turn; return pseudo(S).filter(m => !inCheck(make(S, m), me)); }
+function insufficient(b) {
+    const ps = b.filter(Boolean).map(typeOf).filter(t => t !== 'k');
+    return !ps.length || (ps.length === 1 && (ps[0] === 'b' || ps[0] === 'n'));
+}
+function status(S) {
+    const ms = legal(S);
+    if (!ms.length) return inCheck(S, S.turn) ? { end: 'mate', winner: S.turn === 'w' ? 'b' : 'w' } : { end: 'stale' };
+    if (S.hm >= 100) return { end: 'fifty' };
+    if (insufficient(S.b)) return { end: 'material' };
+    return { end: null, moves: ms };
+}
+function evalS(S) { // 以行棋方视角
+    let s = 0;
+    for (let i = 0; i < 64; i++) {
+        const x = S.b[i]; if (!x) continue;
+        const t = typeOf(x), r = i >> 3, c = i & 7;
+        let v = VAL[t];
+        const cd = Math.abs(3.5 - r) + Math.abs(3.5 - c);
+        if (t === 'n' || t === 'b') v += (7 - cd) * 4;
+        if (t === 'p') v += (colorOf(x) === 'w' ? 6 - r : r - 1) * 6 + (cd < 3 ? 8 : 0);
+        if (t === 'q') v += (7 - cd) * 1;
+        s += colorOf(x) === S.turn ? v : -v;
+    }
+    return s;
+}
+function negamax(S, d, a, bta, ply) {
+    const ms = legal(S);
+    if (!ms.length) return inCheck(S, S.turn) ? -100000 + ply : 0;
+    if (d === 0) return evalS(S);
+    ms.sort((x, y) => (S.b[y.t] ? VAL[typeOf(S.b[y.t])] : 0) - (S.b[x.t] ? VAL[typeOf(S.b[x.t])] : 0));
+    let best = -Infinity;
+    for (const m of ms) {
+        const v = -negamax(make(S, m), d - 1, -bta, -a, ply + 1);
+        if (v > best) best = v;
+        if (v > a) a = v;
+        if (a >= bta) break;
+    }
+    return best;
+}
+function aiMove(S, depth = 2) {
+    const ms = legal(S); if (!ms.length) return null;
+    let best = null, bv = -Infinity;
+    for (const m of ms) {
+        const v = -negamax(make(S, m), depth - 1, -Infinity, Infinity, 1) + Math.random() * 12;
+        if (v > bv) { bv = v; best = m; }
+    }
+    return best;
+}
+const sqName = i => FILES[i & 7] + (8 - (i >> 3));
+GA.chessEngine = { initial, legal, make, status, aiMove, inCheck, sqName };
+
+/* ---------------- 界面 ---------------- */
+GA.reg({
+    id: 'chess', name: '国际象棋', desc: '完整规则，可悔棋、计时', order: 44, group: 'board',
+    icon: '<path d="M9 20h6M8 17h8l-1-6h-6zM10 11V8l-1-2h6l-1 2v3M12 3v3"/>',
+    players: { min: 2, max: 8, note: '多人为擂台赛：赢家守擂，挑战者轮流上' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        let clockMin = api.store.get('clock', 0), myColor = api.store.get('color', 'w');
+        let S = null, hist = [], sel = -1, moves = [], lastMv = null, token = 0, over = true, tick = null, fast = false;
+        let W = null, B = null; // 白方 / 黑方 玩家
+        let tm = { w: 0, b: 0 }, tLast = 0;
+        let queue = [], champ = null, wins = {}, matchNo = 0, matches = 0, log = [];
+        const who = p => p.kind === 'user' ? '你' : p.name;
+        const sideP = c => c === 'w' ? W : B;
+        const human = () => (S && sideP(S.turn) && sideP(S.turn).kind === 'user');
+        const flipped = () => B && B.kind === 'user' && !(W && W.kind === 'user');
+
+        function menu() {
+            token++; stopClock(); over = true;
+            const rec = api.store.get('rec', { w: 0, l: 0, d: 0 });
+            el.innerHTML = `<div class="cs-menu">
+  <div class="cs-prev">${['r', 'n', 'b', 'q', 'k'].map(t => `<span>${GLYPH[t]}&#xFE0E;</span>`).join('')}</div>
+  <div class="cs-mt">国际象棋</div>
+  <div class="cs-ms">${api.multi ? `擂台赛 · ${P.length} 人<br>赢家守擂，挑战者轮流上，和棋擂主留下` : '完整规则 · 支持悔棋'}</div>
+  ${api.multi ? '' : `<div class="cs-lab">你执</div><div class="cs-seg" data-k="color">${[['w', '白棋（先手）'], ['b', '黑棋'], ['r', '随机']].map(([v, t]) => `<button type="button" data-cs="color" data-v="${v}" class="${myColor === v ? 'on' : ''}">${t}</button>`).join('')}</div>`}
+  <div class="cs-lab">计时</div><div class="cs-seg">${[[0, '不计时'], [5, '5 分钟'], [10, '10 分钟']].map(([v, t]) => `<button type="button" data-cs="clock" data-v="${v}" class="${clockMin === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <button type="button" class="ga-btn cs-go" data-cs="go">开始对局</button>
+  <div class="cs-rec">${rec.w + rec.l + rec.d ? `战绩 ${rec.w} 胜 ${rec.l} 负 ${rec.d} 和` : ''}</div>
+</div>`;
+            api.turnP(null);
+        }
+        function frame() {
+            el.innerHTML = `<div class="cs-wrap">
+  <div class="cs-bar cs-bar-top"><span class="cs-pn" data-pn="top"></span><span class="cs-cap" data-cap="top"></span><b class="cs-clk" data-clk="top"></b></div>
+  <div class="cs-boardbox"><div class="cs-board" data-board></div></div>
+  <div class="cs-bar cs-bar-bot"><span class="cs-pn" data-pn="bot"></span><span class="cs-cap" data-cap="bot"></span><b class="cs-clk" data-clk="bot"></b></div>
+  <div class="cs-status" data-st></div>
+  <div class="cs-tools">
+    <button type="button" class="cs-tb" data-cs="undo">悔棋</button>
+    <button type="button" class="cs-tb" data-cs="fast" hidden>快进</button>
+    <button type="button" class="cs-tb" data-cs="resign">认输</button>
+    <button type="button" class="cs-tb" data-cs="menu">菜单</button>
+  </div>
+  <div class="cs-moves" data-mv></div>
+</div>`;
+        }
+        function capsOf(col) { // col 方吃掉的子
+            const init = { p: 8, n: 2, b: 2, r: 2, q: 1 }, cnt = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+            S.b.forEach(x => { if (x && colorOf(x) !== col && typeOf(x) !== 'k') cnt[typeOf(x)]++; });
+            return ['q', 'r', 'b', 'n', 'p'].map(t => GLYPH[t].repeat(Math.max(0, init[t] - cnt[t]))).join('');
+        }
+        const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; };
+        function render() {
+            const bd = el.querySelector('[data-board]'); if (!bd) return;
+            const fl = flipped(), chk = inCheck(S, S.turn) ? S.b.indexOf(S.turn === 'w' ? 'K' : 'k') : -1;
+            const tgt = sel >= 0 ? moves.filter(m => m.f === sel).map(m => m.t) : [];
+            let h = '';
+            for (let k = 0; k < 64; k++) {
+                const i = fl ? 63 - k : k, r = i >> 3, c = i & 7, x = S.b[i];
+                const cls = ['cs-sq', (r + c) % 2 ? 'dk' : 'lt'];
+                if (i === sel) cls.push('sel');
+                if (lastMv && (i === lastMv.f || i === lastMv.t)) cls.push('last');
+                if (i === chk) cls.push('chk');
+                if (tgt.includes(i)) cls.push(x ? 'cap' : 'dot');
+                const lab = (fl ? r === 0 : r === 7) ? `<em class="cs-f">${FILES[c]}</em>` : '';
+                const lr = (fl ? c === 7 : c === 0) ? `<em class="cs-r">${8 - r}</em>` : '';
+                h += `<div class="${cls.join(' ')}" data-sq="${i}">${lab}${lr}${x ? `<i class="cs-pc ${colorOf(x)}">${GLYPH[typeOf(x)]}&#xFE0E;</i>` : ''}</div>`;
+            }
+            bd.innerHTML = h;
+            const top = fl ? W : B, bot = fl ? B : W, tc = fl ? 'w' : 'b', bc = fl ? 'b' : 'w';
+            const set = (q, v, html) => { const n = el.querySelector(q); if (n) { if (html) n.innerHTML = v; else n.textContent = v; } };
+            set('[data-pn=top]', `${api.avatarP(top.id)}<b>${esc(who(top))}</b><small>${tc === 'w' ? '白' : '黑'}</small>`, true);
+            set('[data-pn=bot]', `${api.avatarP(bot.id)}<b>${esc(who(bot))}</b><small>${bc === 'w' ? '白' : '黑'}</small>`, true);
+            set('[data-cap=top]', capsOf(tc)); set('[data-cap=bot]', capsOf(bc));
+            const ct = el.querySelector('[data-clk=top]'), cb = el.querySelector('[data-clk=bot]');
+            if (ct && cb) {
+                ct.hidden = cb.hidden = !clockMin;
+                ct.textContent = fmt(tm[tc]); cb.textContent = fmt(tm[bc]);
+                ct.classList.toggle('on', S.turn === tc && !over); cb.classList.toggle('on', S.turn === bc && !over);
+            }
+            const mv = el.querySelector('[data-mv]'); if (mv) mv.textContent = log.slice(-12).map((m, i, a) => m).join('  ');
+            const u = el.querySelector('[data-cs=undo]'); if (u) u.disabled = over || !(W.kind === 'user' || B.kind === 'user') || hist.length < 1;
+            const f = el.querySelector('[data-cs=fast]'); if (f) f.hidden = W.kind === 'user' || B.kind === 'user';
+            const rs = el.querySelector('[data-cs=resign]'); if (rs) rs.disabled = over || !(W.kind === 'user' || B.kind === 'user');
+        }
+        function setSt(t) { const s = el.querySelector('[data-st]'); if (s) s.textContent = t; }
+        function stopClock() { if (tick) { clearInterval(tick); tick = null; } }
+        function startClock() {
+            stopClock(); if (!clockMin) return;
+            tLast = Date.now();
+            tick = setInterval(() => {
+                if (over || !api.alive()) return;
+                const now = Date.now(); tm[S.turn] -= (now - tLast) / 1000; tLast = now;
+                const c = el.querySelector(`.cs-clk.on`); if (c) c.textContent = fmt(tm[S.turn]);
+                if (tm[S.turn] <= 0) { tm[S.turn] = 0; finish({ end: 'time', winner: S.turn === 'w' ? 'b' : 'w' }); }
+            }, 250);
+        }
+        function seatTurn() {
+            const p = sideP(S.turn);
+            if (!api.multi) api.turn(p.kind === 'user' ? 'me' : 'ta'); else api.turnP(p.id);
+        }
+        function newMatch(white, black) {
+            W = white; B = black; S = initial(); hist = []; sel = -1; lastMv = null; over = false; log = []; fast = false;
+            tm = { w: clockMin * 60, b: clockMin * 60 };
+            P.forEach(p => { api.subP(p.id, p === W ? '白方' : p === B ? '黑方' : (api.multi ? (p === champ ? '擂主' : '观战') : '')); });
+            frame(); moves = legal(S); render(); seatTurn(); startClock();
+            setSt(api.multi ? `第 ${matchNo}/${matches} 场 · ${who(W)}（白）对 ${who(B)}（黑）` : (W.kind === 'user' ? '你执白先走' : '你执黑，对方先走'));
+            const ch = [W, B].find(p => p.kind === 'char');
+            if (ch && (!api.multi || matchNo === 1)) api.sayAs(ch.id, api.rnd(L.start));
+            step();
+        }
+        function step() {
+            if (over) return;
+            moves = legal(S);
+            render(); seatTurn();
+            if (!human()) {
+                const my = ++token, p = sideP(S.turn);
+                setTimeout(() => {
+                    if (!api.alive() || my !== token || over) return;
+                    const m = aiMove(S, 2);
+                    if (m) play(m, p);
+                }, fast || window.__chessFast ? 10 : 420 + Math.random() * 300);
+            }
+        }
+        function play(m, p) {
+            hist.push({ S, lastMv, log: log.slice(), tm: { ...tm } });
+            const san = (S.b[m.f] && typeOf(S.b[m.f]) !== 'p' ? typeOf(S.b[m.f]).toUpperCase() : '') + sqName(m.f) + (S.b[m.t] || m.ep ? 'x' : '-') + sqName(m.t) + (m.p ? '=' + m.p.toUpperCase() : '') + (m.cs ? (m.cs === 'k' ? ' O-O' : ' O-O-O') : '');
+            S = make(S, m); lastMv = m; sel = -1; log.push(san);
+            tLast = Date.now();
+            const st = status(S);
+            if (st.end) { render(); finish(st); return; }
+            if (inCheck(S, S.turn)) {
+                setSt(`${who(sideP(S.turn))} 被将军`);
+                if (p.kind === 'char' && Math.random() < 0.4 && !fast) api.sayAs(p.id, api.rnd(L.check));
+            } else setSt(`轮到 ${who(sideP(S.turn))}（${S.turn === 'w' ? '白' : '黑'}）`);
+            step();
+        }
+        function undo() {
+            if (over || !hist.length) return;
+            // 退回到上一次轮到你走的局面
+            token++;
+            let h = hist.pop();
+            while (hist.length && sideP(h.S.turn).kind !== 'user') h = hist.pop();
+            if (sideP(h.S.turn).kind !== 'user') { hist.push(h); return step(); }
+            S = h.S; lastMv = h.lastMv; log = h.log; if (clockMin) tm = h.tm;
+            sel = -1; setSt('已悔棋'); step();
+        }
+        async function finish(st) {
+            over = true; stopClock(); token++;
+            const my = token;
+            const wP = st.winner ? sideP(st.winner) : null, lP = st.winner ? sideP(st.winner === 'w' ? 'b' : 'w') : null;
+            const why = { mate: '将死', stale: '逼和', fifty: '五十步和棋', material: '子力不足，和棋', time: '超时', resign: '认输' }[st.end];
+            render();
+            setSt(wP ? `${who(wP)} 胜 · ${lP && st.end === 'time' ? who(lP) + ' ' : ''}${why}` : why);
+            const ch = [W, B].filter(p => p.kind === 'char');
+            const hasUser = W.kind === 'user' || B.kind === 'user';
+            if (hasUser) {
+                const rec = api.store.get('rec', { w: 0, l: 0, d: 0 });
+                if (!wP) rec.d++; else if (wP.kind === 'user') rec.w++; else rec.l++;
+                api.store.set('rec', rec);
+            }
+            if (ch.length && (hasUser || !api.multi || matchNo === matches)) {
+                const sp = wP && wP.kind === 'char' ? wP : ch[0];
+                api.thinkAs(sp.id);
+                const t = await api.aiAs(sp.id, `国际象棋对局结束：${wP ? (wP === sp ? '你赢了' : `${wP.kind === 'user' ? api.me.name : wP.name} 赢了`) : '和棋'}（${why}）。用你的口吻说一句，20 字内。`, { maxTokens: 80, quiet: true });
+                if (!api.alive() || my !== token) return;
+                api.sayAs(sp.id, t || api.rnd(!wP ? L.draw : wP === sp ? L.win : L.lose));
+            }
+            await api.sleep(fast || window.__chessFast ? 200 : 1200);
+            if (!api.alive() || my !== token) return;
+            if (!api.multi) {
+                api.result({ win: wP ? wP.kind === 'user' : null, title: !wP ? '和棋' : wP.kind === 'user' ? '你赢了' : `${wP.name} 赢了`, sub: `${why} · 共 ${log.length} 步`, again: start, againText: '再来一盘' });
+                return;
+            }
+            // 擂台：赢家守擂，和棋擂主留下
+            if (wP) wins[wP.id] = (wins[wP.id] || 0) + 1;
+            const challenger = W === champ ? B : W;
+            if (wP === challenger) champ = challenger;
+            api.subP(champ.id, '擂主');
+            if (queue.length) { matchNo++; const nx = queue.shift(); newMatch(nx, champ); return; }
+            const rank = P.slice().sort((a, b) => (b === champ) - (a === champ) || (wins[b.id] || 0) - (wins[a.id] || 0));
+            api.result({ winners: [champ.id], title: champ.kind === 'user' ? '你守住了擂台' : `${champ.name} 是最终擂主`, sub: `${matches} 场擂台赛`,
+                ranking: rank.map(p => ({ id: p.id, text: `${wins[p.id] || 0} 胜${p === champ ? ' · 擂主' : ''}` })), again: start, againText: '再来一轮' });
+        }
+        function start() {
+            token++; wins = {};
+            if (!api.multi) {
+                const c = api.chars[0], col = myColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : myColor;
+                matchNo = matches = 1;
+                return col === 'w' ? newMatch(api.me, c) : newMatch(c, api.me);
+            }
+            const q = api.shuffle(P); champ = q.shift(); queue = q; matches = queue.length; matchNo = 1;
+            newMatch(queue.shift(), champ);
+        }
+        function promoPick(cands) {
+            const bd = el.querySelector('.cs-boardbox'); if (!bd) return;
+            const col = S.turn;
+            const box = api.el(`<div class="cs-promo"><span>升变为</span>${'qrbn'.split('').map(t => `<button type="button" data-cs="promo" data-v="${t}"><i class="cs-pc ${col}">${GLYPH[t]}&#xFE0E;</i></button>`).join('')}</div>`);
+            box._c = cands; bd.appendChild(box);
+        }
+        const onClick = e => {
+            const b = e.target.closest('[data-cs],[data-sq]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            if (b.dataset.sq != null) {
+                if (over || !human() || el.querySelector('.cs-promo')) return;
+                const i = +b.dataset.sq;
+                if (sel >= 0) {
+                    const c = moves.filter(m => m.f === sel && m.t === i);
+                    if (c.length > 1) { promoPick(c); return; }
+                    if (c.length === 1) { play(c[0], sideP(S.turn)); return; }
+                }
+                sel = S.b[i] && colorOf(S.b[i]) === S.turn && moves.some(m => m.f === i) ? (sel === i ? -1 : i) : -1;
+                render(); return;
+            }
+            const a = b.dataset.cs;
+            if (a === 'color') { myColor = b.dataset.v; api.store.set('color', myColor); menu(); }
+            else if (a === 'clock') { clockMin = +b.dataset.v; api.store.set('clock', clockMin); menu(); }
+            else if (a === 'go') start();
+            else if (a === 'undo') undo();
+            else if (a === 'fast') { fast = true; step(); }
+            else if (a === 'menu') menu();
+            else if (a === 'resign') { if (!over) { const u = W.kind === 'user' ? 'w' : 'b'; finish({ end: 'resign', winner: u === 'w' ? 'b' : 'w' }); } }
+            else if (a === 'promo') { const box = b.closest('.cs-promo'); const m = box._c.find(x => x.p === b.dataset.v); box.remove(); if (m) play(m, sideP(S.turn)); }
+        };
+        el.addEventListener('click', onClick);
+        menu();
+        GA._chessPeek = () => ({ over, turn: S && S.turn, human: human(), moves: moves.length, matchNo, log: log.length });
+        return () => { token++; over = true; stopClock(); el.removeEventListener('click', onClick); };
+    },
+});
+})();
+
 /* ===== 50_spy.js ===== */
 // 游戏厅 · 谁是卧底：2 人对决（同词 / 异词判断，三局两胜）；3–8 人经典（描述 → 投票 → 找出卧底）
 (function () {
@@ -7163,8 +7767,8 @@ GA.reg({
 
 /* ===== 54_minute.js ===== */
 // 游戏厅 · 一分钟挑战：每轮一道 60 秒限时任务（列举类 / 速算），人人轮流上场，按答对数计分。2–8 人。
-// 你：倒计时内飞快打字；列举题本地词表先判，词表外的回合结束时让模型宽松判一次（失败则按长度宽松放过）。
-// 角色：每个角色每轮一次模型调用（JSON：答案列表 + 一句话），本地词表 / 宽松规则校验；速算题角色完全本地模拟。
+// 你：倒计时内飞快打字；列举题本地词表先判，别的类别词表里的直接不算，词表外的回合结束时让模型按类别严格判一次（失败则一律不算）。
+// 角色：每个角色每轮一次模型调用（JSON：答案列表 + 一句话），本地词表校验，词表外的交模型严格判（失败不算）；速算题角色完全本地模拟。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -7299,10 +7903,11 @@ GA.reg({
             const n = norm(raw);
             if ([...U.got, ...U.wait, ...U.bad].some(x => norm(x) === n)) { api.toast('说过了'); return; }
             if (inList(n)) { U.got.push(raw); chip(raw, 'ok'); }
-            else if (n.length >= 1 && n.length <= 8) { U.wait.push(raw); chip(raw, 'wait'); }
+            else if (!inOther(n) && n.length >= 1 && n.length <= 8) { U.wait.push(raw); chip(raw, 'wait'); }
             else { U.bad.push(raw); chip(raw, 'no'); }
             const c = el.querySelector('[data-cnt]'); if (c) c.textContent = `已说 ${U.got.length + U.wait.length} 个`;
         }
+        function inOther(n) { return LISTS.some(t => t !== task && t.k !== task.k && t.w.split(' ').some(w => norm(w) === n)); }
         function inList(n) {
             const ws = task.w.split(' ');
             return ws.some(w => { const m = norm(w); return m === n || (n.length >= 2 && (m.replace(/色$/, '') === n.replace(/色$/, ''))); });
@@ -7320,10 +7925,10 @@ GA.reg({
                 let extra = [];
                 if (U.wait.length) {
                     c.innerHTML = `<div class="mg-big">时间到</div><div class="mg-sub">有 ${U.wait.length} 个词表里没有，正在判断……</div><div><span class="ga-dots"><i></i><i></i><i></i></span></div>`;
-                    const r = await api.aiJSON(`你是一分钟挑战的裁判，宽松判断。任务类别：「${task.k}」。下面这些回答里，哪些确实属于「${task.k}」？${JSON.stringify(U.wait)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
+                    const r = await api.aiJSON(`你是一分钟挑战的裁判，严格判断（只有确实属于该类别的具体事物才算，别的类别的东西一律不算，例如「苹果」不是动物）。任务类别：「${task.k}」。下面这些回答里，哪些确实属于「${task.k}」？${JSON.stringify(U.wait)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
                     if (!api.alive() || my !== token) return;
                     if (r && Array.isArray(r.ok)) { const okN = r.ok.map(norm); extra = U.wait.filter(x => okN.includes(norm(x))); }
-                    else extra = U.wait.filter(x => norm(x).length >= 2 && norm(x).length <= 6); // 模型不可用：宽松放过
+                    else extra = []; // 模型不可用：词表外的一律不算（严格）
                 }
                 const got = U.got.concat(extra), lost = U.wait.filter(x => !extra.includes(x)).concat(U.bad);
                 score = got.length;
@@ -7361,12 +7966,26 @@ GA.reg({
                 if (!api.alive() || my !== token) return;
                 ans = (r && Array.isArray(r.answers) ? r.answers : fb.answers).map(x => String(x).trim()).filter(Boolean).slice(0, 14);
                 line = (r && typeof r.line === 'string' && r.line.trim()) || fb.line;
-                const seen = [];
+                const seen = [], unk = [];
                 for (const a of ans) {
                     const n = norm(a);
-                    if (!n || seen.includes(n)) { chips.push([a, 'no']); continue; }
+                    if (!n || seen.includes(n)) continue;
                     seen.push(n);
-                    const ok = inList(n) || (n.length >= 2 && n.length <= 6 && !/[a-z0-9]/.test(n)); // 宽松：词表外的短中文也算
+                    if (!inList(n) && !inOther(n) && n.length <= 12) unk.push(a);
+                }
+                // 严格：词表外的词交给模型按类别判一次；模型不可用就一律不算
+                let okU = [];
+                if (unk.length) {
+                    const jr = await api.aiJSON(`你是一分钟挑战的裁判，严格判断（只有确实属于该类别的具体事物才算，别的类别一律不算，例如「苹果」不是动物）。任务类别：「${task.k}」。下面哪些确实属于「${task.k}」？${JSON.stringify(unk)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
+                    if (!api.alive() || my !== token) return;
+                    if (jr && Array.isArray(jr.ok)) okU = jr.ok.map(norm).filter(x => unk.some(u => norm(u) === x));
+                }
+                const seen2 = [];
+                for (const a of ans) {
+                    const n = norm(a);
+                    if (!n || seen2.includes(n)) { chips.push([a, 'no']); continue; }
+                    seen2.push(n);
+                    const ok = inList(n) || okU.includes(n);
                     if (ok) score++;
                     chips.push([a, ok ? 'ok' : 'no']);
                 }
@@ -7631,7 +8250,7 @@ GA.emojiBank = BANK;
 })();
 
 /* ===== 56_bomb.js ===== */
-// 游戏厅 · 数字炸弹：系统在 1–100 里藏一个炸弹数，大家轮流猜，范围越缩越小，猜中炸弹的人输。2–8 人。
+// 游戏厅 · 数字炸弹：系统在 1–100 里藏一个炸弹数，大家轮流猜，范围越缩越小，猜中炸弹的人出局，换一个新炸弹数，剩下的人继续，最后剩下的人赢。2–8 人。
 // 角色出数完全本地（范围内随机），不调模型；只有爆炸时让一个角色用模型说一句（失败用内置台词）。
 (function () {
 'use strict';
@@ -7645,13 +8264,13 @@ const L = {
 };
 
 GA.reg({
-    id: 'bomb', name: '数字炸弹', desc: '轮流猜数，猜中炸弹就输', order: 56, group: 'party',
+    id: 'bomb', name: '数字炸弹', desc: '轮流猜数，踩中炸弹出局', order: 56, group: 'party',
     icon: '<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5l2-2M17 5l1-1.5M19.5 7.5L21 7M18.5 4.5l.5-1"/>',
-    players: { min: 2, max: 8, note: '1–100 藏一个炸弹，猜中的人输' },
+    players: { min: 2, max: 8, note: '猜中炸弹的人出局，最后剩下的人赢' },
     mount(el, api) {
         const { esc } = api;
         const P = api.players;
-        let lo = 1, hi = MAX, bomb = 0, ti = 0, order = [], hist = [], token = 0, busy = false, entry = '', over = false;
+        let lo = 1, hi = MAX, bomb = 0, ti = 0, order = [], hist = [], token = 0, busy = false, entry = '', over = false, outs = [], nGuess = 0, pausing = false;
         const who = p => p.kind === 'user' ? '你' : p.name;
 
         function menu() {
@@ -7660,7 +8279,7 @@ GA.reg({
             el.innerHTML = `<div class="mg-menu">
   <div class="mg-prev bm-prev"><span>1</span><i></i><span>100</span></div>
   <div class="mg-mt">数字炸弹</div>
-  <div class="mg-ms">1–100 里藏着一个炸弹数<br>轮流猜一个数，范围不断缩小，猜中的人就炸了</div>
+  <div class="mg-ms">1–100 里藏着一个炸弹数<br>轮流猜一个数，范围不断缩小，猜中的人出局<br>换新炸弹继续，最后剩下的人获胜</div>
   <button type="button" class="ga-btn mg-go" data-bm="go" style="margin-top:28px">开始</button>
   <div class="mg-rec">${rec.n ? `已玩 ${rec.n} 局 · 你被炸 ${rec.boom} 次` : `${P.length} 人参加`}</div>
 </div>`;
@@ -7681,7 +8300,7 @@ GA.reg({
             const s = (x, v) => { const n = el.querySelector(x); if (n) n.textContent = v; };
             s('[data-lo]', lo); s('[data-hi]', hi);
             s('[data-left]', over ? '' : `还剩 ${hi - lo + 1} 个数`);
-            s('[data-cnt]', `已猜 ${hist.length} 次`);
+            s('[data-cnt]', `剩 ${order.length} 人 · 第 ${outs.length + 1} 颗炸弹`);
             const seg = el.querySelector('[data-seg]');
             if (seg) { seg.style.left = ((lo - 1) / MAX * 100) + '%'; seg.style.width = ((hi - lo + 1) / MAX * 100) + '%'; }
             const mk = el.querySelector('[data-marks]');
@@ -7719,8 +8338,8 @@ GA.reg({
             guess(p, v);
         }
         function guess(p, v) {
-            if (over) return;
-            hist.push({ id: p.id, n: who(p), v });
+            if (over || pausing) return;
+            hist.push({ id: p.id, n: who(p), v }); nGuess++;
             api.subP(p.id, `猜 ${v}`);
             if (v === bomb) return explode(p);
             if (v < bomb) lo = v + 1; else hi = v - 1;
@@ -7733,37 +8352,44 @@ GA.reg({
             setTimeout(() => { if (api.alive() && my === token && !over) nextTurn(); }, p.kind === 'user' ? 800 : 1000);
         }
         async function explode(p) {
-            over = true; busy = false; token++;
+            busy = false; pausing = true; token++;
             const my = token;
-            api.turnP(null); api.outP(p.id, true); api.subP(p.id, '炸了');
+            api.turnP(null); api.outP(p.id, true); api.subP(p.id, '出局');
             draw();
-            const st = el.querySelector('[data-stage]'); if (st) st.classList.add('boom');
+            const st = el.querySelector('[data-stage]'); if (st) { st.classList.remove('boom'); void st.offsetWidth; st.classList.add('boom'); }
             const r = el.querySelector('.bm-range'); if (r) r.innerHTML = `<b class="bm-bomb">${bomb}</b>`;
-            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 猜了 ${bomb}</b></div><div class="bm-boom">BOOM</div><div class="mg-sub">${esc(who(p))} 踩中了炸弹</div>`);
-            const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.n++; if (p.kind === 'user') rec.boom++; api.store.set('rec', rec);
-            // 爆炸时的一句话：炸的是角色就让 TA 自己说，炸的是你就让一个角色笑你
-            const sp = p.kind === 'char' ? p : api.rnd(api.chars);
+            outs.push(p);
+            const idx = order.indexOf(p); order.splice(idx, 1); if (ti > idx) ti--; ti = order.length ? ti % order.length : 0;
+            const last = order.length <= 1;
+            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 猜了 ${bomb}</b></div><div class="bm-boom">BOOM</div><div class="mg-sub">${esc(who(p))} 出局${last ? '' : ` · 还剩 ${order.length} 人，换一颗新炸弹`}</div>`);
+            if (p.kind === 'user') { const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.boom++; api.store.set('rec', rec); }
+            // 爆炸时的一句话：炸的是角色就让 TA 自己说，炸的是你就让一个还在场的角色说
+            const live = order.filter(x => x.kind === 'char');
+            const sp = p.kind === 'char' ? p : (live.length ? api.rnd(live) : api.rnd(api.chars));
             api.thinkAs(sp.id);
             const t = await api.aiAs(sp.id, p.kind === 'char'
-                ? `你们在玩数字炸弹，你刚猜了 ${bomb}，正好踩中炸弹，你输了。用你的口吻说一句反应，20 字内。`
-                : `你们在玩数字炸弹，${api.me.name} 刚猜了 ${bomb}，踩中炸弹输了。用你的口吻说一句反应（幸灾乐祸或安慰都行），20 字内。`, { maxTokens: 80, quiet: true });
+                ? `你们在玩数字炸弹，你刚猜了 ${bomb}，正好踩中炸弹，出局了。用你的口吻说一句反应，20 字内。`
+                : `你们在玩数字炸弹，${api.me.name} 刚猜了 ${bomb}，踩中炸弹出局了。用你的口吻说一句反应（幸灾乐祸或安慰都行），20 字内。`, { maxTokens: 80, quiet: true });
             if (!api.alive() || my !== token) return;
             api.sayAs(sp.id, t || api.rnd(p.kind === 'char' ? L.boomSelf : L.boomMe));
-            await api.sleep(1300);
+            await api.sleep(1400);
             if (!api.alive() || my !== token) return;
-            result(p);
+            if (last) { over = true; pausing = false; const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.n++; api.store.set('rec', rec); result(order[0] || null); return; }
+            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; pausing = false;
+            frame(); nextTurn();
         }
-        function result(loser) {
-            const winners = loser ? P.filter(x => x.id !== loser.id).map(x => x.id) : [];
-            const o = { winners, title: !loser ? '没人踩雷' : loser.kind === 'user' ? '你被炸了' : `${loser.name} 被炸了`,
-                sub: loser ? `炸弹是 ${bomb} · 一共猜了 ${hist.length} 次` : `炸弹是 ${bomb}`,
-                ranking: P.slice().sort((a, b) => (a === loser) - (b === loser)).map(x => ({ id: x.id, text: x === loser ? `踩中 ${bomb}` : '安全' })),
+        function result(winner) {
+            const rank = (winner ? [winner] : order.slice()).concat(outs.slice().reverse());
+            P.forEach(x => { if (!rank.includes(x)) rank.push(x); });
+            const o = { winners: winner ? [winner.id] : [], title: !winner ? '游戏结束' : winner.kind === 'user' ? '你活到了最后' : `${winner.name} 活到了最后`,
+                sub: `${outs.length} 颗炸弹 · 一共猜了 ${nGuess} 次`,
+                ranking: rank.map((x, i) => ({ id: x.id, text: x === winner ? '最后幸存' : outs.includes(x) ? `第 ${i + 1} 名 · 出局` : '在场'})),
                 again: start, againText: '再来一局' };
-            if (!api.multi) o.win = loser ? loser.kind !== 'user' : null;
+            if (!api.multi) o.win = winner ? winner.kind === 'user' : null;
             api.result(o);
         }
         function start() {
-            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; busy = false; over = false; token++;
+            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; busy = false; over = false; pausing = false; outs = []; nGuess = 0; token++;
             order = P.slice(); const s = Math.floor(Math.random() * P.length); for (let i = 0; i < s; i++) order.push(order.shift()); ti = 0;
             P.forEach(p => { api.subP(p.id, ''); api.outP(p.id, false); api.infoP(p.id, ''); });
             frame();
@@ -7771,12 +8397,12 @@ GA.reg({
             nextTurn();
         }
         function key(k) {
-            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy) return;
+            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy || pausing) return;
             if (k === 'c') entry = ''; else if (k === 'b') entry = entry.slice(0, -1); else if (entry.length < 3) entry = (entry + k).replace(/^0+/, '');
             const d = el.querySelector('[data-disp]'); if (d) { d.textContent = entry || `${lo}–${hi}`; d.classList.toggle('empty', !entry); }
         }
         function ok() {
-            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy) return;
+            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy || pausing) return;
             const v = parseInt(entry, 10);
             if (!(v >= lo && v <= hi)) { api.toast(`请输入 ${lo}–${hi} 之间的数`); return; }
             entry = ''; guess(p, v);
@@ -7796,8 +8422,320 @@ GA.reg({
         };
         el.addEventListener('click', onClick); document.addEventListener('keydown', onKey);
         menu();
-        GA._bombPeek = () => ({ lo, hi, bomb, over });
+        GA._bombPeek = () => ({ lo, hi, bomb, over, left: order.length, outs: outs.length });
         return () => { token++; over = true; el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
+    },
+});
+})();
+
+/* ===== 57_bowling.js ===== */
+// 游戏厅 · 保龄球：轮流投球，拖动瞄准、点两下定力度，简单物理（球撞瓶、瓶撞瓶），10 局（可选 5 局），全中/补中计分。2–8 人。
+// 角色投球完全本地（每人一个随机水平），模型只在开局/全中/结局偶尔说一句。
+(function () {
+'use strict';
+if (!window.GA) return;
+const L = {
+    start: ['看我来个全中。', '保龄球我还挺拿手的。', '别紧张，放松打。'],
+    strike: ['全中！', '漂亮吧？', '就是这个手感。'],
+    gutter: ['……洗沟了。', '手滑了手滑了。'],
+    end: ['打得真开心。', '下次我要破两百分。'],
+};
+// 计分：返回每局累计分（还不能算的为 null）
+function scoreFrames(frames, nF) {
+    const rolls = [].concat(...frames);
+    const out = []; let i = 0, tot = 0;
+    for (let f = 0; f < nF; f++) {
+        const fr = frames[f]; if (!fr || !fr.length) { out.push(null); continue; }
+        const a = rolls[i], b = rolls[i + 1], c = rolls[i + 2];
+        if (f === nF - 1) {
+            const done = fr.length === 3 || (fr.length === 2 && fr[0] + fr[1] < 10);
+            if (!done) { out.push(null); continue; }
+            tot += fr.reduce((x, y) => x + y, 0); out.push(tot); continue;
+        }
+        if (a === 10) { if (b == null || c == null) { out.push(null); i += 1; continue; } tot += 10 + b + c; i += 1; }
+        else if (fr.length < 2) { out.push(null); i += 2; continue; }
+        else if (a + b === 10) { if (c == null) { out.push(null); i += 2; continue; } tot += 10 + c; i += 2; }
+        else { tot += a + b; i += 2; }
+        out.push(tot);
+    }
+    return out;
+}
+function frameDone(fr, last) {
+    if (!last) return fr[0] === 10 || fr.length === 2;
+    if (fr.length === 3) return true;
+    return fr.length === 2 && fr[0] + fr[1] < 10;
+}
+function marks(fr, last) {
+    const m = []; let fresh = true, prev = 0;
+    fr.forEach(v => {
+        if (fresh) { m.push(v === 10 ? 'X' : v ? String(v) : '-'); if (!(v === 10 && last)) { fresh = false; prev = v; } }
+        else { m.push(prev + v === 10 ? '/' : v ? String(v) : '-'); fresh = last && prev + v === 10; }
+    });
+    return m;
+}
+GA.bowlingScore = { scoreFrames, frameDone, marks };
+
+/* 物理：单位以车道宽为 1，长 4.2；y 从犯规线 0 往瓶区增大 */
+const LANE_W = 1, LANE_L = 4.2, PIN_R = 0.032, BALL_R = 0.055;
+GA._bowlSim = (a, p) => { const st = { ballX: 0.5, pins: pinSpots().map((s, id) => ({ ...s, id, up: true })) }; return simulate(st, a, p); };
+function pinSpots() {
+    const s = [], gap = 0.17, y0 = 3.55;
+    for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) s.push({ x: 0.5 + (k - row / 2) * gap, y: y0 + row * gap * 0.87 });
+    return s;
+}
+function simulate(st, angleDeg, power, onFrame) {
+    // st.pins: [{x,y,up}]；返回 Promise<倒了几个>
+    const a = angleDeg * Math.PI / 180;
+    const ball = { x: st.ballX, y: 0.15, vx: Math.sin(a) * power * 3.2, vy: Math.cos(a) * power * 3.2, gutter: false };
+    const pins = st.pins.filter(p => p.up).map(p => ({ ...p, ox: p.x, oy: p.y, vx: 0, vy: 0, hit: false }));
+    const dt = 1 / 120;
+    return new Promise(res => {
+        let t = 0;
+        const stepOnce = () => {
+            if (!ball.gutter) {
+                ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+                if (ball.x < BALL_R || ball.x > LANE_W - BALL_R) { ball.gutter = true; ball.early = ball.y < 3.4; ball.vx = 0; ball.x = ball.x < 0.5 ? -0.04 : 1.04; }
+            } else ball.y += ball.vy * dt;
+            for (const p of pins) {
+                if (!ball.gutter) {
+                    const dx = p.x - ball.x, dy = p.y - ball.y, d = Math.hypot(dx, dy);
+                    if (d < PIN_R + BALL_R && d > 0) {
+                        const nx = dx / d, ny = dy / d, rel = (ball.vx - p.vx) * nx + (ball.vy - p.vy) * ny;
+                        if (rel > 0) { const j = rel * 1.7; p.vx += j * nx; p.vy += j * ny; ball.vx -= j * nx * 0.12; ball.vy -= j * ny * 0.12; p.hit = true; }
+                    }
+                }
+                p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.vy *= 0.985;
+            }
+            for (let i = 0; i < pins.length; i++) for (let k = i + 1; k < pins.length; k++) {
+                const A = pins[i], B = pins[k], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy);
+                if (d < PIN_R * 2 && d > 0) {
+                    const nx = dx / d, ny = dy / d, rel = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
+                    if (rel > 0) { A.vx -= rel * nx * 0.9; A.vy -= rel * ny * 0.9; B.vx += rel * nx * 0.9; B.vy += rel * ny * 0.9; A.hit = B.hit = true; }
+                }
+            }
+            t += dt;
+        };
+        const fast = window.__bowlFast;
+        const loop = () => {
+            for (let n = 0; n < (fast ? 2000 : 2); n++) {
+                stepOnce();
+                const moving = pins.some(p => Math.hypot(p.vx, p.vy) > 0.02);
+                if ((ball.y > LANE_L + 0.3 && !moving) || t > 6) {
+                    const down = pins.filter(p => p.hit && (Math.hypot(p.x - p.ox, p.y - p.oy) > PIN_R * 0.8 || p.x < 0 || p.x > 1)).length;
+                    const ids = new Set(pins.filter(p => p.hit && (Math.hypot(p.x - p.ox, p.y - p.oy) > PIN_R * 0.8 || p.x < 0 || p.x > 1)).map(p => p.id));
+                    st.pins.forEach(p => { if (ids.has(p.id)) p.up = false; });
+                    onFrame && onFrame(ball, pins);
+                    return res({ down, gutter: !!ball.early && down === 0 });
+                }
+            }
+            onFrame && onFrame(ball, pins);
+            requestAnimationFrame(loop);
+        };
+        if (fast) setTimeout(loop, 0); else requestAnimationFrame(loop);
+    });
+}
+
+GA.reg({
+    id: 'bowling', name: '保龄球', desc: '拖动瞄准，全中补中', order: 57, group: 'party',
+    icon: '<circle cx="10" cy="14" r="6"/><path d="M8.5 12.5h.01M11 11.5h.01M10 14.5h.01M17 4c1.5 0 1.5 2 1 3.5-.4 1.3.8 2.5.8 4.5 0 2-1 3-1.8 3s-1.8-1-1.8-3c0-2 1.2-3.2.8-4.5C15.5 6 15.5 4 17 4z"/>',
+    players: { min: 2, max: 8, note: '每人投完一局换下一位' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        let nF = api.store.get('frames', 10), F = {}, fi = 0, pi = 0, st = null, token = 0, over = true, busy = false;
+        let aim = 0, ballX = 0.5, meter = null, power = 0, phase = 'aim', skill = {};
+        let cv = null, ctx2 = null, anim = null;
+        const who = p => p.kind === 'user' ? '你' : p.name;
+
+        function menu() {
+            token++; over = true;
+            const rec = api.store.get('rec', { best: 0, n: 0 });
+            el.innerHTML = `<div class="bw-menu"><div class="bw-prev">${pinSpots().map(s => `<i style="left:${(s.x - 0.5) * 180 + 50}%;top:${(4.1 - s.y) * 90}%"></i>`).join('')}</div>
+  <div class="bw-mt">保龄球</div><div class="bw-ms">左右拖动瞄准，点「出球」开始蓄力，再点一下出手<br>${P.length} 人轮流，每人投完一局换下一位</div>
+  <div class="bw-lab">局数</div><div class="bw-seg">${[5, 10].map(n => `<button type="button" data-bw="nf" data-n="${n}" class="${nF === n ? 'on' : ''}">${n} 局</button>`).join('')}</div>
+  <button type="button" class="ga-btn bw-go" data-bw="go">开始</button>
+  <div class="bw-rec">${rec.n ? `最高 ${rec.best} 分 · 已玩 ${rec.n} 场` : ''}</div></div>`;
+            api.turnP(null);
+        }
+        function frame() {
+            el.innerHTML = `<div class="bw-wrap"><div class="bw-sheet" data-sheet></div>
+  <div class="bw-lanebox" data-box><canvas class="bw-cv" data-cv></canvas><div class="bw-msg" data-msg></div></div>
+  <div class="bw-ctl"><div class="bw-pow"><i data-pow></i></div><button type="button" class="ga-btn" data-bw="throw">出球</button></div></div>`;
+            cv = el.querySelector('[data-cv]'); ctx2 = cv.getContext('2d');
+            sizeCv(); bindAim();
+        }
+        function sizeCv() {
+            const box = el.querySelector('[data-box]'); if (!box || !cv) return;
+            const w = Math.min(box.clientWidth, 340), h = Math.round(Math.min(w * 1.35, Math.max(260, (el.closest('.ga-body') || box).clientHeight - 230)));
+            const dpr = window.devicePixelRatio || 1;
+            cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+            ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+            draw();
+        }
+        // 车道坐标 → 画布：画布显示 y∈[0, LANE_L+0.2]，透视简化成梯形
+        function proj(x, y) {
+            const w = parseFloat(cv.style.width), h = parseFloat(cv.style.height);
+            const t = y / (LANE_L + 0.25), sc = 1 - t * 0.38, lw = w * 0.62 * sc;
+            return { x: w / 2 + (x - 0.5) * lw, y: h - 18 - t * (h - 34), s: sc, lw };
+        }
+        function draw(ball, pins) {
+            if (!ctx2) return;
+            const w = parseFloat(cv.style.width), h = parseFloat(cv.style.height);
+            const g = ctx2; g.clearRect(0, 0, w, h);
+            const a = proj(0, 0), b = proj(1, 0), c = proj(1, LANE_L + 0.25), d = proj(0, LANE_L + 0.25);
+            const gw = 0.09;
+            const ga = proj(-gw, 0), gb = proj(1 + gw, 0), gc = proj(1 + gw, LANE_L + 0.25), gd = proj(-gw, LANE_L + 0.25);
+            g.fillStyle = '#ededed'; g.beginPath(); g.moveTo(ga.x, ga.y); g.lineTo(gb.x, gb.y); g.lineTo(gc.x, gc.y); g.lineTo(gd.x, gd.y); g.fill();
+            g.fillStyle = '#fbfaf7'; g.strokeStyle = '#d8d8d8'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); g.fill(); g.stroke();
+            // 木板线、箭头标记
+            g.strokeStyle = '#efece6';
+            for (let k = 1; k < 10; k++) { const p1 = proj(k / 10, 0), p2 = proj(k / 10, LANE_L + 0.25); g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke(); }
+            g.fillStyle = '#bdbdbd';
+            for (let k = 1; k < 7; k++) { const p = proj(k / 7, 1.4 + Math.abs(k - 3.5) * 0.12); g.beginPath(); g.moveTo(p.x, p.y - 6 * p.s); g.lineTo(p.x - 3 * p.s, p.y + 3 * p.s); g.lineTo(p.x + 3 * p.s, p.y + 3 * p.s); g.fill(); }
+            const fl = proj(0, 0.05), fr = proj(1, 0.05); g.strokeStyle = '#111'; g.beginPath(); g.moveTo(fl.x, fl.y); g.lineTo(fr.x, fr.y); g.stroke();
+            // 瓶
+            const ps = pins || (st ? st.pins.filter(p => p.up) : []);
+            ps.slice().sort((x, y) => y.y - x.y).forEach(p => {
+                const q = proj(p.x, p.y), r = Math.max(3, PIN_R * q.lw * 1.25);
+                const down = pins && p.hit && Math.hypot(p.x - p.ox, p.y - p.oy) > PIN_R * 0.8;
+                g.fillStyle = down ? '#e4e4e4' : '#fff'; g.strokeStyle = down ? '#c8c8c8' : '#222'; g.lineWidth = 1.2;
+                g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+                if (!down) { g.strokeStyle = '#b44'; g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, r * 0.55, 0, Math.PI * 2); g.stroke(); }
+            });
+            // 瞄准线 + 球
+            const bx = ball ? ball.x : ballX, by = ball ? ball.y : 0.15;
+            if (!ball && phase !== 'roll' && P[pi] && P[pi].kind === 'user' && !over) {
+                const ar = aim * Math.PI / 180, e = proj(ballX + Math.sin(ar) * 1.6, 0.15 + Math.cos(ar) * 1.6), s0 = proj(ballX, 0.15);
+                g.strokeStyle = '#111'; g.setLineDash([4, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(e.x, e.y); g.stroke(); g.setLineDash([]);
+            }
+            if (by < LANE_L + 0.3) { const q = proj(bx, by); g.fillStyle = '#111'; g.beginPath(); g.arc(q.x, q.y, Math.max(4, BALL_R * q.lw), 0, Math.PI * 2); g.fill(); }
+        }
+        function bindAim() {
+            let sx = null, sa = 0;
+            cv.addEventListener('pointerdown', e => { if (!canAct()) return; sx = e.clientX; sa = aim; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
+            cv.addEventListener('pointermove', e => { if (sx == null || !canAct()) return; aim = api.clamp(sa + (e.clientX - sx) * 0.12, -9, 9); draw(); });
+            const up = () => { sx = null; };
+            cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+        }
+        const canAct = () => !over && !busy && P[pi] && P[pi].kind === 'user' && phase === 'aim';
+        function sheet() {
+            const sc = {};
+            P.forEach(p => { sc[p.id] = scoreFrames(F[p.id], nF); });
+            const box = el.querySelector('[data-sheet]'); if (!box) return;
+            box.innerHTML = `<table class="bw-tb"><tr><th></th>${[...Array(nF)].map((_, k) => `<th class="${k === fi ? 'cur' : ''}">${k + 1}</th>`).join('')}<th>总</th></tr>${P.map((p, i) => {
+                const fr = F[p.id], tot = sc[p.id].filter(x => x != null).pop() || 0;
+                return `<tr class="${i === pi && !over ? 'on' : ''}"><td class="bw-pn">${esc(who(p))}</td>${[...Array(nF)].map((_, k) => { const m = fr[k] ? marks(fr[k], k === nF - 1) : []; return `<td><div class="bw-mk">${m.map(x => `<span>${x}</span>`).join('')}</div><div class="bw-cs">${sc[p.id][k] ?? ''}</div></td>`; }).join('')}<td class="bw-tot">${tot}</td></tr>`;
+            }).join('')}</table>`;
+            P.forEach(p => api.infoP(p.id, String(sc[p.id].filter(x => x != null).pop() || 0)));
+        }
+        function msg(t) { const m = el.querySelector('[data-msg]'); if (m) { m.textContent = t || ''; m.classList.toggle('show', !!t); } }
+        function rack() { st = { ballX: 0.5, pins: pinSpots().map((s, id) => ({ ...s, id, up: true })) }; }
+        function start() {
+            token++; over = false; fi = 0; pi = 0; busy = false; phase = 'aim'; aim = 0;
+            P.forEach(p => { F[p.id] = []; skill[p.id] = 0.55 + Math.random() * 0.35; api.subP(p.id, ''); });
+            frame(); rack(); sheet();
+            api.sayAs(api.chars[0].id, api.rnd(L.start));
+            turn();
+        }
+        function turn() {
+            if (over) return;
+            const p = P[pi];
+            if (!api.multi) api.turn(p.kind === 'user' ? 'me' : 'ta'); else api.turnP(p.id);
+            const fr = F[p.id][fi] || (F[p.id][fi] = []);
+            if (!fr.length) rack();
+            phase = 'aim'; aim = 0; power = 0; sheet(); draw();
+            const pw = el.querySelector('[data-pow]'); if (pw) pw.style.width = '0%';
+            const tb = el.querySelector('[data-bw=throw]');
+            if (p.kind === 'user') { if (tb) { tb.disabled = false; tb.textContent = '出球'; } msg(`第 ${fi + 1} 局 · 第 ${fr.length + 1} 球 · 左右拖动瞄准`); }
+            else {
+                if (tb) { tb.disabled = true; tb.textContent = `${p.name} 投球中`; }
+                msg(`${p.name} · 第 ${fi + 1} 局`);
+                const my = ++token;
+                setTimeout(() => {
+                    if (!api.alive() || my !== token || over) return;
+                    const sk = skill[p.id], left = st.pins.filter(x => x.up);
+                    const tx = left.length < 10 ? left.reduce((s, x) => s + x.x, 0) / left.length : 0.5 + (Math.random() - 0.5) * 0.06;
+                    const ang = Math.atan2(tx - 0.5, 3.4) * 180 / Math.PI + (Math.random() - 0.5) * 9 * (1 - sk);
+                    roll(ang, 0.72 + Math.random() * 0.25);
+                }, window.__bowlFast ? 10 : 700);
+            }
+        }
+        function startMeter() {
+            phase = 'power'; const t0 = performance.now();
+            const tb = el.querySelector('[data-bw=throw]'); if (tb) tb.textContent = '出手';
+            const pw = el.querySelector('[data-pow]');
+            const loop = () => {
+                if (phase !== 'power' || !api.alive()) return;
+                const t = (performance.now() - t0) / 900; power = 0.35 + 0.65 * Math.abs(Math.sin(t * Math.PI / 2));
+                if (pw) pw.style.width = (power * 100) + '%';
+                meter = requestAnimationFrame(loop);
+            };
+            loop();
+            if (window.__bowlFast) power = 0.9;
+        }
+        async function roll(ang, pw) {
+            busy = true; phase = 'roll'; const my = token;
+            if (meter) cancelAnimationFrame(meter);
+            const tb = el.querySelector('[data-bw=throw]'); if (tb) tb.disabled = true;
+            const p = P[pi];
+            const r = await simulate(st, ang, pw, (b, ps) => { if (api.alive()) draw(b, ps); });
+            if (!api.alive() || my !== token || over) return;
+            const fr = F[p.id][fi]; const last = fi === nF - 1;
+            fr.push(r.down);
+            const strike = r.down === 10 && (fr.length === 1 || last);
+            const spare = !strike && fr.length >= 2 && fr[fr.length - 2] + r.down === 10 && fr[fr.length - 2] !== 10;
+            msg(strike ? '全中 STRIKE' : spare ? '补中 SPARE' : r.gutter ? '洗沟' : `击倒 ${r.down} 个`);
+            api.subP(p.id, strike ? '全中' : spare ? '补中' : `${r.down} 瓶`);
+            if (p.kind === 'char' && (strike || (r.gutter && Math.random() < 0.5)) && Math.random() < 0.6) api.sayAs(p.id, api.rnd(strike ? L.strike : L.gutter));
+            sheet();
+            await api.sleep(window.__bowlFast ? 20 : 900);
+            if (!api.alive() || my !== token || over) return;
+            busy = false;
+            if (last && !frameDone(fr, true) && st.pins.every(x => !x.up)) rack();
+            if (frameDone(fr, last)) {
+                pi++;
+                if (pi >= P.length) { pi = 0; fi++; }
+                if (fi >= nF) return finish();
+            }
+            turn();
+        }
+        async function finish() {
+            over = true; token++; const my = token; phase = 'aim';
+            api.turnP(null); sheet(); msg('');
+            const tot = {}; P.forEach(p => { tot[p.id] = scoreFrames(F[p.id], nF).filter(x => x != null).pop() || 0; });
+            const rank = P.slice().sort((a, b) => tot[b.id] - tot[a.id]);
+            const top = tot[rank[0].id], winners = rank.filter(p => tot[p.id] === top);
+            const rec = api.store.get('rec', { best: 0, n: 0 }); rec.n++; if (tot.me > rec.best) rec.best = tot.me; api.store.set('rec', rec);
+            const sp = winners.find(p => p.kind === 'char') || api.chars[0];
+            api.thinkAs(sp.id);
+            const t = await api.aiAs(sp.id, `保龄球打完了，${rank.map(p => `${who(p) === '你' ? api.me.name : p.name} ${tot[p.id]} 分`).join('，')}。用你的口吻说一句，20 字内。`, { maxTokens: 80, quiet: true });
+            if (!api.alive() || my !== token) return;
+            api.sayAs(sp.id, t || api.rnd(L.end));
+            await api.sleep(window.__bowlFast ? 100 : 900);
+            if (!api.alive() || my !== token) return;
+            const o = { winners: winners.map(p => p.id), title: winners.length > 1 ? '平分' : winners[0].kind === 'user' ? '你赢了' : `${winners[0].name} 赢了`, sub: `${nF} 局 · 最高 ${top} 分`,
+                ranking: rank.map(p => ({ id: p.id, text: `${tot[p.id]} 分` })), again: start, againText: '再来一场' };
+            if (!api.multi) o.win = winners.length > 1 ? null : winners[0].kind === 'user';
+            api.result(o);
+        }
+        const onClick = e => {
+            const b = e.target.closest('[data-bw]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.bw;
+            if (a === 'nf') { nF = +b.dataset.n; api.store.set('frames', nF); menu(); }
+            else if (a === 'go') start();
+            else if (a === 'throw') {
+                if (over || busy || P[pi].kind !== 'user') return;
+                if (phase === 'aim') startMeter(); else if (phase === 'power') roll(aim, power);
+            }
+        };
+        const onRs = () => { if (cv && api.alive()) sizeCv(); };
+        el.addEventListener('click', onClick); window.addEventListener('resize', onRs);
+        let ro = null; try { ro = new ResizeObserver(onRs); ro.observe(el); } catch (e) { /* 旧 WebView */ }
+        menu();
+        GA._bowlPeek = () => ({ over, pi, fi, phase, mine: !!(P[pi] && P[pi].kind === 'user'), busy });
+        return () => { token++; over = true; phase = 'x'; if (meter) cancelAnimationFrame(meter); el.removeEventListener('click', onClick); window.removeEventListener('resize', onRs); if (ro) ro.disconnect(); };
     },
 });
 })();

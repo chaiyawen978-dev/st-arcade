@@ -1,0 +1,52 @@
+/* 国际象棋 · 简约白：像象棋 App 的棋盘页（上下玩家条 + 计时 + 棋盘 + 工具栏）。不用 gap / inset / aspect-ratio / 渐变 / 阴影 */
+#ga_root .ga-g-chess{padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-chess .cs-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:26px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-chess .cs-prev{display:flex;border:1px solid var(--ga-line)!important;border-radius:10px;background:#fff!important;padding:10px 14px}
+#ga_root .ga-g-chess .cs-prev span{font-size:30px;line-height:1;margin:0 3px;color:#111!important}
+#ga_root .ga-g-chess .cs-mt{font-size:21px;font-weight:700;margin-top:18px;letter-spacing:.04em}
+#ga_root .ga-g-chess .cs-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px}
+#ga_root .ga-g-chess .cs-lab{align-self:stretch;text-align:left;font-size:12px;font-weight:600;color:#555!important;margin:22px 2px 8px}
+#ga_root .ga-g-chess .cs-seg{align-self:stretch;display:flex;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:3px}
+#ga_root .ga-g-chess .cs-seg button{flex:1;height:36px;border-radius:7px;font-size:13px;color:#555!important}
+#ga_root .ga-g-chess .cs-seg button+button{margin-left:3px}
+#ga_root .ga-g-chess .cs-seg button.on{background:#111!important;color:#fff!important;font-weight:600}
+#ga_root .ga-g-chess .cs-go{align-self:stretch;flex:none;margin-top:24px}
+#ga_root .ga-g-chess .cs-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-chess .cs-wrap{flex:1;display:flex;flex-direction:column;padding:10px 12px 14px;max-width:520px;width:100%;margin:0 auto}
+#ga_root .ga-g-chess .cs-bar{display:flex;align-items:center;height:40px;padding:0 2px}
+#ga_root .ga-g-chess .cs-pn{display:flex;align-items:center;min-width:0;flex:none;max-width:52%}
+#ga_root .ga-g-chess .cs-pn .ga-av{width:26px;height:26px;font-size:11px;margin-right:8px}
+#ga_root .ga-g-chess .cs-pn b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-chess .cs-pn small{font-size:11px;color:var(--ga-sub)!important;margin-left:6px;flex:none}
+#ga_root .ga-g-chess .cs-cap{flex:1;min-width:0;font-size:13px;color:#888!important;margin-left:8px;white-space:nowrap;overflow:hidden;letter-spacing:-1px}
+#ga_root .ga-g-chess .cs-clk{flex:none;min-width:62px;height:30px;line-height:28px;text-align:center;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important;font-size:15px;font-variant-numeric:tabular-nums;color:#888!important}
+#ga_root .ga-g-chess .cs-clk.on{background:#111!important;border-color:#111!important;color:#fff!important}
+#ga_root .ga-g-chess .cs-boardbox{position:relative;width:100%;border:1px solid #d6d6d6!important;border-radius:4px;overflow:hidden}
+#ga_root .ga-g-chess .cs-boardbox::before{content:"";display:block;padding-top:100%}
+#ga_root .ga-g-chess .cs-board{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-wrap:wrap}
+#ga_root .ga-g-chess .cs-sq{position:relative;width:12.5%;height:12.5%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#ga_root .ga-g-chess .cs-sq.lt{background:#f7f6f2!important}
+#ga_root .ga-g-chess .cs-sq.dk{background:#d9d6cf!important}
+#ga_root .ga-g-chess .cs-sq.last{background:#ecebd8!important}
+#ga_root .ga-g-chess .cs-sq.dk.last{background:#cfcbb4!important}
+#ga_root .ga-g-chess .cs-sq.sel{box-shadow:inset 0 0 0 2px #111!important}
+#ga_root .ga-g-chess .cs-sq.chk{box-shadow:inset 0 0 0 2px #b23a3a!important}
+#ga_root .ga-g-chess .cs-sq.dot::after{content:"";width:24%;height:24%;border-radius:50%;background:rgba(0,0,0,.22)!important}
+#ga_root .ga-g-chess .cs-sq.cap::after{content:"";position:absolute;top:6%;left:6%;right:6%;bottom:6%;border-radius:50%;border:2px solid rgba(0,0,0,.28)}
+#ga_root .ga-g-chess .cs-pc{font-style:normal;font-size:min(9vw,40px);line-height:1;-webkit-user-select:none;user-select:none}
+#ga_root.full .ga-g-chess .cs-pc{font-size:min(7vh,48px)}
+#ga_root .ga-g-chess .cs-pc.w{color:#fff!important;-webkit-text-stroke:1.2px #111}
+#ga_root .ga-g-chess .cs-pc.b{color:#111!important}
+#ga_root .ga-g-chess .cs-f,#ga_root .ga-g-chess .cs-r{position:absolute;font-style:normal;font-size:9px;color:#9a9a9a!important;line-height:1}
+#ga_root .ga-g-chess .cs-f{right:2px;bottom:2px}
+#ga_root .ga-g-chess .cs-r{left:2px;top:2px}
+#ga_root .ga-g-chess .cs-promo{position:absolute;left:10%;right:10%;top:38%;display:flex;align-items:center;background:#fff!important;border:1px solid #111!important;border-radius:10px;padding:6px 8px;z-index:3}
+#ga_root .ga-g-chess .cs-promo span{font-size:12px;color:#555!important;margin-right:6px;flex:none}
+#ga_root .ga-g-chess .cs-promo button{flex:1;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-chess .cs-promo button:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-chess .cs-status{font-size:12.5px;color:#555!important;text-align:center;min-height:20px;margin-top:8px}
+#ga_root .ga-g-chess .cs-tools{display:flex;margin-top:8px;border:1px solid var(--ga-line)!important;border-radius:10px;background:#fff!important;overflow:hidden}
+#ga_root .ga-g-chess .cs-tb{flex:1;height:42px;font-size:13px;color:#111!important}
+#ga_root .ga-g-chess .cs-tb+.cs-tb{border-left:1px solid var(--ga-line)!important}
+#ga_root .ga-g-chess .cs-tb:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-chess .cs-moves{font-size:11.5px;color:#999!important;margin-top:8px;line-height:1.6;word-break:break-all;font-variant-numeric:tabular-nums}

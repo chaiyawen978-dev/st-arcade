@@ -588,6 +588,67 @@
 #ga_root .ga-g-uno .uu-hand .uu-cd.deal{animation:uuDeal .34s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes uuDeal{from{transform:translateY(-120px) rotate(0) scale(.6);opacity:0}}
 
+/* ===== 14_mahjong.css ===== */
+/* 麻将 · 简约白：像麻将 App 的牌桌（上方对家、中间牌河与余牌、底部自己手牌）。牌面白底细线，花色只用低饱和三色 */
+#ga_root .ga-g-mahjong{padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-mahjong .mj-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-mahjong .mj-prev{display:flex}
+#ga_root .ga-g-mahjong .mj-prev .mj-t{width:40px;height:54px;margin:0 3px}
+#ga_root .ga-g-mahjong .mj-prev .mj-t b{font-size:20px}
+#ga_root .ga-g-mahjong .mj-mt{font-size:21px;font-weight:700;margin-top:18px;letter-spacing:.04em}
+#ga_root .ga-g-mahjong .mj-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px}
+#ga_root .ga-g-mahjong .mj-go{align-self:stretch;flex:none;margin-top:26px}
+#ga_root .ga-g-mahjong .mj-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-mahjong .mj-t{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:26px;height:36px;background:#fff!important;border:1px solid #d9d9d9!important;border-bottom-width:3px!important;border-radius:5px;vertical-align:top;line-height:1;flex:none}
+#ga_root .ga-g-mahjong .mj-t b{font-size:13px;font-weight:700}
+#ga_root .ga-g-mahjong .mj-t i{font-style:normal;font-size:9px;margin-top:2px}
+#ga_root .ga-g-mahjong .mj-t.s-m{color:#9b3b34!important}
+#ga_root .ga-g-mahjong .mj-t.s-s{color:#3f6b4d!important}
+#ga_root .ga-g-mahjong .mj-t.s-p{color:#34557d!important}
+#ga_root .ga-g-mahjong .mj-t.hot{border-color:#111!important}
+#ga_root .ga-g-mahjong .mj-wrap{flex:1;display:flex;flex-direction:column;padding:10px 10px 12px;max-width:620px;width:100%;margin:0 auto}
+#ga_root .ga-g-mahjong .mj-opps{display:flex;flex-wrap:wrap}
+#ga_root .ga-g-mahjong .mj-opp{flex:1 1 30%;min-width:0;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:8px;padding:6px 8px;margin:0 3px 6px}
+#ga_root .ga-g-mahjong .mj-opp.cur{border-color:#111!important}
+#ga_root .ga-g-mahjong .mj-oh{display:flex;align-items:center;font-size:12px}
+#ga_root .ga-g-mahjong .mj-on{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ga_root .ga-g-mahjong .mj-oh em{font-style:normal;color:var(--ga-sub)!important;margin-left:auto;display:flex;align-items:center;flex:none;padding-left:6px}
+#ga_root .ga-g-mahjong .mj-backs{display:flex;margin-right:4px}
+#ga_root .ga-g-mahjong .mj-backs i{width:4px;height:12px;background:#cfcfcf!important;border-radius:1px;margin-right:1px}
+#ga_root .ga-g-mahjong .mj-melds{display:flex;flex-wrap:wrap;min-height:0}
+#ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t{width:18px;height:25px;border-bottom-width:2px!important}
+#ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t b{font-size:10px}
+#ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t i{font-size:7px}
+#ga_root .ga-g-mahjong .mj-meld{display:inline-flex;margin:4px 6px 0 0}
+#ga_root .ga-g-mahjong .mj-table{flex:1;display:flex;flex-direction:column;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:8px;margin:2px 3px 8px;min-height:150px}
+#ga_root .ga-g-mahjong .mj-center{display:flex;align-items:baseline;justify-content:center;padding-bottom:6px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-mahjong .mj-center b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+#ga_root .ga-g-mahjong .mj-center span{font-size:11px;color:var(--ga-sub)!important;margin-left:4px}
+#ga_root .ga-g-mahjong .mj-river{display:flex;padding:6px 0;border-bottom:1px solid #f1f1f1!important}
+#ga_root .ga-g-mahjong .mj-river:last-child{border-bottom:0!important}
+#ga_root .ga-g-mahjong .mj-rn{flex:none;width:52px;font-size:11.5px;color:#555!important;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-mahjong .mj-rn small{display:inline-block;font-size:10px;border:1px solid #111;border-radius:4px;padding:0 3px;margin-left:3px;color:#111!important}
+#ga_root .ga-g-mahjong .mj-rt{flex:1;display:flex;flex-wrap:wrap;min-width:0}
+#ga_root .ga-g-mahjong .mj-rt .mj-t{width:20px;height:27px;margin:0 2px 2px 0;border-bottom-width:2px!important}
+#ga_root .ga-g-mahjong .mj-rt .mj-t b{font-size:11px}
+#ga_root .ga-g-mahjong .mj-rt .mj-t i{font-size:7.5px}
+#ga_root .ga-g-mahjong .mj-me{flex:none;padding:0 3px}
+#ga_root .ga-g-mahjong .mj-melds.mine{margin-bottom:4px}
+#ga_root .ga-g-mahjong .mj-hand{display:flex;flex-wrap:wrap;justify-content:center;padding:6px 0 2px}
+#ga_root .ga-g-mahjong .mj-hb{padding:0;margin:0 1px 4px;transition:transform .12s}
+#ga_root .ga-g-mahjong .mj-hb .mj-t{width:calc((100vw - 60px) / 14.5);max-width:34px;min-width:19px;height:auto;padding:6px 0}
+#ga_root .ga-g-mahjong .mj-hb.new{margin-left:8px}
+#ga_root .ga-g-mahjong .mj-hb.sel{transform:translateY(-8px)}
+#ga_root .ga-g-mahjong .mj-hb.sel .mj-t{border-color:#111!important}
+#ga_root .ga-g-mahjong .mj-hand:not(.mine) .mj-hb{opacity:.85}
+#ga_root .ga-g-mahjong .mj-acts{display:flex;margin-top:6px;min-height:44px}
+#ga_root .ga-g-mahjong .mj-acts .ga-btn+.ga-btn{margin-left:8px}
+#ga_root .ga-sheet .mj-win{display:flex;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#ga_root .ga-sheet .mj-win .mj-t{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:22px;height:30px;background:#fff!important;border:1px solid #d9d9d9!important;border-radius:4px;margin:0 1px 2px;line-height:1}
+#ga_root .ga-sheet .mj-win .mj-t b{font-size:11px}
+#ga_root .ga-sheet .mj-win .mj-t i{font-style:normal;font-size:7.5px}
+#ga_root .ga-sheet .mj-win .mj-meld{display:inline-flex;margin-right:5px}
+
 /* ===== 20_soup.css ===== */
 /* 海龟汤 */
 #ga_root .ga-g-soup{padding-bottom:0}
@@ -1242,6 +1303,60 @@
 #ga_root .ga-g-dots .dt-lg em{font-style:normal;max-width:6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ga_root .ga-g-dots .dt-lg b{margin-left:6px;font-weight:700;color:#111!important}
 
+/* ===== 44_chess.css ===== */
+/* 国际象棋 · 简约白：像象棋 App 的棋盘页（上下玩家条 + 计时 + 棋盘 + 工具栏）。不用 gap / inset / aspect-ratio / 渐变 / 阴影 */
+#ga_root .ga-g-chess{padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-chess .cs-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:26px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-chess .cs-prev{display:flex;border:1px solid var(--ga-line)!important;border-radius:10px;background:#fff!important;padding:10px 14px}
+#ga_root .ga-g-chess .cs-prev span{font-size:30px;line-height:1;margin:0 3px;color:#111!important}
+#ga_root .ga-g-chess .cs-mt{font-size:21px;font-weight:700;margin-top:18px;letter-spacing:.04em}
+#ga_root .ga-g-chess .cs-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px}
+#ga_root .ga-g-chess .cs-lab{align-self:stretch;text-align:left;font-size:12px;font-weight:600;color:#555!important;margin:22px 2px 8px}
+#ga_root .ga-g-chess .cs-seg{align-self:stretch;display:flex;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:3px}
+#ga_root .ga-g-chess .cs-seg button{flex:1;height:36px;border-radius:7px;font-size:13px;color:#555!important}
+#ga_root .ga-g-chess .cs-seg button+button{margin-left:3px}
+#ga_root .ga-g-chess .cs-seg button.on{background:#111!important;color:#fff!important;font-weight:600}
+#ga_root .ga-g-chess .cs-go{align-self:stretch;flex:none;margin-top:24px}
+#ga_root .ga-g-chess .cs-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-chess .cs-wrap{flex:1;display:flex;flex-direction:column;padding:10px 12px 14px;max-width:520px;width:100%;margin:0 auto}
+#ga_root .ga-g-chess .cs-bar{display:flex;align-items:center;height:40px;padding:0 2px}
+#ga_root .ga-g-chess .cs-pn{display:flex;align-items:center;min-width:0;flex:none;max-width:52%}
+#ga_root .ga-g-chess .cs-pn .ga-av{width:26px;height:26px;font-size:11px;margin-right:8px}
+#ga_root .ga-g-chess .cs-pn b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-chess .cs-pn small{font-size:11px;color:var(--ga-sub)!important;margin-left:6px;flex:none}
+#ga_root .ga-g-chess .cs-cap{flex:1;min-width:0;font-size:13px;color:#888!important;margin-left:8px;white-space:nowrap;overflow:hidden;letter-spacing:-1px}
+#ga_root .ga-g-chess .cs-clk{flex:none;min-width:62px;height:30px;line-height:28px;text-align:center;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important;font-size:15px;font-variant-numeric:tabular-nums;color:#888!important}
+#ga_root .ga-g-chess .cs-clk.on{background:#111!important;border-color:#111!important;color:#fff!important}
+#ga_root .ga-g-chess .cs-boardbox{position:relative;width:100%;border:1px solid #d6d6d6!important;border-radius:4px;overflow:hidden}
+#ga_root .ga-g-chess .cs-boardbox::before{content:"";display:block;padding-top:100%}
+#ga_root .ga-g-chess .cs-board{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-wrap:wrap}
+#ga_root .ga-g-chess .cs-sq{position:relative;width:12.5%;height:12.5%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#ga_root .ga-g-chess .cs-sq.lt{background:#f7f6f2!important}
+#ga_root .ga-g-chess .cs-sq.dk{background:#d9d6cf!important}
+#ga_root .ga-g-chess .cs-sq.last{background:#ecebd8!important}
+#ga_root .ga-g-chess .cs-sq.dk.last{background:#cfcbb4!important}
+#ga_root .ga-g-chess .cs-sq.sel{box-shadow:inset 0 0 0 2px #111!important}
+#ga_root .ga-g-chess .cs-sq.chk{box-shadow:inset 0 0 0 2px #b23a3a!important}
+#ga_root .ga-g-chess .cs-sq.dot::after{content:"";width:24%;height:24%;border-radius:50%;background:rgba(0,0,0,.22)!important}
+#ga_root .ga-g-chess .cs-sq.cap::after{content:"";position:absolute;top:6%;left:6%;right:6%;bottom:6%;border-radius:50%;border:2px solid rgba(0,0,0,.28)}
+#ga_root .ga-g-chess .cs-pc{font-style:normal;font-size:min(9vw,40px);line-height:1;-webkit-user-select:none;user-select:none}
+#ga_root.full .ga-g-chess .cs-pc{font-size:min(7vh,48px)}
+#ga_root .ga-g-chess .cs-pc.w{color:#fff!important;-webkit-text-stroke:1.2px #111}
+#ga_root .ga-g-chess .cs-pc.b{color:#111!important}
+#ga_root .ga-g-chess .cs-f,#ga_root .ga-g-chess .cs-r{position:absolute;font-style:normal;font-size:9px;color:#9a9a9a!important;line-height:1}
+#ga_root .ga-g-chess .cs-f{right:2px;bottom:2px}
+#ga_root .ga-g-chess .cs-r{left:2px;top:2px}
+#ga_root .ga-g-chess .cs-promo{position:absolute;left:10%;right:10%;top:38%;display:flex;align-items:center;background:#fff!important;border:1px solid #111!important;border-radius:10px;padding:6px 8px;z-index:3}
+#ga_root .ga-g-chess .cs-promo span{font-size:12px;color:#555!important;margin-right:6px;flex:none}
+#ga_root .ga-g-chess .cs-promo button{flex:1;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-chess .cs-promo button:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-chess .cs-status{font-size:12.5px;color:#555!important;text-align:center;min-height:20px;margin-top:8px}
+#ga_root .ga-g-chess .cs-tools{display:flex;margin-top:8px;border:1px solid var(--ga-line)!important;border-radius:10px;background:#fff!important;overflow:hidden}
+#ga_root .ga-g-chess .cs-tb{flex:1;height:42px;font-size:13px;color:#111!important}
+#ga_root .ga-g-chess .cs-tb+.cs-tb{border-left:1px solid var(--ga-line)!important}
+#ga_root .ga-g-chess .cs-tb:active{background:var(--ga-soft)!important}
+#ga_root .ga-g-chess .cs-moves{font-size:11.5px;color:#999!important;margin-top:8px;line-height:1.6;word-break:break-all;font-variant-numeric:tabular-nums}
+
 /* ===== 50_spy.css ===== */
 /* 谁是卧底 */
 #ga_root .ga-g-spy{gap:9px;height:100%;min-height:0}
@@ -1801,3 +1916,42 @@
 #ga_root .ga-g-bomb .bm-pad button[data-k=c],#ga_root .ga-g-bomb .bm-pad button[data-k=b]{font-size:13px;font-weight:500;color:#555!important}
 #ga_root .ga-g-bomb .bm-boom{font-size:34px;font-weight:800;letter-spacing:.14em;color:#c62828!important}
 #ga_root .ga-g-bomb .bm-hist{justify-content:flex-start}
+
+/* ===== 57_bowling.css ===== */
+/* 保龄球 · 简约白：像保龄球 App（顶部计分表 + 车道 + 蓄力条/出球按钮）。不用 gap / inset / aspect-ratio / 渐变 */
+#ga_root .ga-g-bowling{padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-bowling .bw-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:26px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-bowling .bw-prev{position:relative;width:112px;height:96px;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px}
+#ga_root .ga-g-bowling .bw-prev i{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:1.5px solid #111;background:#fff!important}
+#ga_root .ga-g-bowling .bw-mt{font-size:21px;font-weight:700;margin-top:18px;letter-spacing:.04em}
+#ga_root .ga-g-bowling .bw-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px}
+#ga_root .ga-g-bowling .bw-lab{align-self:stretch;text-align:left;font-size:12px;font-weight:600;color:#555!important;margin:22px 2px 8px}
+#ga_root .ga-g-bowling .bw-seg{align-self:stretch;display:flex;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:3px}
+#ga_root .ga-g-bowling .bw-seg button{flex:1;height:36px;border-radius:7px;font-size:13px;color:#555!important}
+#ga_root .ga-g-bowling .bw-seg button+button{margin-left:3px}
+#ga_root .ga-g-bowling .bw-seg button.on{background:#111!important;color:#fff!important;font-weight:600}
+#ga_root .ga-g-bowling .bw-go{align-self:stretch;flex:none;margin-top:24px}
+#ga_root .ga-g-bowling .bw-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-bowling .bw-wrap{flex:1;display:flex;flex-direction:column;padding:10px 10px 14px;max-width:560px;width:100%;margin:0 auto}
+#ga_root .ga-g-bowling .bw-sheet{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important}
+#ga_root .ga-g-bowling .bw-tb{border-collapse:collapse;width:100%;font-size:11px;table-layout:fixed;min-width:300px}
+#ga_root .ga-g-bowling .bw-tb th{font-weight:500;color:#999!important;height:20px;border-bottom:1px solid var(--ga-line)!important;font-size:10px}
+#ga_root .ga-g-bowling .bw-tb th.cur{color:#111!important;font-weight:700}
+#ga_root .ga-g-bowling .bw-tb th:first-child{width:46px}
+#ga_root .ga-g-bowling .bw-tb td{border-left:1px solid #f0f0f0!important;border-bottom:1px solid #f0f0f0!important;text-align:center;padding:0;vertical-align:top}
+#ga_root .ga-g-bowling .bw-tb tr:last-child td{border-bottom:0!important}
+#ga_root .ga-g-bowling .bw-tb tr.on td{background:#fafafa!important}
+#ga_root .ga-g-bowling .bw-tb td.bw-pn{border-left:0!important;text-align:left;padding:0 4px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#ga_root .ga-g-bowling .bw-tb tr.on td.bw-pn{box-shadow:inset 2px 0 0 #111}
+#ga_root .ga-g-bowling .bw-mk{display:flex;justify-content:flex-end;height:14px}
+#ga_root .ga-g-bowling .bw-mk span{width:10px;font-size:9.5px;line-height:14px;border-left:1px solid #f0f0f0;border-bottom:1px solid #f0f0f0}
+#ga_root .ga-g-bowling .bw-cs{height:16px;line-height:16px;font-weight:600;font-variant-numeric:tabular-nums}
+#ga_root .ga-g-bowling .bw-tot{font-weight:700;vertical-align:middle!important;width:34px;font-size:12px}
+#ga_root .ga-g-bowling .bw-lanebox{flex:1;position:relative;display:flex;justify-content:center;align-items:flex-start;margin-top:10px;min-height:260px}
+#ga_root .ga-g-bowling .bw-cv{display:block;touch-action:none;cursor:ew-resize}
+#ga_root .ga-g-bowling .bw-msg{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:12.5px;color:#555!important;opacity:0;transition:opacity .2s;pointer-events:none}
+#ga_root .ga-g-bowling .bw-msg.show{opacity:1}
+#ga_root .ga-g-bowling .bw-ctl{flex:none;display:flex;align-items:center;margin-top:8px}
+#ga_root .ga-g-bowling .bw-pow{flex:1;height:10px;border:1px solid var(--ga-line)!important;border-radius:5px;background:#fff!important;overflow:hidden;margin-right:10px}
+#ga_root .ga-g-bowling .bw-pow i{display:block;height:100%;width:0;background:#111!important}
+#ga_root .ga-g-bowling .bw-ctl .ga-btn{flex:none;min-width:112px}

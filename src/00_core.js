@@ -3,7 +3,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -74,7 +74,7 @@ const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', 
 const META = {
     werewolf: ['party'], spy: ['party'], tacit: ['party'], truth: ['party'],
     gomoku: ['board'], connect4: ['board'], ludo: ['board'], dots: ['board'],
-    ddz: ['cards'], uno: ['cards'],
+    ddz: ['cards'], uno: ['cards'], mahjong: ['cards'], chess: ['board'], bowling: ['party'],
     soup: ['words'], idiom: ['words'], draw: ['words'],
     puzzle: ['brain'], tangram: ['brain'],
 };

@@ -1,0 +1,59 @@
+/* 麻将 · 简约白：像麻将 App 的牌桌（上方对家、中间牌河与余牌、底部自己手牌）。牌面白底细线，花色只用低饱和三色 */
+#ga_root .ga-g-mahjong{padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-mahjong .mj-menu{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 22px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-mahjong .mj-prev{display:flex}
+#ga_root .ga-g-mahjong .mj-prev .mj-t{width:40px;height:54px;margin:0 3px}
+#ga_root .ga-g-mahjong .mj-prev .mj-t b{font-size:20px}
+#ga_root .ga-g-mahjong .mj-mt{font-size:21px;font-weight:700;margin-top:18px;letter-spacing:.04em}
+#ga_root .ga-g-mahjong .mj-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px}
+#ga_root .ga-g-mahjong .mj-go{align-self:stretch;flex:none;margin-top:26px}
+#ga_root .ga-g-mahjong .mj-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+#ga_root .ga-g-mahjong .mj-t{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:26px;height:36px;background:#fff!important;border:1px solid #d9d9d9!important;border-bottom-width:3px!important;border-radius:5px;vertical-align:top;line-height:1;flex:none}
+#ga_root .ga-g-mahjong .mj-t b{font-size:13px;font-weight:700}
+#ga_root .ga-g-mahjong .mj-t i{font-style:normal;font-size:9px;margin-top:2px}
+#ga_root .ga-g-mahjong .mj-t.s-m{color:#9b3b34!important}
+#ga_root .ga-g-mahjong .mj-t.s-s{color:#3f6b4d!important}
+#ga_root .ga-g-mahjong .mj-t.s-p{color:#34557d!important}
+#ga_root .ga-g-mahjong .mj-t.hot{border-color:#111!important}
+#ga_root .ga-g-mahjong .mj-wrap{flex:1;display:flex;flex-direction:column;padding:10px 10px 12px;max-width:620px;width:100%;margin:0 auto}
+#ga_root .ga-g-mahjong .mj-opps{display:flex;flex-wrap:wrap}
+#ga_root .ga-g-mahjong .mj-opp{flex:1 1 30%;min-width:0;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:8px;padding:6px 8px;margin:0 3px 6px}
+#ga_root .ga-g-mahjong .mj-opp.cur{border-color:#111!important}
+#ga_root .ga-g-mahjong .mj-oh{display:flex;align-items:center;font-size:12px}
+#ga_root .ga-g-mahjong .mj-on{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ga_root .ga-g-mahjong .mj-oh em{font-style:normal;color:var(--ga-sub)!important;margin-left:auto;display:flex;align-items:center;flex:none;padding-left:6px}
+#ga_root .ga-g-mahjong .mj-backs{display:flex;margin-right:4px}
+#ga_root .ga-g-mahjong .mj-backs i{width:4px;height:12px;background:#cfcfcf!important;border-radius:1px;margin-right:1px}
+#ga_root .ga-g-mahjong .mj-melds{display:flex;flex-wrap:wrap;min-height:0}
+#ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t{width:18px;height:25px;border-bottom-width:2px!important}
+#ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t b{font-size:10px}
+#ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t i{font-size:7px}
+#ga_root .ga-g-mahjong .mj-meld{display:inline-flex;margin:4px 6px 0 0}
+#ga_root .ga-g-mahjong .mj-table{flex:1;display:flex;flex-direction:column;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:8px;margin:2px 3px 8px;min-height:150px}
+#ga_root .ga-g-mahjong .mj-center{display:flex;align-items:baseline;justify-content:center;padding-bottom:6px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-mahjong .mj-center b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+#ga_root .ga-g-mahjong .mj-center span{font-size:11px;color:var(--ga-sub)!important;margin-left:4px}
+#ga_root .ga-g-mahjong .mj-river{display:flex;padding:6px 0;border-bottom:1px solid #f1f1f1!important}
+#ga_root .ga-g-mahjong .mj-river:last-child{border-bottom:0!important}
+#ga_root .ga-g-mahjong .mj-rn{flex:none;width:52px;font-size:11.5px;color:#555!important;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-mahjong .mj-rn small{display:inline-block;font-size:10px;border:1px solid #111;border-radius:4px;padding:0 3px;margin-left:3px;color:#111!important}
+#ga_root .ga-g-mahjong .mj-rt{flex:1;display:flex;flex-wrap:wrap;min-width:0}
+#ga_root .ga-g-mahjong .mj-rt .mj-t{width:20px;height:27px;margin:0 2px 2px 0;border-bottom-width:2px!important}
+#ga_root .ga-g-mahjong .mj-rt .mj-t b{font-size:11px}
+#ga_root .ga-g-mahjong .mj-rt .mj-t i{font-size:7.5px}
+#ga_root .ga-g-mahjong .mj-me{flex:none;padding:0 3px}
+#ga_root .ga-g-mahjong .mj-melds.mine{margin-bottom:4px}
+#ga_root .ga-g-mahjong .mj-hand{display:flex;flex-wrap:wrap;justify-content:center;padding:6px 0 2px}
+#ga_root .ga-g-mahjong .mj-hb{padding:0;margin:0 1px 4px;transition:transform .12s}
+#ga_root .ga-g-mahjong .mj-hb .mj-t{width:calc((100vw - 60px) / 14.5);max-width:34px;min-width:19px;height:auto;padding:6px 0}
+#ga_root .ga-g-mahjong .mj-hb.new{margin-left:8px}
+#ga_root .ga-g-mahjong .mj-hb.sel{transform:translateY(-8px)}
+#ga_root .ga-g-mahjong .mj-hb.sel .mj-t{border-color:#111!important}
+#ga_root .ga-g-mahjong .mj-hand:not(.mine) .mj-hb{opacity:.85}
+#ga_root .ga-g-mahjong .mj-acts{display:flex;margin-top:6px;min-height:44px}
+#ga_root .ga-g-mahjong .mj-acts .ga-btn+.ga-btn{margin-left:8px}
+#ga_root .ga-sheet .mj-win{display:flex;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#ga_root .ga-sheet .mj-win .mj-t{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:22px;height:30px;background:#fff!important;border:1px solid #d9d9d9!important;border-radius:4px;margin:0 1px 2px;line-height:1}
+#ga_root .ga-sheet .mj-win .mj-t b{font-size:11px}
+#ga_root .ga-sheet .mj-win .mj-t i{font-style:normal;font-size:7.5px}
+#ga_root .ga-sheet .mj-win .mj-meld{display:inline-flex;margin-right:5px}
