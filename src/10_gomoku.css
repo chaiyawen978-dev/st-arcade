@@ -34,12 +34,6 @@
 
 /* ===== v1.3.3 app 风格 ===== */
 #ga_root .ga-g-gomoku{background:#fff!important}
-#ga_root .ga-g-gomoku .wq-pl{flex:none;display:flex;align-items:center;height:40px;padding:0 4px;border-bottom:1px solid #e8e8e8}
-#ga_root .ga-g-gomoku .wq-pl.me{border-bottom:0;border-top:1px solid #e8e8e8}
-#ga_root .ga-g-gomoku .wq-pl b{flex:1 1 auto;min-width:0;margin-left:10px;font-size:14px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-gomoku .wq-pl span{flex:none;font-size:12px;color:#8a8a8a!important}
-#ga_root .ga-g-gomoku .wq-pd{flex:none;width:16px;height:16px;border-radius:50%;display:block;background:#111;border:1px solid #111}
-#ga_root .ga-g-gomoku .wq-pd.w{background:#fff;border-color:#9a9a9a}
 #ga_root .ga-g-gomoku .wq-table{background:#fff!important;border-radius:0}
 #ga_root .ga-g-gomoku .wq-bw{display:none!important}
 #ga_root .ga-g-gomoku .wq-bd{border-radius:4px;border:1px solid #e8e8e8}

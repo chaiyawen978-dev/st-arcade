@@ -1116,13 +1116,11 @@ GA.reg({
         const st = () => api.store.get('rec', { w: 0, l: 0, d: 0 });
 
         el.innerHTML = `
-<div class="wq-pl ta"><i class="wq-pd w"></i><b>${api.esc((api.char && api.char.name) || '对手')}</b><span>白棋</span></div>
 <div class="wq-table" data-tb>
   <div class="wq-bw ta" data-bw>${bowl(0)}</div>
   <svg class="wq-bd" viewBox="0 0 16 16" data-bd></svg>
   <div class="wq-bw me" data-bw>${bowl(1)}</div>
 </div>
-<div class="wq-pl me"><i class="wq-pd k"></i><b>${api.esc(me)}</b><span>黑棋</span></div>
 <div class="wq-act">
   <button type="button" class="ga-btn ghost" data-a="undo">悔棋</button>
   <button type="button" class="ga-btn ghost" data-a="give">认输</button>
@@ -1894,7 +1892,6 @@ GA.reg({
         el.innerHTML = `
 <div class="dd-table" data-tb>
   <div class="dd-top">
-    <div class="dd-seat"><i>${api.esc((ta || '?').slice(0, 1))}</i><b>${api.esc(ta)}</b></div>
     <div class="dd-oback" data-oback></div>
   </div>
   <div class="dd-corner">
@@ -2278,7 +2275,7 @@ GA.reg({
 
         el.innerHTML = `
 <div class="uu-table" data-tb>
-  <div class="uu-top"><div class="uu-seat"><i>${esc((ta || '?').slice(0, 1))}</i><b>${esc(ta)}</b></div><div class="uu-oback" data-ob></div></div>
+  <div class="uu-top"><div class="uu-oback" data-ob></div></div>
   <div class="uu-mid">
     <button type="button" class="uu-pile" data-a="draw" aria-label="抽牌"><span class="uu-stk"><i></i><i></i><i></i></span><em data-dn></em></button>
     <div class="uu-disc" data-disc></div>

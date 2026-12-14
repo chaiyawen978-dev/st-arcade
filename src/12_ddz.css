@@ -92,9 +92,6 @@
 #ga_root .ga-g-ddz .dd-cd{border:1px solid #dcdcdc}
 #ga_root .ga-g-ddz .dd-cd.back{background:#2f2f2f!important;border-color:#2f2f2f}
 #ga_root .ga-g-ddz .dd-top{position:absolute;left:8px;top:42px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;min-height:0;padding:0;width:72px}
-#ga_root .ga-g-ddz .dd-seat{display:flex;align-items:center;max-width:100%}
-#ga_root .ga-g-ddz .dd-seat i{flex:none;width:28px;height:28px;border-radius:50%;background:#f4f4f4!important;border:1px solid #e8e8e8;font-style:normal;font-size:13px;font-weight:600;color:#111!important;display:flex;align-items:center;justify-content:center}
-#ga_root .ga-g-ddz .dd-seat b{min-width:0;margin-left:6px;font-size:12px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ga_root .ga-g-ddz .dd-oback{display:block;position:relative;counter-reset:ddn;width:calc(var(--xw) + 4px);height:var(--xh);padding:0;margin:6px 0 0 4px}
 #ga_root .ga-g-ddz .dd-oback .dd-cd{position:absolute;left:0;top:0;transform:none!important;counter-increment:ddn}
 #ga_root .ga-g-ddz .dd-oback .dd-cd+.dd-cd{margin-left:0}

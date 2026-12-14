@@ -231,7 +231,6 @@ GA.reg({
         el.innerHTML = `
 <div class="dd-table" data-tb>
   <div class="dd-top">
-    <div class="dd-seat"><i>${api.esc((ta || '?').slice(0, 1))}</i><b>${api.esc(ta)}</b></div>
     <div class="dd-oback" data-oback></div>
   </div>
   <div class="dd-corner">
