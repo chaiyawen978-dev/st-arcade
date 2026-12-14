@@ -1,6 +1,6 @@
 // 游戏厅 · 一分钟挑战：每轮一道 60 秒限时任务（列举类 / 速算），人人轮流上场，按答对数计分。2–8 人。
-// 你：倒计时内飞快打字；列举题本地词表先判，词表外的回合结束时让模型宽松判一次（失败则按长度宽松放过）。
-// 角色：每个角色每轮一次模型调用（JSON：答案列表 + 一句话），本地词表 / 宽松规则校验；速算题角色完全本地模拟。
+// 你：倒计时内飞快打字；列举题本地词表先判，别的类别词表里的直接不算，词表外的回合结束时让模型按类别严格判一次（失败则一律不算）。
+// 角色：每个角色每轮一次模型调用（JSON：答案列表 + 一句话），本地词表校验，词表外的交模型严格判（失败不算）；速算题角色完全本地模拟。
 (function () {
 'use strict';
 if (!window.GA) return;
@@ -135,10 +135,11 @@ GA.reg({
             const n = norm(raw);
             if ([...U.got, ...U.wait, ...U.bad].some(x => norm(x) === n)) { api.toast('说过了'); return; }
             if (inList(n)) { U.got.push(raw); chip(raw, 'ok'); }
-            else if (n.length >= 1 && n.length <= 8) { U.wait.push(raw); chip(raw, 'wait'); }
+            else if (!inOther(n) && n.length >= 1 && n.length <= 8) { U.wait.push(raw); chip(raw, 'wait'); }
             else { U.bad.push(raw); chip(raw, 'no'); }
             const c = el.querySelector('[data-cnt]'); if (c) c.textContent = `已说 ${U.got.length + U.wait.length} 个`;
         }
+        function inOther(n) { return LISTS.some(t => t !== task && t.k !== task.k && t.w.split(' ').some(w => norm(w) === n)); }
         function inList(n) {
             const ws = task.w.split(' ');
             return ws.some(w => { const m = norm(w); return m === n || (n.length >= 2 && (m.replace(/色$/, '') === n.replace(/色$/, ''))); });
@@ -156,10 +157,10 @@ GA.reg({
                 let extra = [];
                 if (U.wait.length) {
                     c.innerHTML = `<div class="mg-big">时间到</div><div class="mg-sub">有 ${U.wait.length} 个词表里没有，正在判断……</div><div><span class="ga-dots"><i></i><i></i><i></i></span></div>`;
-                    const r = await api.aiJSON(`你是一分钟挑战的裁判，宽松判断。任务类别：「${task.k}」。下面这些回答里，哪些确实属于「${task.k}」？${JSON.stringify(U.wait)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
+                    const r = await api.aiJSON(`你是一分钟挑战的裁判，严格判断（只有确实属于该类别的具体事物才算，别的类别的东西一律不算，例如「苹果」不是动物）。任务类别：「${task.k}」。下面这些回答里，哪些确实属于「${task.k}」？${JSON.stringify(U.wait)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
                     if (!api.alive() || my !== token) return;
                     if (r && Array.isArray(r.ok)) { const okN = r.ok.map(norm); extra = U.wait.filter(x => okN.includes(norm(x))); }
-                    else extra = U.wait.filter(x => norm(x).length >= 2 && norm(x).length <= 6); // 模型不可用：宽松放过
+                    else extra = []; // 模型不可用：词表外的一律不算（严格）
                 }
                 const got = U.got.concat(extra), lost = U.wait.filter(x => !extra.includes(x)).concat(U.bad);
                 score = got.length;
@@ -197,12 +198,26 @@ GA.reg({
                 if (!api.alive() || my !== token) return;
                 ans = (r && Array.isArray(r.answers) ? r.answers : fb.answers).map(x => String(x).trim()).filter(Boolean).slice(0, 14);
                 line = (r && typeof r.line === 'string' && r.line.trim()) || fb.line;
-                const seen = [];
+                const seen = [], unk = [];
                 for (const a of ans) {
                     const n = norm(a);
-                    if (!n || seen.includes(n)) { chips.push([a, 'no']); continue; }
+                    if (!n || seen.includes(n)) continue;
                     seen.push(n);
-                    const ok = inList(n) || (n.length >= 2 && n.length <= 6 && !/[a-z0-9]/.test(n)); // 宽松：词表外的短中文也算
+                    if (!inList(n) && !inOther(n) && n.length <= 12) unk.push(a);
+                }
+                // 严格：词表外的词交给模型按类别判一次；模型不可用就一律不算
+                let okU = [];
+                if (unk.length) {
+                    const jr = await api.aiJSON(`你是一分钟挑战的裁判，严格判断（只有确实属于该类别的具体事物才算，别的类别一律不算，例如「苹果」不是动物）。任务类别：「${task.k}」。下面哪些确实属于「${task.k}」？${JSON.stringify(unk)}\n只输出 JSON：{"ok":[属于的回答原文]}`, null, { maxTokens: 200, quiet: true });
+                    if (!api.alive() || my !== token) return;
+                    if (jr && Array.isArray(jr.ok)) okU = jr.ok.map(norm).filter(x => unk.some(u => norm(u) === x));
+                }
+                const seen2 = [];
+                for (const a of ans) {
+                    const n = norm(a);
+                    if (!n || seen2.includes(n)) { chips.push([a, 'no']); continue; }
+                    seen2.push(n);
+                    const ok = inList(n) || okU.includes(n);
                     if (ok) score++;
                     chips.push([a, ok ? 'ok' : 'no']);
                 }

@@ -1,4 +1,4 @@
-// 游戏厅 · 数字炸弹：系统在 1–100 里藏一个炸弹数，大家轮流猜，范围越缩越小，猜中炸弹的人输。2–8 人。
+// 游戏厅 · 数字炸弹：系统在 1–100 里藏一个炸弹数，大家轮流猜，范围越缩越小，猜中炸弹的人出局，换一个新炸弹数，剩下的人继续，最后剩下的人赢。2–8 人。
 // 角色出数完全本地（范围内随机），不调模型；只有爆炸时让一个角色用模型说一句（失败用内置台词）。
 (function () {
 'use strict';
@@ -12,13 +12,13 @@ const L = {
 };
 
 GA.reg({
-    id: 'bomb', name: '数字炸弹', desc: '轮流猜数，猜中炸弹就输', order: 56, group: 'party',
+    id: 'bomb', name: '数字炸弹', desc: '轮流猜数，踩中炸弹出局', order: 56, group: 'party',
     icon: '<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5l2-2M17 5l1-1.5M19.5 7.5L21 7M18.5 4.5l.5-1"/>',
-    players: { min: 2, max: 8, note: '1–100 藏一个炸弹，猜中的人输' },
+    players: { min: 2, max: 8, note: '猜中炸弹的人出局，最后剩下的人赢' },
     mount(el, api) {
         const { esc } = api;
         const P = api.players;
-        let lo = 1, hi = MAX, bomb = 0, ti = 0, order = [], hist = [], token = 0, busy = false, entry = '', over = false;
+        let lo = 1, hi = MAX, bomb = 0, ti = 0, order = [], hist = [], token = 0, busy = false, entry = '', over = false, outs = [], nGuess = 0, pausing = false;
         const who = p => p.kind === 'user' ? '你' : p.name;
 
         function menu() {
@@ -27,7 +27,7 @@ GA.reg({
             el.innerHTML = `<div class="mg-menu">
   <div class="mg-prev bm-prev"><span>1</span><i></i><span>100</span></div>
   <div class="mg-mt">数字炸弹</div>
-  <div class="mg-ms">1–100 里藏着一个炸弹数<br>轮流猜一个数，范围不断缩小，猜中的人就炸了</div>
+  <div class="mg-ms">1–100 里藏着一个炸弹数<br>轮流猜一个数，范围不断缩小，猜中的人出局<br>换新炸弹继续，最后剩下的人获胜</div>
   <button type="button" class="ga-btn mg-go" data-bm="go" style="margin-top:28px">开始</button>
   <div class="mg-rec">${rec.n ? `已玩 ${rec.n} 局 · 你被炸 ${rec.boom} 次` : `${P.length} 人参加`}</div>
 </div>`;
@@ -48,7 +48,7 @@ GA.reg({
             const s = (x, v) => { const n = el.querySelector(x); if (n) n.textContent = v; };
             s('[data-lo]', lo); s('[data-hi]', hi);
             s('[data-left]', over ? '' : `还剩 ${hi - lo + 1} 个数`);
-            s('[data-cnt]', `已猜 ${hist.length} 次`);
+            s('[data-cnt]', `剩 ${order.length} 人 · 第 ${outs.length + 1} 颗炸弹`);
             const seg = el.querySelector('[data-seg]');
             if (seg) { seg.style.left = ((lo - 1) / MAX * 100) + '%'; seg.style.width = ((hi - lo + 1) / MAX * 100) + '%'; }
             const mk = el.querySelector('[data-marks]');
@@ -86,8 +86,8 @@ GA.reg({
             guess(p, v);
         }
         function guess(p, v) {
-            if (over) return;
-            hist.push({ id: p.id, n: who(p), v });
+            if (over || pausing) return;
+            hist.push({ id: p.id, n: who(p), v }); nGuess++;
             api.subP(p.id, `猜 ${v}`);
             if (v === bomb) return explode(p);
             if (v < bomb) lo = v + 1; else hi = v - 1;
@@ -100,37 +100,44 @@ GA.reg({
             setTimeout(() => { if (api.alive() && my === token && !over) nextTurn(); }, p.kind === 'user' ? 800 : 1000);
         }
         async function explode(p) {
-            over = true; busy = false; token++;
+            busy = false; pausing = true; token++;
             const my = token;
-            api.turnP(null); api.outP(p.id, true); api.subP(p.id, '炸了');
+            api.turnP(null); api.outP(p.id, true); api.subP(p.id, '出局');
             draw();
-            const st = el.querySelector('[data-stage]'); if (st) st.classList.add('boom');
+            const st = el.querySelector('[data-stage]'); if (st) { st.classList.remove('boom'); void st.offsetWidth; st.classList.add('boom'); }
             const r = el.querySelector('.bm-range'); if (r) r.innerHTML = `<b class="bm-bomb">${bomb}</b>`;
-            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 猜了 ${bomb}</b></div><div class="bm-boom">BOOM</div><div class="mg-sub">${esc(who(p))} 踩中了炸弹</div>`);
-            const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.n++; if (p.kind === 'user') rec.boom++; api.store.set('rec', rec);
-            // 爆炸时的一句话：炸的是角色就让 TA 自己说，炸的是你就让一个角色笑你
-            const sp = p.kind === 'char' ? p : api.rnd(api.chars);
+            outs.push(p);
+            const idx = order.indexOf(p); order.splice(idx, 1); if (ti > idx) ti--; ti = order.length ? ti % order.length : 0;
+            const last = order.length <= 1;
+            setCard(`<div class="mg-who">${api.avatarP(p.id)}<b>${esc(who(p))} 猜了 ${bomb}</b></div><div class="bm-boom">BOOM</div><div class="mg-sub">${esc(who(p))} 出局${last ? '' : ` · 还剩 ${order.length} 人，换一颗新炸弹`}</div>`);
+            if (p.kind === 'user') { const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.boom++; api.store.set('rec', rec); }
+            // 爆炸时的一句话：炸的是角色就让 TA 自己说，炸的是你就让一个还在场的角色说
+            const live = order.filter(x => x.kind === 'char');
+            const sp = p.kind === 'char' ? p : (live.length ? api.rnd(live) : api.rnd(api.chars));
             api.thinkAs(sp.id);
             const t = await api.aiAs(sp.id, p.kind === 'char'
-                ? `你们在玩数字炸弹，你刚猜了 ${bomb}，正好踩中炸弹，你输了。用你的口吻说一句反应，20 字内。`
-                : `你们在玩数字炸弹，${api.me.name} 刚猜了 ${bomb}，踩中炸弹输了。用你的口吻说一句反应（幸灾乐祸或安慰都行），20 字内。`, { maxTokens: 80, quiet: true });
+                ? `你们在玩数字炸弹，你刚猜了 ${bomb}，正好踩中炸弹，出局了。用你的口吻说一句反应，20 字内。`
+                : `你们在玩数字炸弹，${api.me.name} 刚猜了 ${bomb}，踩中炸弹出局了。用你的口吻说一句反应（幸灾乐祸或安慰都行），20 字内。`, { maxTokens: 80, quiet: true });
             if (!api.alive() || my !== token) return;
             api.sayAs(sp.id, t || api.rnd(p.kind === 'char' ? L.boomSelf : L.boomMe));
-            await api.sleep(1300);
+            await api.sleep(1400);
             if (!api.alive() || my !== token) return;
-            result(p);
+            if (last) { over = true; pausing = false; const rec = api.store.get('rec', { n: 0, boom: 0 }); rec.n++; api.store.set('rec', rec); result(order[0] || null); return; }
+            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; pausing = false;
+            frame(); nextTurn();
         }
-        function result(loser) {
-            const winners = loser ? P.filter(x => x.id !== loser.id).map(x => x.id) : [];
-            const o = { winners, title: !loser ? '没人踩雷' : loser.kind === 'user' ? '你被炸了' : `${loser.name} 被炸了`,
-                sub: loser ? `炸弹是 ${bomb} · 一共猜了 ${hist.length} 次` : `炸弹是 ${bomb}`,
-                ranking: P.slice().sort((a, b) => (a === loser) - (b === loser)).map(x => ({ id: x.id, text: x === loser ? `踩中 ${bomb}` : '安全' })),
+        function result(winner) {
+            const rank = (winner ? [winner] : order.slice()).concat(outs.slice().reverse());
+            P.forEach(x => { if (!rank.includes(x)) rank.push(x); });
+            const o = { winners: winner ? [winner.id] : [], title: !winner ? '游戏结束' : winner.kind === 'user' ? '你活到了最后' : `${winner.name} 活到了最后`,
+                sub: `${outs.length} 颗炸弹 · 一共猜了 ${nGuess} 次`,
+                ranking: rank.map((x, i) => ({ id: x.id, text: x === winner ? '最后幸存' : outs.includes(x) ? `第 ${i + 1} 名 · 出局` : '在场'})),
                 again: start, againText: '再来一局' };
-            if (!api.multi) o.win = loser ? loser.kind !== 'user' : null;
+            if (!api.multi) o.win = winner ? winner.kind === 'user' : null;
             api.result(o);
         }
         function start() {
-            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; busy = false; over = false; token++;
+            lo = 1; hi = MAX; bomb = 1 + Math.floor(Math.random() * MAX); hist = []; busy = false; over = false; pausing = false; outs = []; nGuess = 0; token++;
             order = P.slice(); const s = Math.floor(Math.random() * P.length); for (let i = 0; i < s; i++) order.push(order.shift()); ti = 0;
             P.forEach(p => { api.subP(p.id, ''); api.outP(p.id, false); api.infoP(p.id, ''); });
             frame();
@@ -138,12 +145,12 @@ GA.reg({
             nextTurn();
         }
         function key(k) {
-            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy) return;
+            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy || pausing) return;
             if (k === 'c') entry = ''; else if (k === 'b') entry = entry.slice(0, -1); else if (entry.length < 3) entry = (entry + k).replace(/^0+/, '');
             const d = el.querySelector('[data-disp]'); if (d) { d.textContent = entry || `${lo}–${hi}`; d.classList.toggle('empty', !entry); }
         }
         function ok() {
-            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy) return;
+            const p = order[ti % order.length]; if (!p || p.kind !== 'user' || over || busy || pausing) return;
             const v = parseInt(entry, 10);
             if (!(v >= lo && v <= hi)) { api.toast(`请输入 ${lo}–${hi} 之间的数`); return; }
             entry = ''; guess(p, v);
@@ -163,7 +170,7 @@ GA.reg({
         };
         el.addEventListener('click', onClick); document.addEventListener('keydown', onKey);
         menu();
-        GA._bombPeek = () => ({ lo, hi, bomb, over });
+        GA._bombPeek = () => ({ lo, hi, bomb, over, left: order.length, outs: outs.length });
         return () => { token++; over = true; el.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
     },
 });
