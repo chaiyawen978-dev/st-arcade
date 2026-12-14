@@ -970,6 +970,18 @@
 #ga_root .ga-g-soup.sp-rs small{display:block;margin-top:8px;font-size:11.5px;color:var(--ga-sub)!important}
 @container (max-width:340px){#ga_root .ga-g-soup .sp-act svg{display:none}#ga_root .ga-g-soup .sp-act{font-size:12.5px;gap:4px}}
 
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-soup .sp-tkw{background:#fff!important;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-soup .sp-tk{border:1px solid #e8e8e8!important;box-shadow:none!important;border-radius:8px}
+#ga_root .ga-g-soup .sp-tag{background:#111!important;color:#fff!important;border-radius:4px}
+#ga_root .ga-g-soup .sp-tag.dark{background:#111!important}
+#ga_root .ga-g-soup .sp-log{padding-top:10px}
+#ga_root .ga-g-soup .sp-qb{background:#111!important;border-radius:10px 10px 4px 10px}
+#ga_root .ga-g-soup .sp-q.ta .sp-qb{background:#f4f4f4!important;box-shadow:none!important;border-radius:10px 10px 10px 4px}
+#ga_root .ga-g-soup .sp-stamp{transform:none!important;border-radius:8px;box-shadow:none!important}
+#ga_root .ga-g-soup .sp-bar{border:0!important;border-top:1px solid #e8e8e8!important;border-radius:0;box-shadow:none!important}
+#ga_root .ga-g-soup .sp-bottom{border:1px solid #e8e8e8!important;border-radius:8px;background:#fff!important;box-shadow:none!important}
+
 /* ===== 22_draw.css ===== */
 /* 你画我猜 · v1.3 简约白：白纸画板、1px 细线、黑色唯一点缀。不用 flex gap / inset / 渐变 / 大阴影 */
 #ga_root .ga-g-draw{gap:0;padding:12px 14px 0;background:var(--ga-page)!important}
@@ -1254,6 +1266,16 @@
 @container (max-width:330px){#ga_root .ga-g-idiom .cy-act svg{display:none}#ga_root .ga-g-idiom .cy-t{font-size:19px;border-radius:10px}#ga_root .ga-g-idiom .cy-row{gap:5px}}
 
 
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-idiom .cy-chain{background:#fff!important}
+#ga_root .ga-g-idiom .cy-row{padding:8px 0;border-bottom:1px solid #f0f0f0}
+#ga_root .ga-g-idiom .cy-t{min-height:44px;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:6px;font-size:19px}
+#ga_root .ga-g-idiom .cy-t.head{background:#111!important;color:#fff!important;border-color:#111}
+#ga_root .ga-g-idiom .cy-row.me .cy-t:not(.head){background:#f7f7f7!important}
+#ga_root .ga-g-idiom .cy-lk{display:none!important}
+#ga_root .ga-g-idiom .cy-need{background:#fff!important;border:1px dashed #9a9a9a!important;border-radius:8px}
+#ga_root .ga-g-idiom .cy-dock{border:0!important;border-top:1px solid #e8e8e8!important;border-radius:0}
+
 /* ===== 40_connect4.css ===== */
 /* 四子棋 v1.2：磨砂玻璃棋盘、深银 vs 珍珠白 */
 #ga_root .ga-g-connect4{height:100%;min-height:240px;padding:10px 12px 12px;display:flex;flex-direction:column;overflow:hidden}
@@ -1368,6 +1390,13 @@
 #ga_root .pz-res>*+*{margin-top:6px}
 #ga_root .pz-res img{width:92px;height:92px;border-radius:10px;object-fit:cover;box-shadow:none}
 
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-puzzle .pz-stage{background:#fff!important;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-puzzle .pz-bwrap,#ga_root .ga-g-puzzle .pz-board{box-shadow:none!important;filter:none!important}
+#ga_root .ga-g-puzzle .pz-board{border:1px solid #d6d6d6;border-radius:4px}
+#ga_root .ga-g-puzzle .pz-pc{box-shadow:none!important;outline:1px solid rgba(255,255,255,.7);outline-offset:-1px}
+#ga_root .ga-g-puzzle .pz-bar{background:#eee!important}#ga_root .ga-g-puzzle .pz-bar b{background:#111!important}
+
 /* ===== 42_tangram.css ===== */
 /* 七巧板 v1.2：珍珠白板块、银灰剪影 */
 #ga_root .ga-g-tangram{height:100%;min-height:240px;padding:10px 12px 12px;display:flex;flex-direction:column;overflow:hidden}
@@ -1422,6 +1451,11 @@
 #ga_root .tg-res .tg-star{width:22px;height:22px}
 #ga_root .tg-res .tg-star path{fill:#e0e2e6}
 #ga_root .tg-res .tg-star.on path{fill:#5d6069}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-tangram .tg-stage{background:#fff!important;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-tangram .tg-svg{filter:none!important}
+#ga_root .ga-g-tangram .tg-sil{fill:#ececec!important;stroke:#d0d0d0!important}
 
 /* ===== 43_dots.css ===== */
 /* 圈地大战 · 简约白：白纸棋盘、黑点黑线、灰阶占领。不用 flex gap / inset / aspect-ratio */
@@ -1643,6 +1677,19 @@
 #ga_root .ga-sh-in:has(.sp-sum)>*{flex-shrink:0}
 #ga_root .ga-g-spy .sp-row,#ga_root .ga-g-spy .sp-qa{flex:none}
 
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-spy .sp-top{padding-bottom:6px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-spy .sp-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-gap:8px;align-content:start;background:#fff!important;padding:8px 0;counter-reset:spn;border:0!important;box-shadow:none!important}
+#ga_root .ga-g-spy .sp-board>*+*{margin-top:0!important}
+#ga_root .ga-g-spy .sp-row{counter-increment:spn;flex-direction:column;align-items:flex-start;min-width:0;padding:22px 10px 10px;border:1px solid #e8e8e8!important;border-radius:8px;background:#fff!important}
+#ga_root .ga-g-spy .sp-row::before{content:counter(spn) "号";position:absolute;left:10px;top:6px;font-size:11px;font-weight:700;color:#8a8a8a}
+#ga_root .ga-g-spy .sp-row .ga-av{margin:0 0 6px!important}
+#ga_root .ga-g-spy .sp-rb{width:100%}
+#ga_root .ga-g-spy .sp-row.can{border-color:#bdbdbd!important}
+#ga_root .ga-g-spy .sp-row.sel{border-color:#111!important;box-shadow:inset 0 0 0 1px #111!important}
+#ga_root .ga-g-spy .sp-vt{border-radius:4px;background:#f4f4f4!important;top:6px}
+#ga_root .ga-g-spy .sp-vt.me{top:auto;bottom:8px;background:#111!important}
+
 /* ===== 51_tacit.css ===== */
 /* 默契大考验 */
 #ga_root .ga-g-tacit{gap:9px;height:100%;min-height:0}
@@ -1782,6 +1829,19 @@
 #ga_root .tc-li em{font-style:normal;color:#55575e!important;font-size:12px}
 #ga_root .tc-li.ok b::before{content:"✓ ";color:#2a2b30}
 
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-tacit .tc-stage{background:#fff!important;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:10px}
+#ga_root .ga-g-tacit .tc-q{padding-bottom:12px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-tacit .tc-o{box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-tacit .tc-o.on{background:#111!important;border-color:#111}
+#ga_root .ga-g-tacit .tc-ans{padding-top:12px}
+#ga_root .ga-g-tacit .tc-rev{flex-wrap:nowrap}
+#ga_root .ga-g-tacit .tc-rev>*{flex:1 1 0;min-width:0;margin:0!important}
+#ga_root .ga-g-tacit .tc-rev>*+*{margin-left:8px!important}
+#ga_root .ga-g-tacit .tc-card{border:1px solid #e8e8e8;border-radius:8px;box-shadow:none!important}
+#ga_root .ga-g-tacit .tc-card.me{background:#111!important;border-color:#111}
+#ga_root .ga-g-tacit .tc-card.ok{border-color:#111}
+
 /* ===== 52_werewolf.css ===== */
 /* 狼人杀 */
 #ga_root .ga-g-werewolf{gap:8px;height:100%;min-height:0}
@@ -1888,6 +1948,21 @@
 #ga_root .ww-full{margin-top:8px;font-size:12px}
 #ga_root .ww-full summary{cursor:pointer;color:var(--ga-sub)!important;text-align:center;padding:4px}
 #ga_root .ww-full .ww-l{padding:1px 2px}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-werewolf .ww-bar{min-height:40px;padding-bottom:6px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-werewolf .ww-ph{box-shadow:none!important;background:transparent!important;padding:0;font-size:15px;font-weight:700;color:#111!important}
+#ga_root .ga-g-werewolf.night .ww-ph{color:#111!important}
+#ga_root .ga-g-werewolf .ww-stage,#ga_root .ga-g-werewolf.night .ww-stage{background:#fff!important;box-shadow:none!important;padding:8px 0;border-radius:0}
+#ga_root .ga-g-werewolf.night .ww-stage{background:#f7f7f7!important;padding:8px}
+#ga_root .ga-g-werewolf .ww-seats{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+#ga_root .ga-g-werewolf .ww-seat{border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-werewolf .ww-seat.talk{transform:none;border-color:#111}
+#ga_root .ga-g-werewolf .ww-seat.can{border-color:#bdbdbd}
+#ga_root .ga-g-werewolf .ww-seat.sel{background:#111!important;border-color:#111}
+#ga_root .ga-g-werewolf .ww-no{color:#111!important}
+#ga_root .ga-g-werewolf .ww-logw{box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-werewolf .ww-logt{border-bottom:1px solid #e8e8e8;color:#111!important}
 
 /* ===== 53_truth.css ===== */
 /* 真心话大冒险 · 简约白：细线圆盘 + 黑色指针，白卡片细边。不用 flex gap / inset / aspect-ratio */

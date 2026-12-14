@@ -54,3 +54,10 @@
 #ga_root .pz-res{display:flex;flex-direction:column;align-items:center}
 #ga_root .pz-res>*+*{margin-top:6px}
 #ga_root .pz-res img{width:92px;height:92px;border-radius:10px;object-fit:cover;box-shadow:none}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-puzzle .pz-stage{background:#fff!important;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-puzzle .pz-bwrap,#ga_root .ga-g-puzzle .pz-board{box-shadow:none!important;filter:none!important}
+#ga_root .ga-g-puzzle .pz-board{border:1px solid #d6d6d6;border-radius:4px}
+#ga_root .ga-g-puzzle .pz-pc{box-shadow:none!important;outline:1px solid rgba(255,255,255,.7);outline-offset:-1px}
+#ga_root .ga-g-puzzle .pz-bar{background:#eee!important}#ga_root .ga-g-puzzle .pz-bar b{background:#111!important}

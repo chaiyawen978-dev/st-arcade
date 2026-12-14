@@ -215,3 +215,15 @@
 #ga_root .ga-g-soup .sp-form textarea{min-height:72px}
 #ga_root .ga-g-soup.sp-rs small{display:block;margin-top:8px;font-size:11.5px;color:var(--ga-sub)!important}
 @container (max-width:340px){#ga_root .ga-g-soup .sp-act svg{display:none}#ga_root .ga-g-soup .sp-act{font-size:12.5px;gap:4px}}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-soup .sp-tkw{background:#fff!important;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-soup .sp-tk{border:1px solid #e8e8e8!important;box-shadow:none!important;border-radius:8px}
+#ga_root .ga-g-soup .sp-tag{background:#111!important;color:#fff!important;border-radius:4px}
+#ga_root .ga-g-soup .sp-tag.dark{background:#111!important}
+#ga_root .ga-g-soup .sp-log{padding-top:10px}
+#ga_root .ga-g-soup .sp-qb{background:#111!important;border-radius:10px 10px 4px 10px}
+#ga_root .ga-g-soup .sp-q.ta .sp-qb{background:#f4f4f4!important;box-shadow:none!important;border-radius:10px 10px 10px 4px}
+#ga_root .ga-g-soup .sp-stamp{transform:none!important;border-radius:8px;box-shadow:none!important}
+#ga_root .ga-g-soup .sp-bar{border:0!important;border-top:1px solid #e8e8e8!important;border-radius:0;box-shadow:none!important}
+#ga_root .ga-g-soup .sp-bottom{border:1px solid #e8e8e8!important;border-radius:8px;background:#fff!important;box-shadow:none!important}

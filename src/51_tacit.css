@@ -135,3 +135,16 @@
 #ga_root .tc-li span{color:var(--ga-sub)!important;font-size:11.5px}
 #ga_root .tc-li em{font-style:normal;color:#55575e!important;font-size:12px}
 #ga_root .tc-li.ok b::before{content:"✓ ";color:#2a2b30}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-tacit .tc-stage{background:#fff!important;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:10px}
+#ga_root .ga-g-tacit .tc-q{padding-bottom:12px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-tacit .tc-o{box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-tacit .tc-o.on{background:#111!important;border-color:#111}
+#ga_root .ga-g-tacit .tc-ans{padding-top:12px}
+#ga_root .ga-g-tacit .tc-rev{flex-wrap:nowrap}
+#ga_root .ga-g-tacit .tc-rev>*{flex:1 1 0;min-width:0;margin:0!important}
+#ga_root .ga-g-tacit .tc-rev>*+*{margin-left:8px!important}
+#ga_root .ga-g-tacit .tc-card{border:1px solid #e8e8e8;border-radius:8px;box-shadow:none!important}
+#ga_root .ga-g-tacit .tc-card.me{background:#111!important;border-color:#111}
+#ga_root .ga-g-tacit .tc-card.ok{border-color:#111}

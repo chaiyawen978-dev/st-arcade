@@ -161,3 +161,13 @@
 #ga_root .ga-g-idiom .cy-act{padding:0 9px}
 @container (max-width:330px){#ga_root .ga-g-idiom .cy-act svg{display:none}#ga_root .ga-g-idiom .cy-t{font-size:19px;border-radius:10px}#ga_root .ga-g-idiom .cy-row{gap:5px}}
 
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-idiom .cy-chain{background:#fff!important}
+#ga_root .ga-g-idiom .cy-row{padding:8px 0;border-bottom:1px solid #f0f0f0}
+#ga_root .ga-g-idiom .cy-t{min-height:44px;box-shadow:none!important;border:1px solid #e8e8e8;border-radius:6px;font-size:19px}
+#ga_root .ga-g-idiom .cy-t.head{background:#111!important;color:#fff!important;border-color:#111}
+#ga_root .ga-g-idiom .cy-row.me .cy-t:not(.head){background:#f7f7f7!important}
+#ga_root .ga-g-idiom .cy-lk{display:none!important}
+#ga_root .ga-g-idiom .cy-need{background:#fff!important;border:1px dashed #9a9a9a!important;border-radius:8px}
+#ga_root .ga-g-idiom .cy-dock{border:0!important;border-top:1px solid #e8e8e8!important;border-radius:0}

@@ -102,3 +102,16 @@
 @media (max-width:340px){#ga_root .ga-g-spy .sp-rc b{font-size:16px}}
 #ga_root .ga-sh-in:has(.sp-sum)>*{flex-shrink:0}
 #ga_root .ga-g-spy .sp-row,#ga_root .ga-g-spy .sp-qa{flex:none}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-spy .sp-top{padding-bottom:6px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-spy .sp-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-gap:8px;align-content:start;background:#fff!important;padding:8px 0;counter-reset:spn;border:0!important;box-shadow:none!important}
+#ga_root .ga-g-spy .sp-board>*+*{margin-top:0!important}
+#ga_root .ga-g-spy .sp-row{counter-increment:spn;flex-direction:column;align-items:flex-start;min-width:0;padding:22px 10px 10px;border:1px solid #e8e8e8!important;border-radius:8px;background:#fff!important}
+#ga_root .ga-g-spy .sp-row::before{content:counter(spn) "号";position:absolute;left:10px;top:6px;font-size:11px;font-weight:700;color:#8a8a8a}
+#ga_root .ga-g-spy .sp-row .ga-av{margin:0 0 6px!important}
+#ga_root .ga-g-spy .sp-rb{width:100%}
+#ga_root .ga-g-spy .sp-row.can{border-color:#bdbdbd!important}
+#ga_root .ga-g-spy .sp-row.sel{border-color:#111!important;box-shadow:inset 0 0 0 1px #111!important}
+#ga_root .ga-g-spy .sp-vt{border-radius:4px;background:#f4f4f4!important;top:6px}
+#ga_root .ga-g-spy .sp-vt.me{top:auto;bottom:8px;background:#111!important}

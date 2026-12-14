@@ -103,3 +103,18 @@
 #ga_root .ww-full{margin-top:8px;font-size:12px}
 #ga_root .ww-full summary{cursor:pointer;color:var(--ga-sub)!important;text-align:center;padding:4px}
 #ga_root .ww-full .ww-l{padding:1px 2px}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-werewolf .ww-bar{min-height:40px;padding-bottom:6px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-werewolf .ww-ph{box-shadow:none!important;background:transparent!important;padding:0;font-size:15px;font-weight:700;color:#111!important}
+#ga_root .ga-g-werewolf.night .ww-ph{color:#111!important}
+#ga_root .ga-g-werewolf .ww-stage,#ga_root .ga-g-werewolf.night .ww-stage{background:#fff!important;box-shadow:none!important;padding:8px 0;border-radius:0}
+#ga_root .ga-g-werewolf.night .ww-stage{background:#f7f7f7!important;padding:8px}
+#ga_root .ga-g-werewolf .ww-seats{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+#ga_root .ga-g-werewolf .ww-seat{border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-werewolf .ww-seat.talk{transform:none;border-color:#111}
+#ga_root .ga-g-werewolf .ww-seat.can{border-color:#bdbdbd}
+#ga_root .ga-g-werewolf .ww-seat.sel{background:#111!important;border-color:#111}
+#ga_root .ga-g-werewolf .ww-no{color:#111!important}
+#ga_root .ga-g-werewolf .ww-logw{box-shadow:none!important;border:1px solid #e8e8e8;border-radius:8px}
+#ga_root .ga-g-werewolf .ww-logt{border-bottom:1px solid #e8e8e8;color:#111!important}
