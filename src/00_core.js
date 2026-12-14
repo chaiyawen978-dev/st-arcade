@@ -3,7 +3,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -68,11 +68,12 @@ function probeAssets() {
     next();
 }
 // 内置图标（按游戏 id 预先登记；新游戏只要 id 对上就自动用图）
-const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp' };
+const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp',
+    draw: 'draw.webp', dots: 'dots.webp', truth: 'truth.webp', minute: 'minute.webp', emoji: 'emoji.webp', bomb: 'bomb.webp', mahjong: 'mahjong.webp', bowling: 'bowling.webp', chess: 'chess.webp' };
 const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭']];
 const META = {
-    werewolf: ['party'], spy: ['party'], tacit: ['party'],
-    gomoku: ['board'], connect4: ['board'], ludo: ['board'],
+    werewolf: ['party'], spy: ['party'], tacit: ['party'], truth: ['party'],
+    gomoku: ['board'], connect4: ['board'], ludo: ['board'], dots: ['board'],
     ddz: ['cards'], uno: ['cards'],
     soup: ['words'], idiom: ['words'], draw: ['words'],
     puzzle: ['brain'], tangram: ['brain'],
@@ -327,7 +328,7 @@ function applyMode() {
         w.mx = x; w.my = y;
         for (const [k, v] of [['left', x], ['top', y], ['width', pw], ['height', ph + 30]]) root.style.setProperty(k, v + 'px', 'important');
         const z = clamp(pw / 360, 0.62, 1);
-        if (win) win.style.cssText = `top:30px;left:0;right:auto;bottom:auto;width:${pw / z}px;height:${ph / z}px;transform:scale(${z});transform-origin:0 0;border-radius:${22 / z}px`;
+        if (win) win.style.cssText = `top:30px;left:0;right:auto;bottom:auto;width:${pw / z}px;height:${ph / z}px;transform:scale(${z});transform-origin:0 0;border-radius:${12 / z}px`;
     } else if (w.mode !== 'full') {
         const r = fitRect(w.rect || defaultRect());
         w.rect = r;

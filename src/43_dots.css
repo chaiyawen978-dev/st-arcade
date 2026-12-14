@@ -1,0 +1,57 @@
+/* 圈地大战 · 简约白：白纸棋盘、黑点黑线、灰阶占领。不用 flex gap / inset / aspect-ratio */
+#ga_root .ga-g-dots{gap:0;padding:0;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--ga-page)!important}
+
+/* 开始页 */
+#ga_root .ga-g-dots .dt-menu{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:26px 22px 26px;text-align:center;max-width:420px;width:100%;margin:0 auto}
+#ga_root .ga-g-dots .dt-prev{width:112px;height:112px;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:8px}
+#ga_root .ga-g-dots .dt-prev svg{width:94px;height:94px}
+#ga_root .ga-g-dots .dt-mt{font-size:21px;font-weight:700;letter-spacing:.04em;margin-top:18px}
+#ga_root .ga-g-dots .dt-ms{font-size:12.5px;line-height:1.7;color:var(--ga-sub)!important;margin-top:6px;max-width:300px}
+#ga_root .ga-g-dots .dt-lab{align-self:stretch;text-align:left;font-size:12px;font-weight:600;color:#555!important;letter-spacing:.06em;margin:24px 2px 8px}
+#ga_root .ga-g-dots .dt-seg{align-self:stretch;display:flex;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:3px}
+#ga_root .ga-g-dots .dt-seg button{flex:1;height:36px;border-radius:7px;font-size:13.5px;color:#555!important}
+#ga_root .ga-g-dots .dt-seg button+button{margin-left:3px}
+#ga_root .ga-g-dots .dt-seg button.on{background:#111!important;color:#fff!important;font-weight:600}
+#ga_root .ga-g-dots .dt-go{align-self:stretch;flex:none;margin-top:16px}
+#ga_root .ga-g-dots .dt-rec{font-size:12px;color:var(--ga-sub)!important;margin-top:12px}
+
+/* 对局 */
+#ga_root .ga-g-dots .dt-play{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px 12px}
+#ga_root .ga-g-dots .dt-st{flex:none;display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 10px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-dots .dt-st b{font-size:15px;font-weight:600}
+#ga_root .ga-g-dots .dt-st span{font-size:12px;color:var(--ga-sub)!important;margin-left:10px;white-space:nowrap}
+#ga_root .ga-g-dots .dt-stage{flex:1;min-height:180px;display:flex;align-items:center;justify-content:center;padding:12px 0}
+#ga_root .ga-g-dots .dt-board{position:relative;flex:none;width:240px;height:240px;background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px}
+#ga_root .ga-g-dots .dt-in{position:absolute;top:7%;left:7%;right:7%;bottom:7%}
+#ga_root .ga-g-dots .dt-d{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#111!important;z-index:3;pointer-events:none}
+
+#ga_root .ga-g-dots .dt-box{position:absolute;padding:3px;z-index:0;pointer-events:none}
+#ga_root .ga-g-dots .dt-box span{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:13px;font-weight:600;border-radius:2px;opacity:0;transition:opacity .25s}
+#ga_root .ga-g-dots .dt-box.on span{opacity:1;background:var(--bg)!important;color:var(--fg)!important}
+
+#ga_root .ga-g-dots .dt-l{position:absolute;z-index:2;display:block;padding:0;cursor:default}
+#ga_root .ga-g-dots .dt-l.h{-webkit-transform:translateY(-50%);transform:translateY(-50%)}
+#ga_root .ga-g-dots .dt-l.v{-webkit-transform:translateX(-50%);transform:translateX(-50%)}
+#ga_root .ga-g-dots .dt-l i{position:absolute;display:block;background:#ececec!important;border-radius:1px;transition:background .15s}
+#ga_root .ga-g-dots .dt-l.h i{left:6px;right:6px;top:50%;height:2px;margin-top:-1px}
+#ga_root .ga-g-dots .dt-l.v i{top:6px;bottom:6px;left:50%;width:2px;margin-left:-1px}
+#ga_root .ga-g-dots .dt-l.on i{background:#111!important;-webkit-animation:dtIn .22s ease-out;animation:dtIn .22s ease-out}
+#ga_root .ga-g-dots .dt-l.h.on i{left:0;right:0;height:3px;margin-top:-1.5px}
+#ga_root .ga-g-dots .dt-l.v.on i{top:0;bottom:0;width:3px;margin-left:-1.5px}
+#ga_root .ga-g-dots .dt-l.last i{background:#111!important}
+#ga_root .ga-g-dots .dt-l.last::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff!important;border:1.5px solid #111}
+#ga_root .ga-g-dots .dt-l:disabled{opacity:1;cursor:default}
+#ga_root .ga-g-dots .dt-board.mine .dt-l:not(.on){cursor:pointer}
+#ga_root .ga-g-dots .dt-board.mine .dt-l:not(.on) i{background:#e2e2e2!important}
+#ga_root .ga-g-dots .dt-board.mine .dt-l:not(.on):active i{background:#888!important}
+@media (hover:hover){#ga_root .ga-g-dots .dt-board.mine .dt-l:not(.on):hover i{background:#9a9a9a!important}}
+@-webkit-keyframes dtIn{from{opacity:.2}}
+@keyframes dtIn{from{opacity:.2}}
+
+/* 图例 / 比分 */
+#ga_root .ga-g-dots .dt-leg{flex:none;display:flex;flex-wrap:wrap;justify-content:center;padding-top:10px;border-top:1px solid var(--ga-line)!important}
+#ga_root .ga-g-dots .dt-lg{display:flex;align-items:center;height:28px;padding:0 9px;margin:0 3px 4px;border-radius:8px;border:1px solid transparent;font-size:12.5px;color:#555!important}
+#ga_root .ga-g-dots .dt-lg.on{border-color:#111!important;color:#111!important}
+#ga_root .ga-g-dots .dt-lg i{width:12px;height:12px;border-radius:2px;margin-right:6px;border:1px solid rgba(0,0,0,.12);flex:none}
+#ga_root .ga-g-dots .dt-lg em{font-style:normal;max-width:6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-dots .dt-lg b{margin-left:6px;font-weight:700;color:#111!important}

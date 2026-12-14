@@ -1,0 +1,48 @@
+/* 真心话大冒险 · 简约白：细线圆盘 + 黑色指针，白卡片细边。不用 flex gap / inset / aspect-ratio */
+#ga_root .ga-g-truth{gap:0;padding:0;min-height:100%;display:flex;flex-direction:column;background:var(--ga-page)!important}
+#ga_root .ga-g-truth .td-wrap{flex:1;display:flex;flex-direction:column;padding:12px 14px 16px;max-width:560px;width:100%;margin:0 auto}
+#ga_root .ga-g-truth .td-top{display:flex;align-items:center;justify-content:space-between;padding:0 2px 10px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-truth .td-top b{font-size:15px;font-weight:600}
+#ga_root .ga-g-truth .td-end{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:12px;color:#555!important}
+
+/* 圆盘 */
+#ga_root .ga-g-truth .td-ringbox{display:flex;justify-content:center;padding:16px 0 14px}
+#ga_root .ga-g-truth .td-ring{position:relative;width:220px;height:220px;flex:none}
+#ga_root .ga-g-truth .td-circle{position:absolute;top:11%;left:11%;right:11%;bottom:11%;border-radius:50%;border:1px solid var(--ga-line)!important;background:#fff!important}
+#ga_root .ga-g-truth .td-seat{position:absolute;width:64px;margin-left:-32px;margin-top:-22px;display:flex;flex-direction:column;align-items:center;z-index:2}
+#ga_root .ga-g-truth .td-seat .ga-av{width:36px;height:36px;font-size:13px;transition:box-shadow .2s}
+#ga_root .ga-g-truth .td-seat b{font-size:11px;font-weight:600;color:#555!important;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;background:var(--ga-page)!important;padding:0 3px;border-radius:3px}
+#ga_root .ga-g-truth .td-seat.hit .ga-av{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #111!important}
+#ga_root .ga-g-truth .td-seat.hit b{color:#111!important}
+#ga_root .ga-g-truth .td-needle{position:absolute;left:50%;top:50%;width:0;height:0;z-index:1;transition:transform 1.6s cubic-bezier(.15,.85,.25,1)}
+#ga_root .ga-g-truth .td-needle i{position:absolute;left:-1.5px;bottom:0;width:3px;height:62px;background:#111!important;border-radius:2px}
+#ga_root .ga-g-truth .td-needle i::after{content:"";position:absolute;left:50%;top:-6px;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #111}
+#ga_root .ga-g-truth .td-hub{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff!important;border:3px solid #111;z-index:3}
+
+/* 卡片 */
+#ga_root .ga-g-truth .td-card{background:#fff!important;border:1px solid var(--ga-line)!important;border-radius:10px;padding:18px 16px 16px}
+#ga_root .ga-g-truth .td-card.in{-webkit-animation:tdIn .2s ease-out;animation:tdIn .2s ease-out}
+@-webkit-keyframes tdIn{from{opacity:0}}
+@keyframes tdIn{from{opacity:0}}
+#ga_root .ga-g-truth .td-idle,#ga_root .ga-g-truth .td-ask,#ga_root .ga-g-truth .td-q{display:flex;flex-direction:column;align-items:stretch;text-align:center}
+#ga_root .ga-g-truth .td-big{font-size:18px;font-weight:700;letter-spacing:.02em}
+#ga_root .ga-g-truth .td-sub{font-size:12.5px;color:var(--ga-sub)!important;margin-top:4px}
+#ga_root .ga-g-truth .td-card .ga-btn{flex:none;margin-top:16px}
+#ga_root .ga-g-truth .ga-btn svg{width:17px;height:17px;margin-right:6px}
+#ga_root .ga-g-truth .td-two{display:flex;margin-top:16px}
+#ga_root .ga-g-truth .td-two .ga-btn{flex:1;margin-top:0}
+#ga_root .ga-g-truth .td-two .ga-btn+.ga-btn{margin-left:10px}
+#ga_root .ga-g-truth .td-self{margin-top:10px!important}
+#ga_root .ga-g-truth .td-tag{align-self:center;display:inline-block;height:22px;line-height:20px;padding:0 9px;border-radius:6px;border:1px solid #111;font-size:11.5px;font-weight:600;letter-spacing:.08em}
+#ga_root .ga-g-truth .td-qt{font-size:16.5px;font-weight:600;line-height:1.6;margin-top:12px;word-break:break-word}
+#ga_root .ga-g-truth .td-in{display:block;width:100%;margin-top:14px;min-height:64px;resize:vertical;border:1px solid var(--ga-line)!important;border-radius:8px;background:#fff!important;padding:10px 12px;font-size:14px;line-height:1.5;color:var(--ga-tx)!important;font-family:inherit}
+#ga_root .ga-g-truth .td-in:focus{border-color:#111!important}
+#ga_root .ga-g-truth .td-link{align-self:center;margin-top:10px;font-size:12.5px;color:#555!important;text-decoration:underline;text-underline-offset:3px}
+#ga_root .ga-g-truth .td-ans,#ga_root .ga-g-truth .td-react{text-align:left;margin-top:14px;padding-top:12px;border-top:1px solid var(--ga-line)!important}
+#ga_root .ga-g-truth .td-react:empty{display:none}
+#ga_root .ga-g-truth .td-ans.wait{text-align:center;border-top:0}
+#ga_root .ga-g-truth .td-who{display:flex;align-items:center}
+#ga_root .ga-g-truth .td-who .ga-av{width:24px;height:24px;font-size:11px;margin-right:8px}
+#ga_root .ga-g-truth .td-who b{font-size:12.5px;font-weight:600}
+#ga_root .ga-g-truth .td-ans p,#ga_root .ga-g-truth .td-react p{font-size:14px;line-height:1.65;margin-top:6px;word-break:break-word}
+#ga_root .ga-g-truth .td-skip{margin-top:14px}

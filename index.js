@@ -6,7 +6,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -71,11 +71,12 @@ function probeAssets() {
     next();
 }
 // 内置图标（按游戏 id 预先登记；新游戏只要 id 对上就自动用图）
-const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp' };
+const ICON_IMG = { werewolf: 'werewolf.webp', gomoku: 'gomoku.webp', ludo: 'ludo.webp', ddz: 'ddz.webp', uno: 'uno.webp', soup: 'soup.webp', idiom: 'idiom.webp', puzzle: 'puzzle.webp', tangram: 'tangram.webp', spy: 'spy.webp', tacit: 'tacit.webp', connect4: 'connect4.webp',
+    draw: 'draw.webp', dots: 'dots.webp', truth: 'truth.webp', minute: 'minute.webp', emoji: 'emoji.webp', bomb: 'bomb.webp', mahjong: 'mahjong.webp', bowling: 'bowling.webp', chess: 'chess.webp' };
 const GROUPS = [['party', '多人派对'], ['board', '棋盘对弈'], ['cards', '牌桌'], ['words', '推理 · 文字'], ['brain', '益智拼搭']];
 const META = {
-    werewolf: ['party'], spy: ['party'], tacit: ['party'],
-    gomoku: ['board'], connect4: ['board'], ludo: ['board'],
+    werewolf: ['party'], spy: ['party'], tacit: ['party'], truth: ['party'],
+    gomoku: ['board'], connect4: ['board'], ludo: ['board'], dots: ['board'],
     ddz: ['cards'], uno: ['cards'],
     soup: ['words'], idiom: ['words'], draw: ['words'],
     puzzle: ['brain'], tangram: ['brain'],
@@ -330,7 +331,7 @@ function applyMode() {
         w.mx = x; w.my = y;
         for (const [k, v] of [['left', x], ['top', y], ['width', pw], ['height', ph + 30]]) root.style.setProperty(k, v + 'px', 'important');
         const z = clamp(pw / 360, 0.62, 1);
-        if (win) win.style.cssText = `top:30px;left:0;right:auto;bottom:auto;width:${pw / z}px;height:${ph / z}px;transform:scale(${z});transform-origin:0 0;border-radius:${22 / z}px`;
+        if (win) win.style.cssText = `top:30px;left:0;right:auto;bottom:auto;width:${pw / z}px;height:${ph / z}px;transform:scale(${z});transform-origin:0 0;border-radius:${12 / z}px`;
     } else if (w.mode !== 'full') {
         const r = fitRect(w.rect || defaultRect());
         w.rect = r;
@@ -3497,22 +3498,17 @@ const IC = {
     plus: '<path d="M12 5v14M5 12h14"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
 };
-const COLORS = ['#1d1d1f', '#c0574a', '#4f7cac', '#5f9a6e', '#d2a54a'];
+const COLORS = ['#111111', '#c0574a', '#4f7cac', '#5f9a6e', '#d2a54a']; // 画笔颜色（功能色，界面本身只用黑白灰）
 /* 开始页舞台：一个画板、一支笔 */
 const STAGE = `<svg viewBox="0 0 240 150" class="dw-art" aria-hidden="true">
-  <path d="M84 132l-12 16M156 132l12 16M120 132v14" stroke="#c4b391" stroke-width="5" stroke-linecap="round"/>
-  <rect x="50" y="14" width="140" height="118" rx="8" fill="#fff" stroke="#ddd6c9" stroke-width="2"/>
-  <rect x="112" y="6" width="16" height="10" rx="3" fill="#c4b391"/>
-  <g class="dw-doodle" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="160" cy="40" r="11" stroke="#d2a54a" stroke-width="3"/>
-    <path d="M160 22v-5M160 63v-5M178 40h5M137 40h5M173 27l3-3M144 56l3-3M173 53l3 3M144 24l3 3" stroke="#d2a54a" stroke-width="2.4"/>
-    <path d="M74 112V78l26-22 26 22v34z" stroke="#1d1d1f" stroke-width="3"/>
-    <path d="M93 112V92h14v20" stroke="#1d1d1f" stroke-width="3"/>
-    <path d="M136 112c0-14 8-22 8-34" stroke="#5f9a6e" stroke-width="3"/><circle cx="144" cy="72" r="9" stroke="#5f9a6e" stroke-width="3"/>
-    <path d="M62 120h118" stroke="#4f7cac" stroke-width="3"/>
+  <rect x="50" y="14" width="140" height="118" rx="6" fill="#fff" stroke="#e0e0e0" stroke-width="1.5"/>
+  <g class="dw-doodle" fill="none" stroke="#111" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+    <circle cx="160" cy="40" r="10"/>
+    <path d="M74 112V78l26-22 26 22v34z"/><path d="M93 112V92h14v20"/>
+    <path d="M136 112c0-14 8-22 8-34"/><circle cx="144" cy="70" r="8"/>
+    <path d="M62 120h118" stroke="#bdbdbd"/>
   </g>
-  <g class="dw-pen" transform="translate(196 62) rotate(35)"><rect x="-5" y="-30" width="10" height="44" rx="2.5" fill="#d2b06b"/><rect x="-5" y="-30" width="10" height="7" rx="2" fill="#c0574a"/><path d="M-5 14l5 10 5-10z" fill="#f1dfb6"/><path d="M-1.6 21l1.6 3 1.6-3z" fill="#1d1d1f"/></g>
-  <g><circle cx="22" cy="54" r="7" fill="#c0574a"/><circle cx="22" cy="76" r="7" fill="#4f7cac"/><circle cx="22" cy="98" r="7" fill="#5f9a6e"/></g>
+  <g transform="translate(200 64) rotate(35)"><rect x="-4" y="-30" width="8" height="42" rx="2" fill="#fff" stroke="#111" stroke-width="1.6"/><path d="M-4 12l4 9 4-9z" fill="#111"/></g>
 </svg>`;
 
 GA.reg({
@@ -5325,6 +5321,253 @@ GA.reg({
 });
 })();
 
+/* ===== 43_dots.js ===== */
+// 游戏厅 · 圈地大战（点格棋）：轮流画一条线，围成一格就占领并再走一步（连锁得分）。2–6 人。
+// 角色走棋全在本地（贪心：能吃就吃 → 不送格 → 送得最少），模型只在结局说一句。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+/* 占领色：只用黑白灰。你 = 黑底白字，角色依次是不同深浅的灰 */
+const SHADE = [['#111', '#fff'], ['#e0e0e0', '#111'], ['#a8a8a8', '#fff'], ['#f2f2f2', '#555'], ['#6e6e6e', '#fff'], ['#cdcdcd', '#111']];
+const L = {
+    start: ['开始吧，别让我围住你。', '线可要想好再画。', '这块地，我先占了。'],
+    cap: ['这格归我了。', '承让。', '我再走一步。'],
+    chain: ['一串都是我的。', '连吃，不好意思啦。', '这一排都归我。'],
+    win: ['地盘是我的了。', '承让承让。', '下次再来抢。'],
+    lose: ['好吧，这局算你厉害。', '下次我可不会让着你。', '被你围住了……'],
+    draw: ['平分秋色。', '打平了，再来一局？'],
+};
+const SIZES = [3, 4, 5, 6];
+
+/* ---------- 棋盘逻辑 ---------- */
+function newBoard(n) {
+    return { n, h: Array.from({ length: n + 1 }, () => Array(n).fill(-1)), v: Array.from({ length: n }, () => Array(n + 1).fill(-1)), box: Array.from({ length: n }, () => Array(n).fill(-1)) };
+}
+const cloneB = B => ({ n: B.n, h: B.h.map(r => r.slice()), v: B.v.map(r => r.slice()), box: B.box.map(r => r.slice()) });
+const sides = (B, r, c) => (B.h[r][c] >= 0) + (B.h[r + 1][c] >= 0) + (B.v[r][c] >= 0) + (B.v[r][c + 1] >= 0);
+function adj(B, m) {
+    const n = B.n, o = [];
+    if (m.t === 'h') { if (m.r > 0) o.push([m.r - 1, m.c]); if (m.r < n) o.push([m.r, m.c]); }
+    else { if (m.c > 0) o.push([m.r, m.c - 1]); if (m.c < n) o.push([m.r, m.c]); }
+    return o;
+}
+function freeMoves(B) {
+    const a = [];
+    for (let r = 0; r <= B.n; r++) for (let c = 0; c < B.n; c++) if (B.h[r][c] < 0) a.push({ t: 'h', r, c });
+    for (let r = 0; r < B.n; r++) for (let c = 0; c <= B.n; c++) if (B.v[r][c] < 0) a.push({ t: 'v', r, c });
+    return a;
+}
+function play(B, m, p) {
+    (m.t === 'h' ? B.h : B.v)[m.r][m.c] = p;
+    const got = [];
+    for (const [r, c] of adj(B, m)) if (B.box[r][c] < 0 && sides(B, r, c) === 4) { B.box[r][c] = p; got.push([r, c]); }
+    return got;
+}
+const completes = (B, m) => adj(B, m).filter(([r, c]) => B.box[r][c] < 0 && sides(B, r, c) === 3).length;
+const gives = (B, m) => adj(B, m).filter(([r, c]) => B.box[r][c] < 0 && sides(B, r, c) === 2).length;
+/* 走了 m 之后，对手能连吃多少格 */
+function chainAfter(B, m) {
+    const X = cloneB(B); play(X, m, 99);
+    let n = 0;
+    for (;;) {
+        const f = freeMoves(X).find(x => completes(X, x) > 0);
+        if (!f) return n;
+        n += play(X, f, 98).length;
+    }
+}
+const pickR = a => a[Math.floor(Math.random() * a.length)];
+function aiMove(B) {
+    const F = freeMoves(B);
+    const caps = F.filter(m => completes(B, m) > 0);
+    if (caps.length) { const best = Math.max(...caps.map(m => completes(B, m))); return pickR(caps.filter(m => completes(B, m) === best)); }
+    const safe = F.filter(m => gives(B, m) === 0);
+    if (safe.length) return pickR(safe);
+    let min = 1e9, list = [];
+    for (const m of F) { const k = chainAfter(B, m); if (k < min) { min = k; list = [m]; } else if (k === min) list.push(m); }
+    return pickR(list);
+}
+
+const ICON = '<circle cx="5" cy="5" r="1.2"/><circle cx="12" cy="5" r="1.2"/><circle cx="19" cy="5" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><path d="M5 5h7v7H5z"/>';
+
+GA.reg({
+    id: 'dots', name: '圈地大战', desc: '连线围格，围满一格再走一步', icon: ICON, order: 43, group: 'board',
+    players: { min: 2, max: 6, note: '轮流画线，围成一格就占领，并且再走一步' },
+    mount(el, api) {
+        const { esc } = api;
+        const P = api.players;
+        const shade = i => SHADE[i % SHADE.length];
+        let rec = api.store.get('rec', null);
+        if (!rec || typeof rec !== 'object') rec = { w: 0, n: 0 };
+        let size = SIZES.includes(api.store.get('size', 4)) ? api.store.get('size', 4) : 4;
+        let starter = 0;
+        let S = null;      // 当前一局
+        let token = 0;     // 防止旧的 AI 回合在新局里继续
+        let ro = null;
+
+        const short = p => p.kind === 'user' ? '你' : p.name;
+        const initial = p => (p.kind === 'user' ? '你' : [...String(p.name || '?')][0]);
+
+        /* ---------- 开始页 ---------- */
+        function menu() {
+            S = null; token++;
+            P.forEach(p => { api.subP(p.id, ''); api.infoP(p.id, ''); });
+            api.turnP(null);
+            el.innerHTML = `<div class="dt-menu">
+  <div class="dt-prev">${previewSvg()}</div>
+  <div class="dt-mt">圈地大战</div>
+  <div class="dt-ms">轮流画一条线。谁画下一格的第四条边，这一格就归谁，并且再走一步。格子全部占完时，地多者胜。</div>
+  <div class="dt-lab">棋盘</div>
+  <div class="dt-seg">${SIZES.map(n => `<button type="button" data-dt="size" data-n="${n}" class="${n === size ? 'on' : ''}">${n}×${n}</button>`).join('')}</div>
+  <button type="button" class="ga-btn dt-go" data-dt="go">开始</button>
+  <div class="dt-rec">${P.length} 人 · 战绩 ${rec.w} 胜 / ${rec.n} 局</div>
+</div>`;
+            api.sayAs(api.chars[0].id, api.rnd(L.start));
+        }
+        function previewSvg() {
+            const d = [0, 1, 2, 3].map(i => 14 + i * 24);
+            let s = '<svg viewBox="0 0 100 100" aria-hidden="true">';
+            s += '<rect x="14" y="14" width="24" height="24" fill="#111"/><rect x="38" y="38" width="24" height="24" fill="#e0e0e0"/>';
+            s += '<path d="M14 14h48M14 38h48M14 14v24M38 14v48M62 38v24M38 62h24M38 38h24M62 14v24M62 62h24" stroke="#111" stroke-width="2.2" fill="none"/>';
+            for (const y of d) for (const x of d) s += `<circle cx="${x}" cy="${y}" r="2.6" fill="#111"/>`;
+            return s + '</svg>';
+        }
+
+        /* ---------- 对局 ---------- */
+        function start() {
+            token++;
+            const n = size;
+            S = { B: newBoard(n), turn: starter % P.length, score: P.map(() => 0), last: null, over: false, moves: 0 };
+            starter++;
+            const cells = [];
+            for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) cells.push(`<div class="dt-box" data-b="${r}-${c}" style="left:${c / n * 100}%;top:${r / n * 100}%;width:${100 / n}%;height:${100 / n}%"><span></span></div>`);
+            const lines = [];
+            for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) lines.push(`<button type="button" class="dt-l h" data-dt="line" data-m="h-${r}-${c}" aria-label="横线" style="left:${c / n * 100}%;top:${r / n * 100}%;width:${100 / n}%;height:${36 / n}%"><i></i></button>`);
+            for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) lines.push(`<button type="button" class="dt-l v" data-dt="line" data-m="v-${r}-${c}" aria-label="竖线" style="left:${c / n * 100}%;top:${r / n * 100}%;height:${100 / n}%;width:${36 / n}%"><i></i></button>`);
+            const dots = [];
+            for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) dots.push(`<b class="dt-d" style="left:${c / n * 100}%;top:${r / n * 100}%"></b>`);
+            el.innerHTML = `<div class="dt-play">
+  <div class="dt-st"><b data-st></b><span data-left></span></div>
+  <div class="dt-stage" data-stage><div class="dt-board" data-board><div class="dt-in">${cells.join('')}${lines.join('')}${dots.join('')}</div></div></div>
+  <div class="dt-leg" data-leg></div>
+</div>`;
+            fitBoard();
+            if (ro) ro.disconnect();
+            ro = new ResizeObserver(fitBoard); ro.observe(el.querySelector('[data-stage]'));
+            api.hideSay();
+            api.store.set('size', size);
+            refresh();
+            next();
+        }
+        function fitBoard() {
+            const st = el.querySelector('[data-stage]'), bd = el.querySelector('[data-board]');
+            if (!st || !bd) return;
+            const w = st.clientWidth, h = st.clientHeight;
+            const s = Math.max(160, Math.floor(Math.min(w, h || w, 560)));
+            bd.style.width = s + 'px'; bd.style.height = s + 'px';
+        }
+        const cur = () => P[S.turn];
+        function refresh() {
+            if (!S) return;
+            const p = cur(), left = freeMoves(S.B).length;
+            const stx = el.querySelector('[data-st]');
+            if (stx) stx.textContent = S.over ? '本局结束' : p.kind === 'user' ? '轮到你' : `轮到 ${p.name}`;
+            const lf = el.querySelector('[data-left]');
+            if (lf) lf.textContent = `${size}×${size} · 还剩 ${left} 条线`;
+            const lg = el.querySelector('[data-leg]');
+            if (lg) lg.innerHTML = P.map((q, i) => `<span class="dt-lg${!S.over && i === S.turn ? ' on' : ''}"><i style="background:${shade(i)[0]}"></i><em>${esc(short(q))}</em><b>${S.score[i]}</b></span>`).join('');
+            P.forEach((q, i) => { api.infoP(q.id, `${S.score[i]} 格`); api.subP(q.id, ''); });
+            api.turnP(S.over ? null : p.id);
+            el.querySelector('[data-board]')?.classList.toggle('mine', !S.over && p.kind === 'user');
+        }
+        function drawMove(m, pi, got) {
+            const b = el.querySelector(`[data-m="${m.t}-${m.r}-${m.c}"]`);
+            el.querySelectorAll('.dt-l.last').forEach(x => x.classList.remove('last'));
+            if (b) { b.classList.add('on', 'last'); b.disabled = true; }
+            for (const [r, c] of got) {
+                const x = el.querySelector(`[data-b="${r}-${c}"]`); if (!x) continue;
+                const [bg, fg] = shade(pi);
+                x.classList.add('on');
+                x.style.setProperty('--bg', bg); x.style.setProperty('--fg', fg);
+                x.querySelector('span').textContent = initial(P[pi]);
+            }
+        }
+        /* 走一步；返回是否占到了格子 */
+        function doMove(m) {
+            const pi = S.turn;
+            const got = play(S.B, m, pi);
+            S.moves++; S.last = m;
+            S.score[pi] += got.length;
+            drawMove(m, pi, got);
+            if (!freeMoves(S.B).length) { S.over = true; refresh(); finish(); return got.length; }
+            if (!got.length) S.turn = (S.turn + 1) % P.length;
+            refresh();
+            return got.length;
+        }
+        async function next() {
+            if (!S || S.over) return;
+            const p = cur();
+            if (p.kind === 'user') return;
+            const my = token;
+            let streak = 0;
+            while (S && !S.over && cur() === p) {
+                await api.sleep(420 + Math.random() * 320);
+                if (!api.alive() || my !== token || !S || S.over) return;
+                const k = doMove(aiMove(S.B));
+                streak += k;
+            }
+            if (!api.alive() || my !== token || !S) return;
+            if (streak >= 3) api.sayAs(p.id, api.rnd(L.chain));
+            else if (streak > 0 && Math.random() < 0.35) api.sayAs(p.id, api.rnd(L.cap));
+            if (!S.over) next();
+        }
+        async function finish() {
+            const top = Math.max(...S.score);
+            const win = P.filter((p, i) => S.score[i] === top).map(p => p.id);
+            const meWin = win.includes('me');
+            rec.n++; if (meWin && win.length === 1) rec.w++;
+            api.store.set('rec', rec);
+            const order = P.map((p, i) => ({ p, i })).sort((a, b) => S.score[b.i] - S.score[a.i]);
+            const tie = win.length > 1;
+            const title = tie ? (win.length === P.length ? '平局' : `${win.map(id => short(api.player(id))).join('、')} 并列第一`) : meWin ? '你赢了' : `${api.player(win[0]).name} 赢了`;
+            const o = { winners: win, title, sub: `${size}×${size} · 共 ${size * size} 格`, ranking: order.map(x => ({ id: x.p.id, text: `${S.score[x.i]} 格` })), again: start, againText: '再来一局' };
+            if (!api.multi) { o.win = tie ? null : meWin; if (tie) o.winners = []; }
+            api.result(o);
+            // 结局：挑一个角色说一句（只调一次模型）
+            const winChar = api.chars.find(c => win.includes(c.id));
+            const sp = winChar || api.rnd(api.chars);
+            const mine = S.score[P.indexOf(sp)];
+            const board = order.map(x => `${x.p.kind === 'user' ? x.p.name + '（真人）' : x.p.name} ${S.score[x.i]} 格`).join('，');
+            api.thinkAs(sp.id);
+            const t = await api.aiAs(sp.id, `圈地大战刚结束。${winChar ? '你赢了，' : tie ? '打平了，' : '你输了，'}说一句符合你性格的话（得意、不服气或调侃对手都行），20 字以内。`, { ctx: `最终比分：${board}。你占了 ${mine} 格。`, maxTokens: 80, quiet: true });
+            if (!api.alive()) return;
+            api.sayAs(sp.id, t || api.rnd(winChar ? L.win : tie ? L.draw : L.lose));
+        }
+
+        /* ---------- 事件 ---------- */
+        const onClick = e => {
+            const b = e.target.closest('[data-dt]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.dt;
+            if (a === 'size') { size = +b.dataset.n; el.querySelectorAll('[data-dt=size]').forEach(x => x.classList.toggle('on', x === b)); }
+            else if (a === 'go') start();
+            else if (a === 'line') {
+                if (!S || S.over || cur().kind !== 'user') return;
+                const [t, r, c] = b.dataset.m.split('-');
+                const m = { t, r: +r, c: +c };
+                if ((t === 'h' ? S.B.h : S.B.v)[m.r][m.c] >= 0) return;
+                doMove(m);
+                next();
+            }
+        };
+        el.addEventListener('click', onClick);
+        menu();
+        return () => { token++; S = null; if (ro) ro.disconnect(); el.removeEventListener('click', onClick); };
+    },
+});
+GA.dotsAI = { newBoard, play, freeMoves, aiMove, completes, gives, chainAfter };
+})();
+
 /* ===== 50_spy.js ===== */
 // 游戏厅 · 谁是卧底：2 人对决（同词 / 异词判断，三局两胜）；3–8 人经典（描述 → 投票 → 找出卧底）
 (function () {
@@ -6698,6 +6941,222 @@ GA.reg({
         el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.ww-in')) { e.preventDefault(); fire('say'); } });
         menu();
         return () => { pend = null; };
+    },
+});
+})();
+
+/* ===== 53_truth.js ===== */
+// 游戏厅 · 真心话大冒险：转盘转到谁，谁就选真心话或大冒险。2–8 人。
+// 你：自己选、自己作答（打字）；角色：你可以替 TA 选，也可以让 TA 自己选，TA 用自己的口吻回答 / 表演（每轮最多调一次模型）。
+(function () {
+'use strict';
+if (!window.GA) return;
+
+const TRUTH = [
+    '你最近一次哭是因为什么？', '说一件你从没告诉过别人的小事。', '在场的人里，你第一印象最差的是谁？为什么？',
+    '你做过最丢脸的一件事是什么？', '你现在最想见的人是谁？', '你有没有偷偷喜欢过身边的人？',
+    '你最害怕失去的东西是什么？', '如果可以重来一天，你想重来哪一天？', '你说过最大的一个谎是什么？',
+    '你觉得自己最大的缺点是什么？', '在场谁最可能成为你的知己？', '你最近一次心动是什么时候？',
+    '你有什么奇怪的小习惯？', '你最后悔没说出口的一句话是什么？', '你理想中的另一半是什么样子？',
+    '你偷偷羡慕过在场的谁？羡慕什么？', '你最近一次撒谎是对谁？', '你最想删掉的一段记忆是什么？',
+    '如果只能带一个人去荒岛，你带在场的谁？', '你觉得自己哪一点最迷人？', '你做过最冲动的一件事是什么？',
+    '你最近在烦恼什么？', '对你影响最大的一个人是谁？', '说出在场每个人给你的一个印象词。',
+    '你小时候最想成为什么样的人？', '你最不想被别人知道的爱好是什么？', '你吃过最难吃的东西是什么？',
+    '你有没有对在场的人说过违心的话？', '你最近一次失眠在想什么？', '你觉得自己是个容易被看穿的人吗？',
+    '你收到过最难忘的礼物是什么？', '你最想对十年前的自己说什么？', '你曾经为谁做过最傻的事？',
+    '你觉得在场谁最会装？', '你认为爱情里最重要的是什么？', '你上一次真正生气是因为什么？',
+];
+const DARE = [
+    '用最肉麻的语气对 {X} 说一句话。', '学一种动物叫三声。', '用三个词夸一夸 {X}。',
+    '模仿 {X} 平时说话的样子说一句话。', '即兴编一句情诗送给 {X}。', '用撒娇的语气说「我错了」。',
+    '用播音腔念一句你今天说过的话。', '给自己起一个霸气的外号并解释。', '对 {X} 说一句你平时不好意思说的话。',
+    '用一句话向大家推销你自己。', '假装你是天气预报员，播报一下此刻的心情。', '用三句话讲一个恐怖故事。',
+    '模仿一个你认识的人的口头禅。', '说一句土味情话给 {X}。', '假装接到了中大奖的电话，说出你的反应。',
+    '用古风的方式向 {X} 告白一句。', '唱一句你最近单曲循环的歌词。', '夸自己三句，不许谦虚。',
+    '用「喵」结尾说完接下来的三句话。', '向 {X} 认真道个歉，理由随便编。', '用一句话吐槽一下自己。',
+    '假装你是导游，介绍一下这个房间。', '用 {X} 的口吻夸你自己一句。', '说一个你会的冷笑话。',
+];
+const L = {
+    spin: ['转起来！', '看看转到谁。', '心跳加速了。'],
+    react: ['哈哈，这个回答我记住了。', '真的假的？', '好坦诚，给你点个赞。', '可以可以，过关。', '这也太敢说了吧。'],
+    skip: ['怂了怂了。', '这就不敢了？', '记一次，下次可跑不掉。'],
+    tAns: ['这个嘛……好吧，我说实话，确实有过。', '你们非要问的话……我承认。', '这个问题有点难，但我会认真回答：是的。'],
+    dAns: ['好吧好吧，我做——（清清嗓子）完成了！', '看好了，我只做一次。', '这点小事难不倒我。'],
+};
+
+const ICON = '<rect x="3.5" y="4" width="8" height="12" rx="1.5"/><rect x="12.5" y="8" width="8" height="12" rx="1.5"/><path d="M7.5 8.5v3M7.5 13.5h.01M15 12l3 4M18 12l-3 4"/>';
+const IC = {
+    spin: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',
+    end: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+
+GA.reg({
+    id: 'truth', name: '真心话大冒险', desc: '转到谁，谁就选真心话或大冒险', icon: ICON, order: 53, group: 'party',
+    players: { min: 2, max: 8, note: '转盘随机转到谁，谁就选真心话或大冒险' },
+    mount(el, api) {
+        const { esc, svg } = api;
+        const P = api.players;
+        let tally = {};     // id -> { t, d, s }
+        let R = null;       // 当前一轮
+        let round = 0, hist = [], angle = 0, busy = false, token = 0;
+        let usedT = [], usedD = [];
+        const tl = id => (tally[id] = tally[id] || { t: 0, d: 0, s: 0 });
+        const who = p => p.kind === 'user' ? '你' : p.name;
+        const others = p => P.filter(x => x.id !== p.id);
+
+        const draw = (bank, used) => {
+            let pool = bank.filter(q => !used.includes(q));
+            if (!pool.length) { used.length = 0; pool = bank.slice(); }
+            const q = api.rnd(pool); used.push(q); return q;
+        };
+        const fill = (q, p) => q.replace(/\{X\}/g, () => api.rnd(others(p)).name);
+
+        function layout() {
+            const n = P.length;
+            const seats = P.map((p, i) => {
+                const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+                const x = 50 + Math.cos(a) * 39, y = 50 + Math.sin(a) * 39;
+                return `<div class="td-seat" data-p="${esc(p.id)}" style="left:${x}%;top:${y}%">${api.avatarP(p.id)}<b>${esc(who(p))}</b></div>`;
+            }).join('');
+            el.innerHTML = `<div class="td-wrap">
+  <div class="td-top"><b data-rd>真心话大冒险</b><button type="button" class="td-end" data-td="end">结束</button></div>
+  <div class="td-ringbox"><div class="td-ring" data-ring><div class="td-circle"></div>${seats}<div class="td-needle" data-needle><i></i></div><div class="td-hub"></div></div></div>
+  <div class="td-card" data-card></div>
+</div>`;
+        }
+        function setCard(html) { const c = el.querySelector('[data-card]'); if (c) { c.innerHTML = html; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); } }
+        function idle() {
+            R = null; busy = false;
+            api.turnP(null);
+            setCard(`<div class="td-idle"><div class="td-big">${round ? `第 ${round} 轮结束` : '准备好了吗'}</div><div class="td-sub">${P.length} 人 · 转到谁，谁就选真心话或大冒险</div><button type="button" class="ga-btn td-spin" data-td="spin">${svg(IC.spin)}<span>${round ? '下一轮' : '转一下'}</span></button></div>`);
+        }
+        function setRound() { const x = el.querySelector('[data-rd]'); if (x) x.textContent = `第 ${round} 轮`; }
+        function pickTarget() {
+            // 随机，但同一个人不会连续被转到三次
+            let pool = P.slice();
+            if (hist.length >= 2 && hist[hist.length - 1] === hist[hist.length - 2]) pool = pool.filter(p => p.id !== hist[hist.length - 1]);
+            return api.rnd(pool);
+        }
+        async function spin() {
+            if (busy) return;
+            busy = true; round++; setRound();
+            const my = ++token;
+            const t = pickTarget(); hist.push(t.id); if (hist.length > 6) hist.shift();
+            const i = P.indexOf(t), n = P.length;
+            const target = (i / n) * 360;
+            const curMod = ((angle % 360) + 360) % 360;
+            angle += 720 + ((target - curMod + 360) % 360);
+            el.querySelectorAll('.td-seat').forEach(x => x.classList.remove('hit'));
+            const nd = el.querySelector('[data-needle]');
+            if (nd) nd.style.transform = `rotate(${angle}deg)`;
+            setCard(`<div class="td-idle"><div class="td-big">转呀转……</div><div class="td-sub">${esc(api.rnd(L.spin))}</div></div>`);
+            api.turnP(null);
+            await api.sleep(1700);
+            if (!api.alive() || my !== token) return;
+            el.querySelector(`.td-seat[data-p="${CSS.escape(t.id)}"]`)?.classList.add('hit');
+            api.turnP(t.id);
+            R = { p: t, kind: null, q: '' };
+            busy = false;
+            if (t.kind === 'user') {
+                setCard(`<div class="td-ask"><div class="td-big">转到你了</div><div class="td-sub">选一个</div><div class="td-two"><button type="button" class="ga-btn ghost" data-td="pick" data-k="t">真心话</button><button type="button" class="ga-btn" data-td="pick" data-k="d">大冒险</button></div></div>`);
+            } else {
+                setCard(`<div class="td-ask"><div class="td-big">转到 ${esc(t.name)}</div><div class="td-sub">替 TA 选，或者让 TA 自己选</div><div class="td-two"><button type="button" class="ga-btn ghost" data-td="pick" data-k="t">真心话</button><button type="button" class="ga-btn ghost" data-td="pick" data-k="d">大冒险</button></div><button type="button" class="ga-btn td-self" data-td="pick" data-k="self">让 ${esc(t.name)} 自己选</button></div>`);
+            }
+        }
+        const tag = k => `<span class="td-tag">${k === 't' ? '真心话' : '大冒险'}</span>`;
+        async function pick(k) {
+            if (!R || R.kind || busy) return;
+            const p = R.p;
+            if (k === 'self') k = Math.random() < 0.55 ? 't' : 'd';
+            R.kind = k;
+            R.q = fill(k === 't' ? draw(TRUTH, usedT) : draw(DARE, usedD), p);
+            if (p.kind === 'user') {
+                setCard(`<div class="td-q">${tag(k)}<div class="td-qt">${esc(R.q)}</div>
+  <textarea class="td-in" data-ans rows="2" maxlength="200" placeholder="${k === 't' ? '写下你的真心话' : '写下你怎么做的（可不写）'}"></textarea>
+  <div class="td-two"><button type="button" class="ga-btn ghost" data-td="skip">做不到</button><button type="button" class="ga-btn" data-td="done">${k === 't' ? '说完了' : '完成了'}</button></div>
+  <button type="button" class="td-link" data-td="swap">换一题</button></div>`);
+                return;
+            }
+            // 角色作答
+            busy = true;
+            const my = token;
+            setCard(`<div class="td-q">${tag(k)}<div class="td-qt">${esc(R.q)}</div><div class="td-ans wait"><span class="ga-dots"><i></i><i></i><i></i></span></div></div>`);
+            api.thinkAs(p.id);
+            const names = others(p).map(o => o.kind === 'user' ? `${o.name}（真人）` : o.name).join('、');
+            const task = k === 't'
+                ? `你们在玩真心话大冒险，你选了真心话。问题：「${R.q}」\n用你本人的口吻、按你的人设真实回答，可以害羞、嘴硬或坦白，60 字以内。只说回答本身。`
+                : `你们在玩真心话大冒险，你选了大冒险。任务：「${R.q}」\n用你本人的口吻、按你的人设把这个任务做出来（直接说出你要说的话 / 你的表演台词），60 字以内。不要旁白。`;
+            const t = await api.aiAs(p.id, task, { ctx: `在场的人：${names}。现在是第 ${round} 轮。`, maxTokens: 160, quiet: true });
+            if (!api.alive() || my !== token || !R) return;
+            const ans = (t || api.rnd(k === 't' ? L.tAns : L.dAns)).replace(/\s+/g, ' ').trim().slice(0, 160);
+            R.ans = ans; busy = false;
+            tl(p.id)[k]++;
+            api.sayAs(p.id, ans);
+            api.subP(p.id, k === 't' ? '真心话' : '大冒险');
+            setCard(`<div class="td-q">${tag(k)}<div class="td-qt">${esc(R.q)}</div><div class="td-ans"><div class="td-who">${api.avatarP(p.id)}<b>${esc(p.name)}</b></div><p>${esc(ans)}</p></div>
+  <button type="button" class="ga-btn" data-td="spin">${svg(IC.spin)}<span>下一轮</span></button></div>`);
+        }
+        async function userDone(skip) {
+            if (!R || !R.kind || busy) return;
+            const p = R.p, k = R.kind;
+            const ans = (el.querySelector('[data-ans]')?.value || '').trim().slice(0, 200);
+            if (!skip && k === 't' && !ans) { api.toast('写一句真心话再提交'); el.querySelector('[data-ans]')?.focus(); return; }
+            busy = true;
+            const my = token;
+            if (skip) tl(p.id).s++; else tl(p.id)[k]++;
+            api.subP(p.id, skip ? '跳过' : k === 't' ? '真心话' : '大冒险');
+            setCard(`<div class="td-q">${tag(k)}<div class="td-qt">${esc(R.q)}</div>${ans && !skip ? `<div class="td-ans me"><div class="td-who">${api.avatarP('me')}<b>你</b></div><p>${esc(ans)}</p></div>` : `<div class="td-sub td-skip">${skip ? '你选择了跳过' : '你完成了大冒险'}</div>`}
+  <div class="td-react" data-react></div>
+  <button type="button" class="ga-btn" data-td="spin" disabled>${svg(IC.spin)}<span>下一轮</span></button></div>`);
+            // 一个角色来评价（一次模型）
+            const c = api.rnd(api.chars);
+            api.thinkAs(c.id);
+            const task = skip
+                ? `你们在玩真心话大冒险，${p.name} 抽到${k === 't' ? '真心话' : '大冒险'}「${R.q}」，但选择了跳过。用你的口吻起哄或调侃一句，20 字以内。`
+                : k === 't'
+                    ? `你们在玩真心话大冒险，${p.name} 回答了真心话「${R.q}」，回答是：「${ans}」。用你的口吻回应一句（追问、起哄、感动都行），30 字以内。`
+                    : `你们在玩真心话大冒险，${p.name} 完成了大冒险「${R.q}」${ans ? `，TA 说：「${ans}」` : ''}。用你的口吻回应一句，30 字以内。`;
+            const t = await api.aiAs(c.id, task, { maxTokens: 100, quiet: true });
+            if (!api.alive() || my !== token) return;
+            const line = t || api.rnd(skip ? L.skip : L.react);
+            api.sayAs(c.id, line);
+            const rc = el.querySelector('[data-react]');
+            if (rc) rc.innerHTML = `<div class="td-who">${api.avatarP(c.id)}<b>${esc(c.name)}</b></div><p>${esc(line)}</p>`;
+            busy = false;
+            const nb = el.querySelector('[data-td=spin]'); if (nb) nb.disabled = false;
+        }
+        function end() {
+            token++; busy = false;
+            const rank = P.map(p => ({ p, x: tl(p.id) })).sort((a, b) => (b.x.t + b.x.d) - (a.x.t + a.x.d) || a.x.s - b.x.s);
+            const o = {
+                winners: [], title: round ? '今晚就玩到这儿' : '还没开始呢', sub: `一共玩了 ${round} 轮`,
+                ranking: rank.map(r => ({ id: r.p.id, text: `真心话 ${r.x.t} · 大冒险 ${r.x.d}${r.x.s ? ` · 跳过 ${r.x.s}` : ''}` })),
+                again: restart, againText: '再玩一场',
+            };
+            if (!api.multi) o.win = null;
+            api.result(o);
+        }
+        function restart() {
+            tally = {}; round = 0; hist = []; R = null; busy = false; token++;
+            P.forEach(p => api.subP(p.id, ''));
+            layout(); idle();
+            api.sayAs(api.chars[0].id, api.rnd(['来吧，谁先被转到谁倒霉。', '今晚谁都别想逃。', '我准备好说真心话了……才怪。']));
+        }
+
+        const onClick = e => {
+            const b = e.target.closest('[data-td]');
+            if (!b || !el.contains(b) || b.disabled) return;
+            const a = b.dataset.td;
+            if (a === 'spin') spin();
+            else if (a === 'pick') pick(b.dataset.k);
+            else if (a === 'done') userDone(false);
+            else if (a === 'skip') userDone(true);
+            else if (a === 'swap') { if (R && R.kind && !busy) { const k = R.kind; R.kind = null; pick(k); } }
+            else if (a === 'end') end();
+        };
+        el.addEventListener('click', onClick);
+        restart();
+        return () => { token++; el.removeEventListener('click', onClick); };
     },
 });
 })();

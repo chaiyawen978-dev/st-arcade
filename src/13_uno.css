@@ -26,7 +26,7 @@
 #ga_root .ga-g-uno .uu-cd.g .uu-v,#ga_root .ga-g-uno .uu-cd.g .uu-ic{color:var(--ug)!important}
 #ga_root .ga-g-uno .uu-cd.b .uu-v,#ga_root .ga-g-uno .uu-cd.b .uu-ic{color:var(--ub)!important}
 #ga_root .ga-g-uno .uu-ic{width:calc(var(--cw) * .44);height:calc(var(--cw) * .44);stroke-width:3}
-#ga_root .ga-g-uno .uu-q{position:absolute;inset:0;display:grid!important;grid-template-columns:1fr 1fr;transform:none!important}
+#ga_root .ga-g-uno .uu-q{position:absolute;top:0;right:0;bottom:0;left:0;display:grid!important;grid-template-columns:1fr 1fr;transform:none!important}
 #ga_root .ga-g-uno .uu-q b{display:block}
 #ga_root .ga-g-uno .uu-q b.r{background:var(--ur)!important}#ga_root .ga-g-uno .uu-q b.y{background:var(--uy)!important}
 #ga_root .ga-g-uno .uu-q b.g{background:var(--ug)!important}#ga_root .ga-g-uno .uu-q b.b{background:var(--ub)!important}
@@ -44,8 +44,8 @@
 #ga_root .ga-g-uno .uu-mid{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(18px,8%,60px)}
 #ga_root .ga-g-uno .uu-pile{position:relative;width:var(--bw);height:var(--bh);display:block;--cw:var(--bw)}
 #ga_root .ga-g-uno .uu-pile:disabled{opacity:1}
-#ga_root .ga-g-uno .uu-stk{position:absolute;inset:0;display:block}
-#ga_root .ga-g-uno .uu-stk i{position:absolute;inset:0;border-radius:calc(var(--bw) * .14);background:#2a2a2e!important;box-shadow:inset 0 0 0 calc(var(--bw) * .07) #fff,0 0 0 1px rgba(0,0,0,.12)!important}
+#ga_root .ga-g-uno .uu-stk{position:absolute;top:0;right:0;bottom:0;left:0;display:block}
+#ga_root .ga-g-uno .uu-stk i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:calc(var(--bw) * .14);background:#2a2a2e!important;box-shadow:inset 0 0 0 calc(var(--bw) * .07) #fff,0 0 0 1px rgba(0,0,0,.12)!important}
 #ga_root .ga-g-uno .uu-stk i:nth-child(1){transform:translate(4px,4px)}
 #ga_root .ga-g-uno .uu-stk i:nth-child(2){transform:translate(2px,2px)}
 #ga_root .ga-g-uno .uu-stk i:nth-child(3)::after{content:"";position:absolute;left:22%;right:22%;top:30%;bottom:30%;border-radius:50%;background:var(--ur)!important;transform:rotate(-24deg)}

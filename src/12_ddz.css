@@ -19,12 +19,12 @@
 #ga_root .ga-g-ddz .dd-cd.joker i{top:calc(var(--cw) * .38)}
 #ga_root .ga-g-ddz .dd-cd .dd-crown{position:absolute;right:calc(var(--cw) * .1);bottom:calc(var(--cw) * .12);width:calc(var(--cw) * .46);height:auto}
 #ga_root .ga-g-ddz .dd-cd.back{background:#3b4a5c!important;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.1)!important}
-#ga_root .ga-g-ddz .dd-cd.back::after{content:"";position:absolute;inset:3px;border:1px solid rgba(255,255,255,.32);border-radius:4px}
+#ga_root .ga-g-ddz .dd-cd.back::after{content:"";position:absolute;top:3px;right:3px;bottom:3px;left:3px;border:1px solid rgba(255,255,255,.32);border-radius:4px}
 #ga_root .ga-g-ddz .dd-cd.back::before{content:"";position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:1px solid rgba(255,255,255,.4);border-radius:2px}
 #ga_root .ga-g-ddz .dd-cd.sm{width:var(--sw);height:var(--sh);border-radius:5px;--cw:var(--sw)}
 #ga_root .ga-g-ddz .dd-cd.xs{width:var(--xw);height:var(--xh);border-radius:4px;--cw:var(--xw)}
 #ga_root .ga-g-ddz .dd-cd.md{width:var(--mw);height:var(--mh);border-radius:6px;--cw:var(--mw)}
-#ga_root .ga-g-ddz .dd-cd.xs.back::after{inset:2px;border-radius:2px}
+#ga_root .ga-g-ddz .dd-cd.xs.back::after{top:2px;right:2px;bottom:2px;left:2px;border-radius:2px}
 #ga_root .ga-g-ddz .dd-cd.xs.back::before{display:none}
 #ga_root .ga-g-ddz.dd-sm .dd-cd.xs:not(.back) b{top:1px}
 #ga_root .ga-g-ddz.dd-sm .dd-cd.xs:not(.back) i,#ga_root .ga-g-ddz.dd-sm .dd-cd.xs:not(.back) s{display:none}

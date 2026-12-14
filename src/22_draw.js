@@ -165,22 +165,17 @@ const IC = {
     plus: '<path d="M12 5v14M5 12h14"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
 };
-const COLORS = ['#1d1d1f', '#c0574a', '#4f7cac', '#5f9a6e', '#d2a54a'];
+const COLORS = ['#111111', '#c0574a', '#4f7cac', '#5f9a6e', '#d2a54a']; // 画笔颜色（功能色，界面本身只用黑白灰）
 /* 开始页舞台：一个画板、一支笔 */
 const STAGE = `<svg viewBox="0 0 240 150" class="dw-art" aria-hidden="true">
-  <path d="M84 132l-12 16M156 132l12 16M120 132v14" stroke="#c4b391" stroke-width="5" stroke-linecap="round"/>
-  <rect x="50" y="14" width="140" height="118" rx="8" fill="#fff" stroke="#ddd6c9" stroke-width="2"/>
-  <rect x="112" y="6" width="16" height="10" rx="3" fill="#c4b391"/>
-  <g class="dw-doodle" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="160" cy="40" r="11" stroke="#d2a54a" stroke-width="3"/>
-    <path d="M160 22v-5M160 63v-5M178 40h5M137 40h5M173 27l3-3M144 56l3-3M173 53l3 3M144 24l3 3" stroke="#d2a54a" stroke-width="2.4"/>
-    <path d="M74 112V78l26-22 26 22v34z" stroke="#1d1d1f" stroke-width="3"/>
-    <path d="M93 112V92h14v20" stroke="#1d1d1f" stroke-width="3"/>
-    <path d="M136 112c0-14 8-22 8-34" stroke="#5f9a6e" stroke-width="3"/><circle cx="144" cy="72" r="9" stroke="#5f9a6e" stroke-width="3"/>
-    <path d="M62 120h118" stroke="#4f7cac" stroke-width="3"/>
+  <rect x="50" y="14" width="140" height="118" rx="6" fill="#fff" stroke="#e0e0e0" stroke-width="1.5"/>
+  <g class="dw-doodle" fill="none" stroke="#111" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+    <circle cx="160" cy="40" r="10"/>
+    <path d="M74 112V78l26-22 26 22v34z"/><path d="M93 112V92h14v20"/>
+    <path d="M136 112c0-14 8-22 8-34"/><circle cx="144" cy="70" r="8"/>
+    <path d="M62 120h118" stroke="#bdbdbd"/>
   </g>
-  <g class="dw-pen" transform="translate(196 62) rotate(35)"><rect x="-5" y="-30" width="10" height="44" rx="2.5" fill="#d2b06b"/><rect x="-5" y="-30" width="10" height="7" rx="2" fill="#c0574a"/><path d="M-5 14l5 10 5-10z" fill="#f1dfb6"/><path d="M-1.6 21l1.6 3 1.6-3z" fill="#1d1d1f"/></g>
-  <g><circle cx="22" cy="54" r="7" fill="#c0574a"/><circle cx="22" cy="76" r="7" fill="#4f7cac"/><circle cx="22" cy="98" r="7" fill="#5f9a6e"/></g>
+  <g transform="translate(200 64) rotate(35)"><rect x="-4" y="-30" width="8" height="42" rx="2" fill="#fff" stroke="#111" stroke-width="1.6"/><path d="M-4 12l4 9 4-9z" fill="#111"/></g>
 </svg>`;
 
 GA.reg({

@@ -1,130 +1,117 @@
-/* 你画我猜 */
-#ga_root .ga-g-draw{padding-bottom:0}
+/* 你画我猜 · v1.3 简约白：白纸画板、1px 细线、黑色唯一点缀。不用 flex gap / inset / 渐变 / 大阴影 */
+#ga_root .ga-g-draw{gap:0;padding:12px 14px 0;background:var(--ga-page)!important}
 #ga_root .ga-g-draw [hidden]{display:none!important}
 #ga_root .ga-g-draw svg{width:18px;height:18px}
 #ga_root .ga-g-draw.dw-fit{height:100%;min-height:340px}
 
-/* ---- 开始页 ---- */
-#ga_root .ga-g-draw .dw-menu,#ga_root .ga-g-draw .dw-pick{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;width:100%;max-width:560px;margin:0 auto;padding-bottom:16px}
-#ga_root .ga-g-draw .dw-stage{position:relative;flex:1 1 170px;min-height:118px;max-height:360px;border-radius:24px;background:var(--ga-tint)!important;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:12px 10px 4px}
-#ga_root .ga-g-draw .dw-art{width:100%!important;height:100%!important;max-height:300px;stroke:none!important}
-#ga_root .ga-g-draw .dw-doodle path,#ga_root .ga-g-draw .dw-doodle circle{stroke-dasharray:300;stroke-dashoffset:300;animation:dwInk 2.4s ease-out forwards}
-#ga_root .ga-g-draw .dw-doodle path:nth-child(3){animation-delay:.5s}#ga_root .ga-g-draw .dw-doodle path:nth-child(4){animation-delay:.9s}
-#ga_root .ga-g-draw .dw-doodle path:nth-child(5),#ga_root .ga-g-draw .dw-doodle circle:nth-child(6){animation-delay:1.2s}
+/* ---- 开始页 / 选词 ---- */
+#ga_root .ga-g-draw .dw-menu,#ga_root .ga-g-draw .dw-pick{flex:1;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;padding-bottom:16px}
+#ga_root .ga-g-draw .dw-stage{flex:1 1 150px;min-height:110px;max-height:300px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px}
+#ga_root .ga-g-draw .dw-art{width:100%!important;height:100%!important;max-height:260px;stroke:none!important}
+#ga_root .ga-g-draw .dw-doodle path,#ga_root .ga-g-draw .dw-doodle circle{stroke-dasharray:300;stroke-dashoffset:300;animation:dwInk 2.2s ease-out forwards}
 @keyframes dwInk{to{stroke-dashoffset:0}}
-#ga_root .ga-g-draw .dw-pen{animation:dwPen 2.6s ease-in-out infinite}
-@keyframes dwPen{50%{transform:translate(190px,70px) rotate(28deg)}}
-#ga_root .ga-g-draw .dw-mcs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#ga_root .ga-g-draw .dw-mc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:100px;padding:13px 13px 14px;border-radius:18px;text-align:left;background:#fff!important;color:var(--ga-tx)!important;
- box-shadow:inset 0 0 0 1px #e6e5df,inset 0 -4px 0 #e6e5df!important;transition:transform .06s}
-#ga_root .ga-g-draw .dw-mc i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--ga-tint)!important;color:#5b5142!important;margin-bottom:8px}
-#ga_root .ga-g-draw .dw-mc b{font-size:15.5px;font-weight:700;white-space:nowrap}
-#ga_root .ga-g-draw .dw-mc>span{font-size:12px;color:var(--ga-sub)!important;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-draw .dw-mc.dark{background:#1d1d1f!important;color:#fff!important;box-shadow:inset 0 -4px 0 #000!important}
-#ga_root .ga-g-draw .dw-mc.dark i{background:rgba(255,255,255,.13)!important;color:#fff!important}
-#ga_root .ga-g-draw .dw-mc.dark>span{color:rgba(255,255,255,.6)!important}
-#ga_root .ga-g-draw .dw-mc:active{transform:translateY(2px)}
-#ga_root .ga-g-draw .dw-rule{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:var(--ga-sub)!important;flex-wrap:wrap;text-align:center}
-#ga_root .ga-g-draw .dw-rule button{height:26px;padding:0 11px;border-radius:999px;border:1px solid #e2e1dc!important;background:#fff!important;font-size:12px;color:var(--ga-tx)!important}
-#ga_root .ga-g-draw .dw-rule button.on{background:#1d1d1f!important;color:#fff!important;border-color:#1d1d1f!important}
-#ga_root .ga-g-draw .dw-rules{flex:none;display:flex;flex-direction:column;gap:6px;background:#fff!important;border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.6;color:#55555a!important;border:1px solid #ebeae5!important}
-#ga_root .ga-g-draw .dw-rules b{color:var(--ga-tx)!important;font-weight:600}
-
-/* 选词 */
-#ga_root .ga-g-draw .dw-ph{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
-#ga_root .ga-g-draw .dw-ph b{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-draw .dw-back{flex:none;display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 10px 0 6px;border-radius:999px;background:#fff!important;border:1px solid #e2e1dc!important;font-size:12.5px;color:#55555a!important}
-#ga_root .ga-g-draw .dw-back svg{width:15px;height:15px}
-#ga_root .ga-g-draw .dw-words{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:6px 2px}
-#ga_root .ga-g-draw .dw-words button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;max-height:190px;padding:8px 4px;border-radius:16px;background:#fff!important;transform:rotate(var(--r));
- box-shadow:inset 0 0 0 1px #e6e5df,inset 0 -4px 0 #e6e5df,0 6px 14px rgba(0,0,0,.05)!important;transition:transform .12s}
-#ga_root .ga-g-draw .dw-words button:active{transform:rotate(0) translateY(2px) scale(.97)}
-#ga_root .ga-g-draw .dw-words small{font-size:11px;line-height:20px;padding:0 8px;border-radius:999px;background:var(--ga-tint)!important;color:#5b5142!important}
-#ga_root .ga-g-draw .dw-words b{font-size:21px;font-weight:700;letter-spacing:.04em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-draw .dw-words em{font-style:normal;font-size:11px;color:var(--ga-sub)!important}
-#ga_root .ga-g-draw .dw-shuf{flex:none;display:flex;align-items:center;justify-content:center;gap:6px}
+#ga_root .ga-g-draw .dw-mcs{display:flex;margin-top:12px}
+#ga_root .ga-g-draw .dw-mc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;color:var(--ga-tx)!important}
+#ga_root .ga-g-draw .dw-mc+.dw-mc{margin-left:10px}
+#ga_root .ga-g-draw .dw-mc.dark{background:#111!important;border-color:#111!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-mc:active{opacity:.85}
+#ga_root .ga-g-draw .dw-mc i{display:block;margin-bottom:14px}
+#ga_root .ga-g-draw .dw-mc i svg{width:20px;height:20px}
+#ga_root .ga-g-draw .dw-mc b{font-size:15px;font-weight:600}
+#ga_root .ga-g-draw .dw-mc span{font-size:11.5px;opacity:.6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-g-draw .dw-rule{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 2px 0;border-top:1px solid var(--ga-line)!important;font-size:12px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-rule button{height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:12px;color:#555!important;flex:none;margin-left:10px}
+#ga_root .ga-g-draw .dw-rule button.on{border-color:#111!important;color:#111!important}
+#ga_root .ga-g-draw .dw-rules{margin-top:10px;padding:12px 14px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;font-size:12.5px;line-height:1.65;color:#444!important}
+#ga_root .ga-g-draw .dw-rules p+p{margin-top:6px}
+#ga_root .ga-g-draw .dw-ph{display:flex;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--ga-line)!important}
+#ga_root .ga-g-draw .dw-ph b{font-size:15px;font-weight:600;margin-left:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-draw .dw-back{display:flex;align-items:center;height:28px;padding:0 10px 0 6px;border-radius:8px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:12px;color:#555!important;flex:none}
+#ga_root .ga-g-draw .dw-back svg{width:14px;height:14px;margin-right:2px}
+#ga_root .ga-g-draw .dw-words{flex:1;display:flex;flex-direction:column;justify-content:center;padding:14px 0}
+#ga_root .ga-g-draw .dw-words button{display:flex;align-items:center;padding:16px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;text-align:left}
+#ga_root .ga-g-draw .dw-words button+button{margin-top:10px}
+#ga_root .ga-g-draw .dw-words button:active{border-color:#111!important}
+#ga_root .ga-g-draw .dw-words small{font-size:11px;color:var(--ga-sub)!important;width:44px;flex:none}
+#ga_root .ga-g-draw .dw-words b{flex:1;font-size:19px;font-weight:700;letter-spacing:.06em}
+#ga_root .ga-g-draw .dw-words em{font-style:normal;font-size:11.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-shuf{flex:none}
+#ga_root .ga-g-draw .dw-shuf svg{width:16px;height:16px;margin-right:6px}
 
 /* ---- 画板 ---- */
-#ga_root .ga-g-draw .dw-play{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:760px;margin:0 auto}
-#ga_root .ga-g-draw .dw-top{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
-#ga_root .ga-g-draw .dw-secret{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border-radius:999px;background:#fff!important;border:1px solid #e6e5df!important;font-size:12.5px;color:var(--ga-sub)!important;min-width:0;white-space:nowrap}
-#ga_root .ga-g-draw .dw-secret svg{width:16px;height:16px}
-#ga_root .ga-g-draw .dw-secret b{font-size:16px;font-weight:700;color:var(--ga-tx)!important;margin-left:2px;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-draw .dw-play{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:760px;margin:0 auto}
+#ga_root .ga-g-draw .dw-top{flex:none;display:flex;align-items:center;padding-bottom:10px}
+#ga_root .ga-g-draw .dw-secret{display:flex;align-items:center;font-size:12.5px;color:#555!important}
+#ga_root .ga-g-draw .dw-secret svg{width:16px;height:16px;margin-right:5px;color:#8a8a8a}
+#ga_root .ga-g-draw .dw-secret b{font-size:16px;font-weight:700;color:#111!important;margin-left:6px;letter-spacing:.04em}
 #ga_root .ga-g-draw .dw-gap{flex:1}
-#ga_root .ga-g-draw .dw-tip{flex:none;font-size:12px;color:var(--ga-sub)!important;white-space:nowrap}
-#ga_root .ga-g-draw .dw-board{position:relative;flex:1 1 auto;min-height:190px;background:#fff!important;border-radius:20px;overflow:hidden;border:1px solid #e6e5df!important;box-shadow:0 8px 22px rgba(0,0,0,.05)!important}
-#ga_root .ga-g-draw .dw-board canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#ga_root .ga-g-draw .dw-tip{font-size:12px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-board{position:relative;flex:1 1 auto;min-height:190px;background:#fff!important;border-radius:10px;overflow:hidden;border:1px solid var(--ga-line)!important}
+#ga_root .ga-g-draw .dw-board canvas{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #ga_root .ga-g-draw .dw-board.locked canvas{cursor:default}
-#ga_root .ga-g-draw .dw-tools{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:1px;padding:4px;border-radius:999px;background:#fff!important;
- box-shadow:0 3px 12px rgba(0,0,0,.12),inset 0 0 0 1px #ecebe6!important;transition:opacity .15s;max-width:calc(100% - 12px)}
-#ga_root .ga-g-draw .dw-tools.dim{opacity:.25;pointer-events:none}
-#ga_root .ga-g-draw .dw-tb{flex:none;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;color:#3a3a3c!important}
-#ga_root .ga-g-draw .dw-tb svg{width:17px;height:17px}
-#ga_root .ga-g-draw .dw-tb.on{background:#1d1d1f!important;color:#fff!important}
-#ga_root .ga-g-draw .dw-tb:active:not(.on){background:#f0efea!important}
-#ga_root .ga-g-draw .dw-col{flex:none;width:19px;height:19px;margin:0 2px;border-radius:50%;background:var(--c)!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)!important;transition:transform .12s}
-#ga_root .ga-g-draw .dw-col.on{transform:scale(1.12);box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--c)!important}
-#ga_root .ga-g-draw .dw-sep{flex:none;width:1px;height:18px;margin:0 3px;background:#e6e5df!important}
-#ga_root .ga-g-draw .dw-chips{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}
-#ga_root .ga-g-draw .dw-chips.static{position:static;flex:none;padding:0 2px}
-#ga_root .ga-g-draw .dw-chips:empty{display:none}
-#ga_root .ga-g-draw .dw-chip{display:inline-flex;align-items:center;height:25px;padding:0 10px;border-radius:999px;background:var(--ga-tint)!important;font-size:12.5px;font-weight:600;color:#5b5142!important;animation:dwPop .25s ease-out}
-#ga_root .ga-g-draw .dw-chip.x{background:#f0efea!important;color:#9a9a9f!important;font-weight:500;text-decoration:line-through}
-@keyframes dwPop{from{transform:scale(.6);opacity:0}}
-#ga_root .ga-g-draw .dw-guess{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;min-width:120px;max-width:calc(100% - 24px);padding:10px 22px 12px;border-radius:18px;background:#1d1d1f!important;color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.18)!important;text-align:center}
-#ga_root .ga-g-draw .dw-guess.pop{animation:dwGuess .35s cubic-bezier(.3,1.5,.6,1)}
-@keyframes dwGuess{from{transform:translateX(-50%) scale(.6);opacity:0}}
-#ga_root .ga-g-draw .dw-guess small{font-size:11.5px;color:rgba(255,255,255,.6)!important}
-#ga_root .ga-g-draw .dw-guess b{font-size:24px;font-weight:700;letter-spacing:.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ga_root .ga-g-draw .dw-guess .ga-dots i{background:rgba(255,255,255,.7)!important}
-
-/* 底部操作 */
-#ga_root .ga-g-draw .dw-bar{flex:none;background:#fff!important;margin:0 -14px;padding:10px 14px 12px;border:1px solid var(--ga-line)!important;border-bottom:0!important;border-radius:18px 18px 0 0;display:flex;flex-direction:column;gap:8px}
-#ga_root .ga-g-draw .dw-bar:empty{display:none}
-#ga_root .ga-g-draw .dw-done{flex:none;height:48px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
-#ga_root .ga-g-draw .dw-dots{display:flex;align-items:center;gap:5px;min-width:0}
-#ga_root .ga-g-draw .dw-dots i{flex:none;width:8px;height:8px;border-radius:50%;background:#e2e1dc!important}
-#ga_root .ga-g-draw .dw-dots i.used{background:#1d1d1f!important}
-#ga_root .ga-g-draw .dw-dots span{flex:1;min-width:0;margin-left:4px;font-size:12.5px;color:#55555a!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ga_root .ga-g-draw .dw-in{display:flex;gap:8px}
-#ga_root .ga-g-draw .dw-in input{flex:1;min-width:0;height:44px;border-radius:14px;border:1px solid #e5e4df!important;background:#f7f6f2!important;padding:0 14px;font-size:15px;color:var(--ga-tx)!important}
-#ga_root .ga-g-draw .dw-in input:focus{border-color:#bdbdc2!important;background:#fff!important}
-#ga_root .ga-g-draw .dw-in .ga-btn{flex:none;width:64px;padding:0}
-#ga_root .ga-g-draw .dw-link{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;font-size:12.5px;color:var(--ga-sub)!important}
-#ga_root .ga-g-draw .dw-link svg{width:15px;height:15px}
-#ga_root .ga-g-draw .dw-judge{display:flex;gap:10px}
-#ga_root .ga-g-draw .dw-judge .ga-btn{flex:1;height:50px;font-size:15px}
-#ga_root .ga-g-draw .dw-wait{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;font-size:13px;color:var(--ga-sub)!important}
-#ga_root .ga-g-draw .dw-acts{display:flex;gap:8px}
-#ga_root .ga-g-draw .dw-act{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:38px;border-radius:12px;border:1px solid #e5e4df!important;background:#fff!important;font-size:13.5px;font-weight:600;color:var(--ga-tx)!important;white-space:nowrap}
-#ga_root .ga-g-draw .dw-act svg{width:16px;height:16px}
-#ga_root .ga-g-draw .dw-act.ghost{color:#6e6e73!important;font-weight:500}
+#ga_root .ga-g-draw .dw-chips{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;pointer-events:none;z-index:2}
+#ga_root .ga-g-draw .dw-chip{display:inline-block;height:24px;line-height:22px;padding:0 8px;border-radius:6px;font-size:12px;background:#fff!important;border:1px solid #111!important;color:#111!important;margin:0 5px 5px 0}
+#ga_root .ga-g-draw .dw-chip.x{border-color:var(--ga-line)!important;color:#999!important;text-decoration:line-through}
+#ga_root .ga-g-draw .dw-chips.static,#ga_root .ga-g-draw [data-wrong]{position:static;display:flex;flex-wrap:wrap;flex:none;padding-top:6px}
+#ga_root .ga-g-draw .dw-tools{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:5px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;z-index:2;transition:opacity .2s}
+#ga_root .ga-g-draw .dw-tools.dim{opacity:.25}
+#ga_root .ga-g-draw .dw-tb{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#555!important;margin:0 1px}
+#ga_root .ga-g-draw .dw-tb.on{background:#111!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-sep{width:1px;height:20px;background:var(--ga-line)!important;margin:0 5px}
+#ga_root .ga-g-draw .dw-col{width:22px;height:22px;border-radius:50%;background:var(--c)!important;margin:0 4px;box-shadow:0 0 0 2px #fff,0 0 0 3px transparent!important}
+#ga_root .ga-g-draw .dw-col.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #111!important}
+#ga_root .ga-g-draw .dw-guess{position:absolute;left:50%;bottom:12px;width:220px;margin-left:-110px;max-width:90%;display:flex;flex-direction:column;align-items:center;padding:12px 14px;border-radius:10px;background:#fff!important;border:1px solid #111!important;z-index:3;text-align:center}
+#ga_root .ga-g-draw .dw-guess.pop{animation:dwPop .2s ease-out}
+@keyframes dwPop{from{opacity:0;transform:translateY(6px)}}
+#ga_root .ga-g-draw .dw-guess small{font-size:11.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-guess b{font-size:22px;font-weight:700;letter-spacing:.06em;margin-top:2px}
+#ga_root .ga-g-draw .dw-guess span{font-size:12.5px;color:#555!important;margin-top:4px}
+#ga_root .ga-g-draw .dw-bar{flex:none;padding:10px 0 12px}
+#ga_root .ga-g-draw .dw-bar:empty{padding:0 0 12px}
+#ga_root .ga-g-draw .dw-done{width:100%}
+#ga_root .ga-g-draw .dw-dots{display:flex;align-items:center;font-size:12px;color:var(--ga-sub)!important;margin-bottom:8px}
+#ga_root .ga-g-draw .dw-dots i{width:7px;height:7px;border-radius:50%;border:1px solid #111;margin-right:4px;flex:none}
+#ga_root .ga-g-draw .dw-dots i.used{background:#111!important}
+#ga_root .ga-g-draw .dw-dots span{margin-left:4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-draw .dw-link{display:flex;align-items:center;font-size:12px;color:#555!important;flex:none;margin-left:8px}
+#ga_root .ga-g-draw .dw-link svg{width:14px;height:14px;margin-right:3px}
+#ga_root .ga-g-draw .dw-in{display:flex}
+#ga_root .ga-g-draw .dw-in input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--ga-line)!important;background:#fff!important;padding:0 12px;font-size:14.5px;color:var(--ga-tx)!important}
+#ga_root .ga-g-draw .dw-in input:focus{border-color:#111!important}
+#ga_root .ga-g-draw .dw-in .ga-btn{flex:none;margin-left:8px;padding:0 18px}
+#ga_root .ga-g-draw .dw-judge{display:flex}
+#ga_root .ga-g-draw .dw-judge .ga-btn+.ga-btn{margin-left:10px}
+#ga_root .ga-g-draw .dw-wait{display:flex;align-items:center;justify-content:center;height:44px;font-size:13px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-wait .ga-dots{margin-right:8px}
 
 /* ---- TA 出题你猜 ---- */
-#ga_root .ga-g-draw .dw-wordcard{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 12px 10px;border-radius:20px;background:var(--ga-tint)!important}
-#ga_root .ga-g-draw .dw-blank{display:flex;gap:7px}
-#ga_root .ga-g-draw .dw-blank i{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#fff!important;border:1.5px dashed #cdc4b2!important;font-style:normal;font-size:22px;font-weight:700;color:var(--ga-tx)!important}
-#ga_root .ga-g-draw .dw-blank i.on{border:1.5px solid #1d1d1f!important;animation:dwPop .3s ease-out}
-#ga_root .ga-g-draw .dw-wordcard>span{font-size:12.5px;color:#6b5f4c!important}
-#ga_root .ga-g-draw .dw-wordcard em{position:absolute;right:10px;top:10px;font-style:normal;font-size:12px;font-weight:700;line-height:24px;padding:0 9px;border-radius:999px;background:#fff!important;color:#b8862b!important}
-#ga_root .ga-g-draw .dw-wordcard em:empty{display:none}
-#ga_root .ga-g-draw .dw-clues{position:relative;flex:1 1 auto;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 0}
-#ga_root .ga-g-draw .dw-loading{margin:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ga-sub)!important}
-#ga_root .ga-g-draw .dw-clue{flex:none;display:flex;align-items:center;gap:11px;min-height:50px;padding:9px 12px;border-radius:15px;background:#fff!important;border:1px solid #e6e5df!important}
-#ga_root .ga-g-draw .dw-clue>span{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ga-tint)!important;font-size:12.5px;font-weight:700;color:#5b5142!important}
-#ga_root .ga-g-draw .dw-clue p{flex:1;min-width:0;font-size:14px;line-height:1.5;word-break:break-word}
-#ga_root .ga-g-draw .dw-clue.back{background:#efede7!important;border:1.5px dashed #dcd7cc!important}
-#ga_root .ga-g-draw .dw-clue.back>span{background:#e4e1d9!important;color:#a8a39a!important}
-#ga_root .ga-g-draw .dw-clue.back p::after{content:"· · ·";color:#b9b4aa!important;letter-spacing:2px}
-#ga_root .ga-g-draw .dw-clue.cur{border:1.5px solid #1d1d1f!important}
-#ga_root .ga-g-draw .dw-clue.cur>span{background:#1d1d1f!important;color:#fff!important}
-#ga_root .ga-g-draw .dw-clue.flip{animation:dwFlip .4s ease-out}
-@keyframes dwFlip{0%{transform:rotateX(80deg);opacity:.3}100%{transform:none}}
+#ga_root .ga-g-draw .dw-wordcard{flex:none;display:flex;flex-direction:column;align-items:center;padding:16px 14px 14px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;text-align:center}
+#ga_root .ga-g-draw .dw-blank{display:flex;justify-content:center}
+#ga_root .ga-g-draw .dw-blank i{width:38px;height:38px;margin:0 3px;border-bottom:2px solid #111;font-style:normal;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-draw .dw-blank i.on{animation:dwPop .25s ease-out}
+#ga_root .ga-g-draw .dw-wordcard span{font-size:12.5px;color:var(--ga-sub)!important;margin-top:10px}
+#ga_root .ga-g-draw .dw-wordcard em{font-style:normal;font-size:12px;font-weight:600;margin-top:2px}
+#ga_root .ga-g-draw .dw-clues{position:relative;flex:1 1 auto;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;padding:10px 0 2px}
+#ga_root .ga-g-draw .dw-loading{display:flex;align-items:center;justify-content:center;padding:20px;font-size:13px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw .dw-loading .ga-dots{margin-right:8px}
+#ga_root .ga-g-draw .dw-clue{flex:none;display:flex;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#fff!important;border:1px solid var(--ga-line)!important;margin-bottom:8px}
+#ga_root .ga-g-draw .dw-clue span{width:20px;height:20px;border-radius:5px;border:1px solid #111;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-right:10px;margin-top:1px}
+#ga_root .ga-g-draw .dw-clue p{font-size:14px;line-height:1.55;min-width:0;word-break:break-word}
+#ga_root .ga-g-draw .dw-clue.back{background:transparent!important;border-style:dashed!important;border-color:#d6d6d6!important}
+#ga_root .ga-g-draw .dw-clue.back span{border-color:#ccc;color:#bbb!important}
+#ga_root .ga-g-draw .dw-clue.flip{animation:dwPop .25s ease-out}
+#ga_root .ga-g-draw .dw-clue.cur{border-color:#111!important}
+#ga_root .ga-g-draw .dw-clue.cur span{background:#111!important;color:#fff!important}
+#ga_root .ga-g-draw .dw-acts{display:flex;margin-top:8px}
+#ga_root .ga-g-draw .dw-act{flex:1;display:flex;align-items:center;justify-content:center;height:36px;border-radius:8px;border:1px solid var(--ga-line)!important;background:#fff!important;font-size:12.5px;color:#333!important}
+#ga_root .ga-g-draw .dw-act+.dw-act{margin-left:8px}
+#ga_root .ga-g-draw .dw-act svg{width:14px;height:14px;margin-right:5px}
+#ga_root .ga-g-draw .dw-act.ghost{color:#888!important}
 
-/* 结算卡 */
-#ga_root .ga-g-draw.dw-rs{display:flex;align-items:center;justify-content:center;gap:16px;background:#f7f6f2!important;border-radius:14px;padding:12px 14px;margin-top:4px}
-#ga_root .ga-g-draw.dw-rs img{width:96px;height:96px;border-radius:14px;border:1px solid #e6e5df!important;background:#fff!important;flex:none}
-#ga_root .ga-g-draw.dw-rs small{display:block;font-size:12px;color:var(--ga-sub)!important}
-#ga_root .ga-g-draw.dw-rs b{display:block;font-size:24px;font-weight:700;letter-spacing:.04em}
-#ga_root .ga-g-draw .dw-rs-w{display:flex;gap:7px}
-#ga_root .ga-g-draw .dw-rs-w i{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:#1d1d1f!important;color:#fff!important;font-style:normal;font-size:22px;font-weight:700}
+/* ---- 结算卡里的画 / 答案 ---- */
+#ga_root .ga-g-draw.dw-rs{display:flex;align-items:center;justify-content:center;padding:4px 0}
+#ga_root .ga-g-draw.dw-rs img{width:96px;height:96px;border-radius:8px;border:1px solid var(--ga-line);margin-right:14px}
+#ga_root .ga-g-draw.dw-rs small{display:block;font-size:11.5px;color:var(--ga-sub)!important}
+#ga_root .ga-g-draw.dw-rs b{display:block;font-size:22px;font-weight:700;letter-spacing:.06em}
+#ga_root .ga-g-draw .dw-rs-w{display:flex}
+#ga_root .ga-g-draw .dw-rs-w i{width:38px;height:38px;margin:0 3px;border-bottom:2px solid #111;font-style:normal;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
