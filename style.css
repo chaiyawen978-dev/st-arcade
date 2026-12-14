@@ -613,7 +613,8 @@
 #ga_root .ga-g-mahjong .mj-oh{display:flex;align-items:center;font-size:12px}
 #ga_root .ga-g-mahjong .mj-on{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #ga_root .ga-g-mahjong .mj-oh em{font-style:normal;color:var(--ga-sub)!important;margin-left:auto;display:flex;align-items:center;flex:none;padding-left:6px}
-#ga_root .ga-g-mahjong .mj-backs{display:flex;margin-right:4px}
+#ga_root .ga-g-mahjong .mj-backs{display:none}
+#ga_root.full .ga-g-mahjong .mj-backs{display:flex;margin-right:4px}
 #ga_root .ga-g-mahjong .mj-backs i{width:4px;height:12px;background:#cfcfcf!important;border-radius:1px;margin-right:1px}
 #ga_root .ga-g-mahjong .mj-melds{display:flex;flex-wrap:wrap;min-height:0}
 #ga_root .ga-g-mahjong .mj-opp .mj-melds .mj-t{width:18px;height:25px;border-bottom-width:2px!important}
