@@ -85,3 +85,25 @@
 #ga_root .ga-g-ddz .dd-hand .dd-cd.nw{background:#fbf6e8!important}
 #ga_root .ga-g-ddz .dd-hand .dd-cd.deal{animation:ddDeal .32s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes ddDeal{from{transform:translateY(-90px) rotate(0) scale(.6);opacity:0}}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-ddz{background:#fff!important}
+#ga_root .ga-g-ddz .dd-table{background:#fff!important;border:1px solid #e8e8e8;border-radius:10px}
+#ga_root .ga-g-ddz .dd-cd{border:1px solid #dcdcdc}
+#ga_root .ga-g-ddz .dd-cd.back{background:#2f2f2f!important;border-color:#2f2f2f}
+#ga_root .ga-g-ddz .dd-top{position:absolute;left:8px;top:42px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;min-height:0;padding:0;width:72px}
+#ga_root .ga-g-ddz .dd-seat{display:flex;align-items:center;max-width:100%}
+#ga_root .ga-g-ddz .dd-seat i{flex:none;width:28px;height:28px;border-radius:50%;background:#f4f4f4!important;border:1px solid #e8e8e8;font-style:normal;font-size:13px;font-weight:600;color:#111!important;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-ddz .dd-seat b{min-width:0;margin-left:6px;font-size:12px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-ddz .dd-oback{display:block;position:relative;counter-reset:ddn;width:calc(var(--xw) + 4px);height:var(--xh);padding:0;margin:6px 0 0 4px}
+#ga_root .ga-g-ddz .dd-oback .dd-cd{position:absolute;left:0;top:0;transform:none!important;counter-increment:ddn}
+#ga_root .ga-g-ddz .dd-oback .dd-cd+.dd-cd{margin-left:0}
+#ga_root .ga-g-ddz .dd-oback .dd-cd:last-child{left:4px}
+#ga_root .ga-g-ddz .dd-oback::after{content:counter(ddn);position:absolute;left:100%;top:50%;margin:-9px 0 0 8px;font-size:15px;font-weight:700;line-height:18px;color:#111}
+#ga_root .ga-g-ddz .dd-corner{position:static;flex:none;flex-direction:row;align-items:center;justify-content:center;padding:0 60px;min-height:30px}
+#ga_root .ga-g-ddz .dd-corner>*+*{margin-top:0;margin-left:8px}
+#ga_root .ga-g-ddz .dd-mul{border:1px solid #e8e8e8;border-radius:6px}
+#ga_root .ga-g-ddz .dd-rule{left:auto;right:8px;border-radius:6px}
+#ga_root .ga-g-ddz .dd-zone.t{padding-left:64px}
+#ga_root .ga-g-ddz .dd-say{border:1px solid #e8e8e8;color:#111!important}
+#ga_root .ga-g-ddz .dd-hand .dd-cd.nw{background:#f6f6f6!important}

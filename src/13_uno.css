@@ -102,3 +102,16 @@
 #ga_root .ga-g-uno .uu-hand .uu-cd.deal{animation:uuDeal .34s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes uuDeal{from{transform:translateY(-120px) rotate(0) scale(.6);opacity:0}}
 #ga_root .ga-g-uno .uu-ring{display:none!important}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-uno{--ur:#c45a4e;--uy:#d4a63e;--ug:#4f8f68;--ub:#4b73a3;background:#fff!important}
+#ga_root .ga-g-uno .uu-table{background:#fff!important;border:1px solid #e8e8e8}
+#ga_root .ga-g-uno .uu-top{flex-direction:column;align-items:center;padding-top:4px}
+#ga_root .ga-g-uno .uu-seat{display:flex;align-items:center;max-width:70%;margin-bottom:6px}
+#ga_root .ga-g-uno .uu-seat i{flex:none;width:26px;height:26px;border-radius:50%;background:#f4f4f4!important;border:1px solid #e8e8e8;font-style:normal;font-size:12px;font-weight:600;color:#111!important;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-uno .uu-seat b{min-width:0;margin-left:6px;font-size:12.5px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-uno .uu-oback{position:relative;padding:0 48px}
+#ga_root .ga-g-uno .uu-oback::after{content:attr(data-n);position:absolute;right:0;top:50%;margin-top:-9px;width:44px;text-align:left;font-size:12px;font-weight:600;line-height:18px;color:#555}
+#ga_root .ga-g-uno .uu-cd{box-shadow:none!important}
+#ga_root .ga-g-uno .uu-cd.back{background:#2f2f2f!important}
+#ga_root .ga-g-uno .uu-mid>*+*{margin-left:22px}

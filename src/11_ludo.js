@@ -92,6 +92,7 @@ GA.reg({
         /* ---------- 底板 ---------- */
         let base = '<rect x="0" y="0" width="80" height="80" rx="5" class="fj-bg"/>';
         base += '<rect x="11" y="11" width="58" height="58" rx="4" class="fj-in"/>';
+        base += '<rect x="12.5" y="12.5" width="25" height="25" rx="3" class="fj-yd y"/><rect x="42.5" y="12.5" width="25" height="25" rx="3" class="fj-yd t"/><rect x="12.5" y="42.5" width="25" height="25" rx="3" class="fj-yd u"/><rect x="42.5" y="42.5" width="25" height="25" rx="3" class="fj-yd b"/>';
         CELLS.forEach(([r, c], i) => {
             const x = c * 10, y = r * 10, tr = TRUTH.includes(i);
             const st = i === START.u ? ' su' : i === START.t ? ' st' : '';

@@ -67,3 +67,15 @@
 #ga_root .ga-g-ludo .fj-act .ga-btn{flex:1;font-size:16px;height:48px}
 #ga_root .ga-g-ludo.fj-short{padding-bottom:10px}
 #ga_root .ga-g-ludo.fj-short .fj-act{display:none}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-ludo{background:#fff!important}
+#ga_root .ga-g-ludo .fj-table{background:#fff!important;box-shadow:none!important}
+#ga_root .ga-g-ludo .fj-bg{fill:#fff;stroke:#e8e8e8;stroke-width:.4}
+#ga_root .ga-g-ludo .fj-in{fill:#fff;stroke:#e8e8e8;stroke-width:.35}
+#ga_root .ga-g-ludo .fj-yd{stroke:none;opacity:.16}
+#ga_root .ga-g-ludo .fj-yd.u{fill:#5f8f74}#ga_root .ga-g-ludo .fj-yd.t{fill:#c27b55}#ga_root .ga-g-ludo .fj-yd.y{fill:#cfa94e}#ga_root .ga-g-ludo .fj-yd.b{fill:#5f7fa6}
+#ga_root .ga-g-ludo .fj-c{fill:#fff;stroke:#dcdcdc}
+#ga_root .ga-g-ludo .fj-c.tr{fill:#f4f4f4;stroke:#cfcfcf}
+#ga_root .ga-g-ludo .fj-hg{fill:#fff}
+#ga_root .ga-g-ludo .fj-die{box-shadow:inset 0 0 0 1px #d6d6d6!important;border-radius:10px}

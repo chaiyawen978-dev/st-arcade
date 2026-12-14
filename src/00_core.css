@@ -307,3 +307,14 @@
  background:var(--ga-page)!important;border-top:1px solid var(--ga-line)!important}
 #ga_root .ga-su-hint{font-size:12px;color:var(--ga-sub)!important;text-align:center;margin-bottom:8px}
 #ga_root .ga-su-ft .ga-btn{flex:none;width:100%}
+/* v1.3.3 大厅：底部标签栏 */
+#ga_root .ga-home-tabs{display:flex;flex-direction:column;min-height:100%;padding-bottom:0}
+#ga_root .ga-home-tabs .ga-tabh{margin-top:16px}
+#ga_root .ga-home-tabs .ga-who+.ga-tabh{margin-top:18px}
+#ga_root .ga-home-tabs .ga-tabsp{flex:1 1 auto;min-height:18px}
+#ga_root .ga-tabbar{position:-webkit-sticky;position:sticky;bottom:0;z-index:5;display:flex;margin:0 -16px;padding:0 6px;background:#fff!important;border-top:1px solid var(--ga-line)!important;box-shadow:none!important}
+#ga_root .ga-tabb{flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#a3a3a3!important;padding:0 2px;cursor:pointer;font:inherit}
+#ga_root .ga-tabb svg{width:22px;height:22px;display:block;margin-bottom:3px}
+#ga_root .ga-tabb span{font-size:11px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-tabb.on{color:#111!important}
+#ga_root .ga-tabb.on span{font-weight:600}

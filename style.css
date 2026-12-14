@@ -309,6 +309,17 @@
  background:var(--ga-page)!important;border-top:1px solid var(--ga-line)!important}
 #ga_root .ga-su-hint{font-size:12px;color:var(--ga-sub)!important;text-align:center;margin-bottom:8px}
 #ga_root .ga-su-ft .ga-btn{flex:none;width:100%}
+/* v1.3.3 大厅：底部标签栏 */
+#ga_root .ga-home-tabs{display:flex;flex-direction:column;min-height:100%;padding-bottom:0}
+#ga_root .ga-home-tabs .ga-tabh{margin-top:16px}
+#ga_root .ga-home-tabs .ga-who+.ga-tabh{margin-top:18px}
+#ga_root .ga-home-tabs .ga-tabsp{flex:1 1 auto;min-height:18px}
+#ga_root .ga-tabbar{position:-webkit-sticky;position:sticky;bottom:0;z-index:5;display:flex;margin:0 -16px;padding:0 6px;background:#fff!important;border-top:1px solid var(--ga-line)!important;box-shadow:none!important}
+#ga_root .ga-tabb{flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#a3a3a3!important;padding:0 2px;cursor:pointer;font:inherit}
+#ga_root .ga-tabb svg{width:22px;height:22px;display:block;margin-bottom:3px}
+#ga_root .ga-tabb span{font-size:11px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#ga_root .ga-tabb.on{color:#111!important}
+#ga_root .ga-tabb.on span{font-weight:600}
 
 /* ===== 10_gomoku.css ===== */
 /* 五子棋 v1.1：木色棋盘撑满舞台 */
@@ -344,6 +355,26 @@
 #ga_root .ga-g-gomoku .wq-act{flex:none;display:flex;width:100%;max-width:520px;margin:0 auto}
 #ga_root .ga-g-gomoku .wq-act>*+*{margin-left:10px}
 #ga_root .ga-g-gomoku .wq-act .ga-btn{flex:1;min-width:0;font-size:15px;white-space:nowrap}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-gomoku{background:#fff!important}
+#ga_root .ga-g-gomoku .wq-pl{flex:none;display:flex;align-items:center;height:40px;padding:0 4px;border-bottom:1px solid #e8e8e8}
+#ga_root .ga-g-gomoku .wq-pl.me{border-bottom:0;border-top:1px solid #e8e8e8}
+#ga_root .ga-g-gomoku .wq-pl b{flex:1 1 auto;min-width:0;margin-left:10px;font-size:14px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-gomoku .wq-pl span{flex:none;font-size:12px;color:#8a8a8a!important}
+#ga_root .ga-g-gomoku .wq-pd{flex:none;width:16px;height:16px;border-radius:50%;display:block;background:#111;border:1px solid #111}
+#ga_root .ga-g-gomoku .wq-pd.w{background:#fff;border-color:#9a9a9a}
+#ga_root .ga-g-gomoku .wq-table{background:#fff!important;border-radius:0}
+#ga_root .ga-g-gomoku .wq-bw{display:none!important}
+#ga_root .ga-g-gomoku .wq-bd{border-radius:4px;border:1px solid #e8e8e8}
+#ga_root .ga-g-gomoku .wq-bg{fill:#fafafa}
+#ga_root .ga-g-gomoku .wq-ln{stroke:#c4c4c4;opacity:1}
+#ga_root .ga-g-gomoku .wq-frame{stroke:#555}
+#ga_root .ga-g-gomoku .wq-star{fill:#555}
+#ga_root .ga-g-gomoku .wq-sh,#ga_root .ga-g-gomoku .wq-hi{display:none}
+#ga_root .ga-g-gomoku .wq-s.k .wq-b{fill:#111;stroke:#111}
+#ga_root .ga-g-gomoku .wq-s.w .wq-b{fill:#fff;stroke:#8a8a8a}
+#ga_root .ga-g-gomoku .wq-win{stroke:#111}
 
 /* ===== 11_ludo.css ===== */
 /* 飞行棋 v1.1：跑道撑满舞台、骰子会滚、飞机一格一格飞 */
@@ -415,6 +446,18 @@
 #ga_root .ga-g-ludo .fj-act .ga-btn{flex:1;font-size:16px;height:48px}
 #ga_root .ga-g-ludo.fj-short{padding-bottom:10px}
 #ga_root .ga-g-ludo.fj-short .fj-act{display:none}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-ludo{background:#fff!important}
+#ga_root .ga-g-ludo .fj-table{background:#fff!important;box-shadow:none!important}
+#ga_root .ga-g-ludo .fj-bg{fill:#fff;stroke:#e8e8e8;stroke-width:.4}
+#ga_root .ga-g-ludo .fj-in{fill:#fff;stroke:#e8e8e8;stroke-width:.35}
+#ga_root .ga-g-ludo .fj-yd{stroke:none;opacity:.16}
+#ga_root .ga-g-ludo .fj-yd.u{fill:#5f8f74}#ga_root .ga-g-ludo .fj-yd.t{fill:#c27b55}#ga_root .ga-g-ludo .fj-yd.y{fill:#cfa94e}#ga_root .ga-g-ludo .fj-yd.b{fill:#5f7fa6}
+#ga_root .ga-g-ludo .fj-c{fill:#fff;stroke:#dcdcdc}
+#ga_root .ga-g-ludo .fj-c.tr{fill:#f4f4f4;stroke:#cfcfcf}
+#ga_root .ga-g-ludo .fj-hg{fill:#fff}
+#ga_root .ga-g-ludo .fj-die{box-shadow:inset 0 0 0 1px #d6d6d6!important;border-radius:10px}
 
 /* ===== 12_ddz.css ===== */
 /* 斗地主 v1.1：牌桌 */
@@ -504,6 +547,28 @@
 #ga_root .ga-g-ddz .dd-hand .dd-cd.nw{background:#fbf6e8!important}
 #ga_root .ga-g-ddz .dd-hand .dd-cd.deal{animation:ddDeal .32s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes ddDeal{from{transform:translateY(-90px) rotate(0) scale(.6);opacity:0}}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-ddz{background:#fff!important}
+#ga_root .ga-g-ddz .dd-table{background:#fff!important;border:1px solid #e8e8e8;border-radius:10px}
+#ga_root .ga-g-ddz .dd-cd{border:1px solid #dcdcdc}
+#ga_root .ga-g-ddz .dd-cd.back{background:#2f2f2f!important;border-color:#2f2f2f}
+#ga_root .ga-g-ddz .dd-top{position:absolute;left:8px;top:42px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;min-height:0;padding:0;width:72px}
+#ga_root .ga-g-ddz .dd-seat{display:flex;align-items:center;max-width:100%}
+#ga_root .ga-g-ddz .dd-seat i{flex:none;width:28px;height:28px;border-radius:50%;background:#f4f4f4!important;border:1px solid #e8e8e8;font-style:normal;font-size:13px;font-weight:600;color:#111!important;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-ddz .dd-seat b{min-width:0;margin-left:6px;font-size:12px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-ddz .dd-oback{display:block;position:relative;counter-reset:ddn;width:calc(var(--xw) + 4px);height:var(--xh);padding:0;margin:6px 0 0 4px}
+#ga_root .ga-g-ddz .dd-oback .dd-cd{position:absolute;left:0;top:0;transform:none!important;counter-increment:ddn}
+#ga_root .ga-g-ddz .dd-oback .dd-cd+.dd-cd{margin-left:0}
+#ga_root .ga-g-ddz .dd-oback .dd-cd:last-child{left:4px}
+#ga_root .ga-g-ddz .dd-oback::after{content:counter(ddn);position:absolute;left:100%;top:50%;margin:-9px 0 0 8px;font-size:15px;font-weight:700;line-height:18px;color:#111}
+#ga_root .ga-g-ddz .dd-corner{position:static;flex:none;flex-direction:row;align-items:center;justify-content:center;padding:0 60px;min-height:30px}
+#ga_root .ga-g-ddz .dd-corner>*+*{margin-top:0;margin-left:8px}
+#ga_root .ga-g-ddz .dd-mul{border:1px solid #e8e8e8;border-radius:6px}
+#ga_root .ga-g-ddz .dd-rule{left:auto;right:8px;border-radius:6px}
+#ga_root .ga-g-ddz .dd-zone.t{padding-left:64px}
+#ga_root .ga-g-ddz .dd-say{border:1px solid #e8e8e8;color:#111!important}
+#ga_root .ga-g-ddz .dd-hand .dd-cd.nw{background:#f6f6f6!important}
 
 /* ===== 13_uno.css ===== */
 /* UNO v1.1：牌桌 */
@@ -610,6 +675,19 @@
 #ga_root .ga-g-uno .uu-hand .uu-cd.deal{animation:uuDeal .34s cubic-bezier(.2,1,.4,1) backwards}
 @keyframes uuDeal{from{transform:translateY(-120px) rotate(0) scale(.6);opacity:0}}
 #ga_root .ga-g-uno .uu-ring{display:none!important}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-uno{--ur:#c45a4e;--uy:#d4a63e;--ug:#4f8f68;--ub:#4b73a3;background:#fff!important}
+#ga_root .ga-g-uno .uu-table{background:#fff!important;border:1px solid #e8e8e8}
+#ga_root .ga-g-uno .uu-top{flex-direction:column;align-items:center;padding-top:4px}
+#ga_root .ga-g-uno .uu-seat{display:flex;align-items:center;max-width:70%;margin-bottom:6px}
+#ga_root .ga-g-uno .uu-seat i{flex:none;width:26px;height:26px;border-radius:50%;background:#f4f4f4!important;border:1px solid #e8e8e8;font-style:normal;font-size:12px;font-weight:600;color:#111!important;display:flex;align-items:center;justify-content:center}
+#ga_root .ga-g-uno .uu-seat b{min-width:0;margin-left:6px;font-size:12.5px;font-weight:600;color:#111!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ga_root .ga-g-uno .uu-oback{position:relative;padding:0 48px}
+#ga_root .ga-g-uno .uu-oback::after{content:attr(data-n);position:absolute;right:0;top:50%;margin-top:-9px;width:44px;text-align:left;font-size:12px;font-weight:600;line-height:18px;color:#555}
+#ga_root .ga-g-uno .uu-cd{box-shadow:none!important}
+#ga_root .ga-g-uno .uu-cd.back{background:#2f2f2f!important}
+#ga_root .ga-g-uno .uu-mid>*+*{margin-left:22px}
 
 /* ===== 14_mahjong.css ===== */
 /* 麻将 · 简约白：像麻将 App 的牌桌（上方对家、中间牌河与余牌、底部自己手牌）。牌面白底细线，花色只用低饱和三色 */
@@ -1213,6 +1291,24 @@
 #ga_root .c4-dot{width:14px;height:14px;border-radius:50%;display:block}
 #ga_root .c4-dot.me{background:#fbfbfc;border:1px solid #b4b8c0}
 #ga_root .c4-dot.ta{background:#6c717b;border:1px solid #4c5059}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-connect4{background:#fff!important}
+#ga_root .ga-g-connect4 .c4-stage{background:#fff!important;box-shadow:none!important;border:0}
+#ga_root .ga-g-connect4 .c4-wrap{filter:none!important}
+#ga_root .ga-g-connect4 .c4-back{fill:#ededed;stroke:#d0d0d0;stroke-width:.4}
+#ga_root .ga-g-connect4 .c4-hole{fill:#fff;stroke:#d6d6d6;stroke-width:.35}
+#ga_root .ga-g-connect4 .c4-glass{fill:none;stroke:#bcbcbc;stroke-width:.5}
+#ga_root .ga-g-connect4 .c4-p.me .c4-pb{fill:#111;stroke:#111}
+#ga_root .ga-g-connect4 .c4-p.me .c4-pr{stroke:#333}
+#ga_root .ga-g-connect4 .c4-p.ta .c4-pb{fill:#fff;stroke:#8a8a8a}
+#ga_root .ga-g-connect4 .c4-p.ta .c4-pr{stroke:#e0e0e0}
+#ga_root .ga-g-connect4 .c4-ph{display:none}
+#ga_root .ga-g-connect4 .c4-last{fill:#c45a4e;stroke:none}
+#ga_root .ga-g-connect4 .c4-win{stroke:#c45a4e}
+#ga_root .ga-g-connect4 .c4-wl{stroke:#c45a4e}
+#ga_root .c4-dot.me{background:#111;border-color:#111}
+#ga_root .c4-dot.ta{background:#fff;border-color:#8a8a8a}
 
 /* ===== 41_puzzle.css ===== */
 /* 拼图 v1.2：珍珠白底板、细缝拼块 */

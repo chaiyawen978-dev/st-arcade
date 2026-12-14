@@ -3,7 +3,7 @@
 'use strict';
 if (window.GA && window.GA.__core) return;
 const MODULE = 'stArcade';
-const VERSION = '1.3.2';
+const VERSION = '1.3.3';
 const NAME = '游戏厅';
 
 /* ---------------- 工具 ---------------- */
@@ -512,17 +512,32 @@ function renderHome() {
     <span class="ga-tm"><b class="ga-tn">${esc(g.name)}</b><span class="ga-td">${esc(g.desc || '')}</span>
     <span class="ga-tb"><i class="ga-badge">${esc(badgeOf(g))}</i>${rec(g.id) ? `<em>${esc(rec(g.id))}</em>` : ''}</span></span></button>`;
     };
-    const groups = GROUPS.map(([gid, gname]) => [gname, GAMES.filter(g => groupOf(g) === gid)]).filter(x => x[1].length);
-    const known = new Set(GROUPS.map(x => x[0]));
-    const rest = GAMES.filter(g => !known.has(groupOf(g)));
-    if (rest.length) groups.push(['更多', rest]);
-    b.innerHTML = `<div class="ga-home">
-  <div class="ga-who">
+    const TABS = [
+        ['party', '派对', ['spy', 'tacit', 'werewolf', 'truth', 'minute', 'bomb', 'bowling'], '<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M14.5 14.6c.6-.3 1.3-.4 2-.4 2.2 0 3.8 1.4 4.2 4.3"/>'],
+        ['board', '棋盘', ['gomoku', 'ludo', 'connect4', 'dots', 'chess'], '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>'],
+        ['cards', '牌桌', ['ddz', 'uno', 'mahjong'], '<rect x="3.5" y="6" width="10" height="14" rx="1.8"/><path d="M13.5 8.5l3.6-1.6a1.6 1.6 0 0 1 2.1.8l2.4 8.6a1.6 1.6 0 0 1-1 2l-7.1 2.2"/>'],
+        ['words', '文字·益智', ['soup', 'draw', 'idiom', 'emoji', 'puzzle', 'tangram'], '<path d="M5 5h14v10H10l-4 3.5V15H5z"/><path d="M9 9h6M9 12h3.5"/>'],
+    ];
+    const tabOf = g => { for (const t of TABS) if (t[2].includes(g.id)) return t[0]; const x = groupOf(g); return x === 'brain' || x === 'words' ? 'words' : TABS.some(t => t[0] === x) ? x : 'party'; };
+    const lists = {};
+    for (const t of TABS) lists[t[0]] = GAMES.filter(g => tabOf(g) === t[0]).sort((a, c) => { const i = t[2].indexOf(a.id), j = t[2].indexOf(c.id); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+    let cur = S().win.tab; if (!lists[cur]) cur = 'party';
+    const paint = () => {
+        k = 0;
+        const t = TABS.find(x => x[0] === cur);
+        b.innerHTML = `<div class="ga-home ga-home-tabs">
+  ${cur === 'party' ? `<div class="ga-who">
     <div class="ga-pair">${avatarHtml(u)}${avatarHtml(ch || { name: '?' })}</div>
     <div class="ga-whot"><b>${ch ? `${esc(u.name)} 和 ${esc(ch.name)}` : esc(u.name)}</b><span>${ch ? '今天玩点什么？' : '多人游戏可以直接邀请角色'}</span></div>
-  </div>
-  ${groups.map(([gname, list]) => `<section class="ga-gp"><h3 class="ga-gph"><span>${esc(gname)}</span><i>${list.length}</i></h3><div class="ga-grid">${list.map(tile).join('')}</div></section>`).join('')}
+  </div>` : ''}
+  <h3 class="ga-gph ga-tabh"><span>${esc(t[1])}</span><i>${lists[cur].length}</i></h3>
+  <div class="ga-grid">${lists[cur].map(tile).join('')}</div>
+  <div class="ga-tabsp"></div>
+  <nav class="ga-tabbar">${TABS.map(x => `<button type="button" class="ga-tabb${x[0] === cur ? ' on' : ''}" data-tab="${x[0]}">${svg(x[3])}<span>${esc(x[1])}</span></button>`).join('')}</nav>
 </div>`;
+        b.querySelectorAll('[data-tab]').forEach(x => x.addEventListener('click', () => { cur = x.dataset.tab; S().win.tab = cur; save(); b.scrollTop = 0; paint(); }));
+    };
+    paint();
 }
 function renderSettings() {
     if (!root) return;

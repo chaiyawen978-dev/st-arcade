@@ -48,7 +48,7 @@ GA.reg({
 
         el.innerHTML = `
 <div class="uu-table" data-tb>
-  <div class="uu-top"><div class="uu-oback" data-ob></div></div>
+  <div class="uu-top"><div class="uu-seat"><i>${esc((ta || '?').slice(0, 1))}</i><b>${esc(ta)}</b></div><div class="uu-oback" data-ob></div></div>
   <div class="uu-mid">
     <button type="button" class="uu-pile" data-a="draw" aria-label="抽牌"><span class="uu-stk"><i></i><i></i><i></i></span><em data-dn></em></button>
     <div class="uu-disc" data-disc></div>
@@ -166,6 +166,7 @@ GA.reg({
             // 对方牌背
             const n = S.t.length;
             $('[data-ob]').innerHTML = Array.from({ length: Math.min(n, 20) }, (_, i) => `<div class="uu-cd back xs" style="--i:${i - (Math.min(n, 20) - 1) / 2}"></div>`).join('');
+            $('[data-ob]').dataset.n = n + ' 张';
             // 牌堆
             $('[data-dn]').textContent = S.deck.length;
             $('[data-a=draw].uu-pile').disabled = !(my && S.phase === 'play');

@@ -34,3 +34,21 @@
 #ga_root .c4-dot{width:14px;height:14px;border-radius:50%;display:block}
 #ga_root .c4-dot.me{background:#fbfbfc;border:1px solid #b4b8c0}
 #ga_root .c4-dot.ta{background:#6c717b;border:1px solid #4c5059}
+
+/* ===== v1.3.3 app 风格 ===== */
+#ga_root .ga-g-connect4{background:#fff!important}
+#ga_root .ga-g-connect4 .c4-stage{background:#fff!important;box-shadow:none!important;border:0}
+#ga_root .ga-g-connect4 .c4-wrap{filter:none!important}
+#ga_root .ga-g-connect4 .c4-back{fill:#ededed;stroke:#d0d0d0;stroke-width:.4}
+#ga_root .ga-g-connect4 .c4-hole{fill:#fff;stroke:#d6d6d6;stroke-width:.35}
+#ga_root .ga-g-connect4 .c4-glass{fill:none;stroke:#bcbcbc;stroke-width:.5}
+#ga_root .ga-g-connect4 .c4-p.me .c4-pb{fill:#111;stroke:#111}
+#ga_root .ga-g-connect4 .c4-p.me .c4-pr{stroke:#333}
+#ga_root .ga-g-connect4 .c4-p.ta .c4-pb{fill:#fff;stroke:#8a8a8a}
+#ga_root .ga-g-connect4 .c4-p.ta .c4-pr{stroke:#e0e0e0}
+#ga_root .ga-g-connect4 .c4-ph{display:none}
+#ga_root .ga-g-connect4 .c4-last{fill:#c45a4e;stroke:none}
+#ga_root .ga-g-connect4 .c4-win{stroke:#c45a4e}
+#ga_root .ga-g-connect4 .c4-wl{stroke:#c45a4e}
+#ga_root .c4-dot.me{background:#111;border-color:#111}
+#ga_root .c4-dot.ta{background:#fff;border-color:#8a8a8a}
